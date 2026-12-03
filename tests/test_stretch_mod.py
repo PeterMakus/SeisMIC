@@ -103,6 +103,26 @@ class TestTimeStretchEstimate(unittest.TestCase):
             stretch_steps=1001)
         np.testing.assert_array_almost_equal(dv['value'], np.array(stretches))
 
+    def test_ref_tr_stats_not_mutated(self):
+        """
+        corr_mat_trim mutates the stats it receives; time_stretch_estimate
+        must protect the caller's stats object (it is reused for every
+        reference trace in multi-reference measurements).
+        """
+        corr = np.tile(np.linspace(-1, 1, 61), (4, 1))
+        ref_stats = CorrStats({
+            'start_lag': -50, 'npts': 101, 'sampling_rate': 1})
+        out1 = sm.time_stretch_estimate(
+            corr, self.ref, stretch_steps=101, ref_tr_trim=(-30, 30),
+            ref_tr_stats=ref_stats)
+        out2 = sm.time_stretch_estimate(
+            corr, self.ref, stretch_steps=101, ref_tr_trim=(-30, 30),
+            ref_tr_stats=ref_stats)
+        self.assertEqual(ref_stats['start_lag'], -50)
+        self.assertEqual(ref_stats['npts'], 101)
+        np.testing.assert_array_equal(out1['value'], out2['value'])
+        np.testing.assert_array_equal(out1['corr'], out2['corr'])
+
 
 class TestTimeShiftApply(unittest.TestCase):
     def test_result(self):
@@ -217,6 +237,170 @@ class TestCompareWithModifiedReference(unittest.TestCase):
         # positions were corr should be 1
         ii = np.hstack((-1, np.arange(0, 100)))
         np.testing.assert_array_almost_equal(sim_mat[np.arange(101), ii], 1)
+
+
+class TestEstShiftFromDtCorrBatch(unittest.TestCase):
+    """
+    The batched estimator must replicate
+    :func:`~seismic.monitor.stretch_mod.est_shift_from_dt_corr` row by row,
+    including its numpy.ma edge-case semantics.
+    """
+    def setUp(self):
+        self.rng = np.random.default_rng(42)
+        self.B = 24
+        self.T = 200
+
+    def _compare(self, dt1, dt2, c1, c2):
+        ref_cc = np.empty(self.B)
+        ref_sh = np.empty(self.B)
+        for b in range(self.B):
+            cc, sh = sm.est_shift_from_dt_corr(dt1[b], dt2[b], c1[b], c2[b])
+            ref_cc[b], ref_sh[b] = cc, sh
+        bcc, bsh = sm._est_shift_from_dt_corr_batch(dt1, dt2, c1, c2)
+        for ref, val in ((ref_cc, bcc), (ref_sh, bsh)):
+            # NaNs must appear at the same positions
+            np.testing.assert_array_equal(np.isnan(ref), np.isnan(val))
+            if np.any(~np.isnan(ref)):
+                np.testing.assert_allclose(
+                    ref[~np.isnan(ref)], val[~np.isnan(val)], rtol=1e-10,
+                    atol=1e-12)
+
+    def test_matches_scalar_random(self):
+        c1 = self.rng.uniform(-1, 1, (self.B, self.T))
+        c2 = self.rng.uniform(-1, 1, (self.B, self.T))
+        self._compare(
+            self.rng.standard_normal((self.B, self.T)),
+            self.rng.standard_normal((self.B, self.T)), c1, c2)
+
+    def test_matches_scalar_adversarial(self):
+        c1 = self.rng.uniform(-1, 1, (self.B, self.T))
+        c2 = self.rng.uniform(-1, 1, (self.B, self.T))
+        # non-finite correlations
+        c1[0, ::10] = np.nan
+        c1[1, ::7] = np.inf
+        c2[2, ::11] = np.nan
+        # zero correlations (numpy.ma masks the division by zero)
+        c1[3, ::13] = 0.
+        c2[3, ::17] = 0.
+        # the 0.999 boundary of the (effectively dead) mask logic and
+        # correlations outside [0, 1]
+        c1[4, ::19] = 0.999
+        c1[5, ::5] = 1.
+        c2[6, ::23] = -0.999
+        dt1 = self.rng.standard_normal((self.B, self.T))
+        dt2 = self.rng.standard_normal((self.B, self.T))
+        # non-finite dt values drop out of the numerator only
+        dt1[7, ::3] = np.nan
+        dt2[8, ::9] = np.inf
+        self._compare(dt1, dt2, c1, c2)
+
+    def test_single_time_column(self):
+        self.T = 1
+        self._compare(
+            self.rng.standard_normal((self.B, 1)),
+            self.rng.standard_normal((self.B, 1)),
+            self.rng.uniform(0.1, 0.9, (self.B, 1)),
+            self.rng.uniform(0.1, 0.9, (self.B, 1)))
+
+    def test_all_invalid_returns_nan(self):
+        c = np.full((self.B, self.T), np.nan)
+        bcc, bsh = sm._est_shift_from_dt_corr_batch(
+            self.rng.standard_normal((self.B, self.T)),
+            self.rng.standard_normal((self.B, self.T)), c, c)
+        self.assertTrue(np.all(np.isnan(bcc)))
+        self.assertTrue(np.all(np.isnan(bsh)))
+
+
+class TestEstimateReftrShifts(unittest.TestCase):
+    """
+    The vectorized multi-reference alignment must yield the same result as
+    the former pairwise Python loop (scalar reference implementation).
+    """
+    def setUp(self):
+        rng = np.random.default_rng(3)
+        self.second_axis = np.linspace(-0.01, 0.01, 41)
+        self.panel = {}
+        for i in range(5):
+            corr = 0.9 - 0.1 * np.abs(np.linspace(-1, 1, 60)) \
+                + 0.01 * rng.standard_normal(60)
+            corr[2] = np.nan          # non-finite correlation
+            if i == 1:
+                corr[5] = 0.          # zero correlation
+            if i == 2:
+                corr[7] = np.inf      # infinite correlation
+            self.panel[f'reftr_{i}'] = {
+                'corr': corr,
+                'value': 0.002 * rng.standard_normal(60),
+                'second_axis': self.second_axis,
+                'sim_mat': rng.uniform(0, 1, (60, 41))}
+
+    def _reference(self, panel):
+        """ Replica of the former scalar alignment implementation. """
+        stretch_vect = panel['reftr_0']['second_axis']
+        delta = stretch_vect[1] - stretch_vect[0]
+        n_ref = len(list(panel.keys()))
+        corr = []
+        shift = []
+        for reftr1 in np.sort(list(panel.keys())):
+            ref_idx = [r for r in np.sort(list(panel.keys())) if r != reftr1]
+            for reftr2 in ref_idx:
+                ccorr, sshift = sm.est_shift_from_dt_corr(
+                    np.squeeze(panel[reftr1]['value']),
+                    np.squeeze(panel[reftr2]['value']),
+                    np.squeeze(panel[reftr1]['corr']),
+                    np.squeeze(panel[reftr2]['corr']))
+                corr.append(ccorr)
+                shift.append(sshift)
+        G = sm._create_G(n_ref)
+        W = np.diag(np.array(corr))
+        D = np.array(shift)
+        D = np.nan_to_num(D)
+        W = np.nan_to_num(W)
+        GTW = np.dot(G.T, W)
+        to_invert = np.dot(GTW, G)
+        left_op = np.nan_to_num(np.linalg.pinv(to_invert))
+        m = np.dot(left_op, np.dot(GTW, D))
+        m = np.hstack((0, m))
+        m = m - np.mean(m)
+        m = np.around(m / delta)
+        m = np.require(m, dtype='int32')
+        row, col = np.squeeze(panel['reftr_0']['sim_mat']).shape
+        stmp = np.zeros((row, col, n_ref))
+        for (i, reftr) in enumerate(np.sort(list(panel.keys()))):
+            stmp[:, :, i] = np.roll(
+                np.squeeze(panel[reftr]['sim_mat']), m[i], axis=1)
+        stmp_masked = np.ma.masked_array(
+            stmp, mask=(np.isnan(stmp) | np.isinf(stmp)), fill_value=0)
+        bsimmat = np.mean(stmp_masked, axis=2)
+        corr_out = np.max(bsimmat, axis=1)
+        dt_out = stretch_vect[np.argmax(bsimmat, axis=1)]
+        bsimmat = bsimmat.filled(np.nan)
+        try:
+            corr_out = corr_out.filled(np.nan)
+        except Exception:
+            pass
+        try:
+            dt_out = dt_out.filled(np.nan).astype('int')
+        except Exception:
+            pass
+        return corr_out, dt_out, bsimmat
+
+    def test_matches_scalar_alignment(self):
+        ref_corr, ref_dt, ref_sim = self._reference(deepcopy(self.panel))
+        out = sm.estimate_reftr_shifts_from_dt_corr(self.panel)
+        np.testing.assert_array_equal(ref_dt, out['value'])
+        np.testing.assert_allclose(ref_corr, out['corr'], rtol=1e-10)
+
+    def test_sim_mat(self):
+        ref_corr, ref_dt, ref_sim = self._reference(deepcopy(self.panel))
+        out = sm.estimate_reftr_shifts_from_dt_corr(
+            deepcopy(self.panel), return_sim_mat=True)
+        np.testing.assert_array_equal(ref_sim, out['sim_mat'])
+
+    def test_panel_is_consumed(self):
+        sm.estimate_reftr_shifts_from_dt_corr(self.panel)
+        for k, v in self.panel.items():
+            self.assertNotIn('sim_mat', v)
 
 
 if __name__ == "__main__":

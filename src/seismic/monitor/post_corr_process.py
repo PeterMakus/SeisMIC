@@ -351,8 +351,8 @@ def corr_mat_correct_decay(data: np.ndarray, stats: CorrStats) -> np.ndarray:
     # theoretical envelope
     tenv = A * np.exp(K * t)
 
-    # correct with theoretical envelope
-    data /= np.tile(tenv, [data.shape[0], 1])
+    # correct with theoretical envelope (broadcast instead of tiled copy)
+    data /= tenv
 
     return data
 
@@ -540,8 +540,8 @@ def corr_mat_taper(
     tap = cosine_taper(
         stats['npts'], width*stats['sampling_rate']/stats['npts'])
 
-    # apply taper (broadcast instead of a tiled copy)
-    data = data * tap
+    # apply taper (broadcast instead of tiled copy; in-place as before)
+    data *= tap
 
     return data
 
@@ -598,9 +598,8 @@ def corr_mat_taper_center(
     if end > stats['npts']:
         end = stats['npts']
         taper = taper[0:end - start]
-    # apply taper
-    data[:, start:end + 1] *= \
-        np.tile(np.atleast_2d(taper), (data.shape[0], 1))
+    # apply taper (broadcast instead of tiled copy)
+    data[:, start:end + 1] *= taper
 
     return data
 

@@ -490,8 +490,14 @@ def time_stretch_estimate(
         ref_stretch[k, :] = ref_tr_spline(time_idx * this_fac)
 
     if ref_tr_trim is not None:
+        # corr_mat_trim mutates the stats it receives (npts, start_lag), but
+        # the trimmed stats are discarded here and the caller reuses
+        # ref_tr_stats for the next reference trace. A shallow dict copy
+        # protects it -- corr_mat_trim only reassigns scalar entries -- and
+        # avoids a costly deepcopy of the (large) header per reference
+        # trace.
         ref_stretch, _ = corr_mat_trim(
-            ref_stretch, deepcopy(ref_tr_stats), ref_tr_trim[0],
+            ref_stretch, dict(ref_tr_stats), ref_tr_trim[0],
             ref_tr_trim[1])
 
     # search best fit of the crosscorrs to one of the stretched ref_traces
@@ -702,6 +708,60 @@ def est_shift_from_dt_corr(
     return comb_corr, shift
 
 
+def _est_shift_from_dt_corr_batch(
+    dt1: np.ndarray, dt2: np.ndarray, corr1: np.ndarray,
+        corr2: np.ndarray) -> Tuple[np.ndarray, np.ndarray]:
+    """ Vectorized equivalent of :func:`est_shift_from_dt_corr`.
+
+    Computes the weighted average of point differences (and combined
+    correlation) for a *batch* of reference pairs at once: all inputs are
+    2d arrays of shape ``(n_pairs, n_times)``, the outputs are 1d arrays of
+    shape ``(n_pairs,)``.
+
+    The result matches :func:`est_shift_from_dt_corr` applied row by row.
+    The scalar version relies on ``numpy.ma`` semantics, which this
+    implementation replicates with plain arrays:
+
+    * positions with non-finite ``corr1``/``corr2``, zero correlations
+      (division by zero when forming the variances; ``numpy.ma`` masks
+      division-by-zero results), or an exactly zero variance sum are
+      masked and contribute to neither the numerator nor the denominator;
+    * positions with non-finite ``dt1``/``dt2`` contribute zero to the
+      shift numerator, but their weight still counts towards the
+      normalization;
+    * everything else is summed over the full time axis (masked entries
+      are filled with zero, exactly as ``numpy.ma`` reductions do).
+
+    NB: floating-point summation order differs from the scalar version
+    (the zero-filled terms are interspersed differently), so results can
+    differ in the last ULPs.
+    """
+    with np.errstate(divide='ignore', invalid='ignore'):
+        var1 = (1. - corr1 ** 2) / (4. * corr1 ** 2)
+        var2 = (1. - corr2 ** 2) / (4. * corr2 ** 2)
+        varsum = var1 + var2
+        wgt = 1. / varsum
+
+        # Positions where numpy.ma would mask the weight: non-finite
+        # correlations, zero correlations (masked variance) and an exactly
+        # zero variance sum (masked weight). NaN variances (e.g. from
+        # overflowing squares) are *not* excluded -- 1/nan is nan and
+        # poisons the sums, exactly as in the scalar version.
+        ok = (
+            np.isfinite(corr1) & np.isfinite(corr2)
+            & (corr1 != 0.) & (corr2 != 0.) & ~(varsum == 0.))
+        w_ok = np.where(ok, wgt, 0.)
+
+        wgt_s = w_ok.sum(axis=1)
+        # Non-finite dt values drop out of the numerator, but not of the
+        # normalization
+        dt_ok = ok & np.isfinite(dt1) & np.isfinite(dt2)
+        num_dt = np.where(dt_ok, (dt1 - dt2) * w_ok, 0.).sum(axis=1)
+        num_cc = np.where(ok, (corr1 + corr2) * w_ok, 0.).sum(axis=1)
+
+        return num_cc / wgt_s, num_dt / wgt_s
+
+
 def _create_G(n_ref: int) -> np.ndarray:
     """ Create the G matrix for the multi-trace alignment
     """
@@ -786,18 +846,35 @@ def estimate_reftr_shifts_from_dt_corr(
 
     if n_ref > 1:
 
-        # Loop over reftr
-        for reftr1 in np.sort(list(multi_ref_panel.keys())):
-            ref_idx = [reftr for reftr in np.sort(list(multi_ref_panel.keys()))
-                       if reftr != reftr1]
-            for reftr2 in ref_idx:
-                ccorr, sshift = est_shift_from_dt_corr(
-                    np.squeeze(multi_ref_panel[reftr1]['value']),
-                    np.squeeze(multi_ref_panel[reftr2]['value']),
-                    np.squeeze(multi_ref_panel[reftr1]['corr']),
-                    np.squeeze(multi_ref_panel[reftr2]['corr']))
-                corr.append(ccorr)
-                shift.append(sshift)
+        keys = np.sort(list(multi_ref_panel.keys()))
+        n_pairs = n_ref * (n_ref - 1)
+
+        # Pairs of reference traces in the same order as the rows of the
+        # G matrix built by _create_G: reference i against every other
+        # reference (in sorted order). The per-pair weighted shifts were
+        # formerly evaluated with n_pairs Python-level calls of
+        # est_shift_from_dt_corr, whose numpy.ma bookkeeping dominated the
+        # runtime of multi-reference measurements.
+        i0 = np.repeat(np.arange(n_ref), n_ref - 1)
+        j0 = np.concatenate(
+            [np.delete(np.arange(n_ref), jj) for jj in range(n_ref)])
+
+        dt_all = np.vstack(
+            [np.squeeze(multi_ref_panel[k]['value']) for k in keys])
+        c_all = np.vstack(
+            [np.squeeze(multi_ref_panel[k]['corr']) for k in keys])
+
+        corr = np.empty(n_pairs)
+        shift = np.empty(n_pairs)
+        # Evaluate the pairs in chunks to bound the temporary memory
+        chunk = 256
+        for s in range(0, n_pairs, chunk):
+            e = min(s + chunk, n_pairs)
+            ccorr, sshift = _est_shift_from_dt_corr_batch(
+                dt_all[i0[s:e]], dt_all[j0[s:e]],
+                c_all[i0[s:e]], c_all[j0[s:e]])
+            corr[s:e] = ccorr
+            shift[s:e] = sshift
 
         G = _create_G(len(list(multi_ref_panel.keys())))
         D = np.array(shift)
