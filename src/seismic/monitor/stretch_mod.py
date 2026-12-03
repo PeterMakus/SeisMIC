@@ -7,10 +7,9 @@
    Peter Makus (makus@gfz-potsdam.de)
 
 Created: Tuesday, 15th June 2021 03:42:14 pm
-Last Modified: Wednesday, 25th Febuary 2025 01:48:00 pm (J. Lehr)
+Last Modified: Thursday, 3rd December 2026 11:20:14 am
 '''
 from typing import List, Tuple, Optional
-from copy import deepcopy
 
 import numpy as np
 from obspy.signal.invsim import cosine_taper
