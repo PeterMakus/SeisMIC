@@ -936,6 +936,9 @@ def multi_ref_vchange_and_align(
     if remove_nans:
         corr_data = np.nan_to_num(corr_data)
         ref_trs = np.nan_to_num(ref_trs)
+        # The matrices are clean now; skip the repeated nan_to_num copies in
+        # the called functions below (one per reference trace otherwise).
+        remove_nans = False
 
     if tw is not None and len(tw) > 1:
         module_logger.info(
@@ -1211,9 +1214,9 @@ def time_stretch_apply(
         stretch = np.delete(stretch, np.arange(1, stretch.shape[1]), axis=1)
 
     # taper and extend the reference trace to avoid interpolation
-    # artefacts at the ends of the trace
+    # artefacts at the ends of the trace (broadcast instead of tiled copy)
     taper = cosine_taper(mat.shape[1], 0.05)
-    mat *= np.tile(taper, [mat.shape[0], 1])
+    mat = mat * taper
 
     # time axis
     if single_sided:

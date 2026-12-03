@@ -164,7 +164,15 @@ class CorrBulk(object):
 
         :return: A copy of self
         """
-        return deepcopy(self)
+        # Same semantics as deepcopy(self), but the data array is copied
+        # with ndarray.copy (a plain memcpy) instead of the much slower
+        # deep-copy machinery; only the (small) stats and reference traces
+        # are deep-copied.
+        cb = self.__class__.__new__(self.__class__)
+        cb.data = self.data.copy()
+        cb.stats = deepcopy(self.stats)
+        cb.ref_trc = deepcopy(self.ref_trc)
+        return cb
 
     def correct_decay(self):
         """
@@ -934,7 +942,13 @@ class CorrStream(Stream):
             raise ValueError(
                 f'CorrStream contains no data between {times[0]} and '
                 f'{times[1]}.')
-        A = np.empty((st.count(), st[0].stats.npts))
+        # Allocate in the dtype of the data (usually float32). Upcasting to
+        # double here would double the memory footprint of the bulk and of
+        # every copy made downstream; single precision values are represented
+        # exactly in double, so later upcasts are lossless.
+        A = np.empty(
+            (st.count(), st[0].stats.npts),
+            dtype=np.result_type(*[tr.data.dtype for tr in st]))
         statlist = []
         # Double check sampling rate
         sr = st[0].stats.sampling_rate
