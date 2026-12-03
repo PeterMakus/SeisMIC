@@ -18,6 +18,7 @@ import warnings
 import numpy as np
 from obspy import read
 from obspy.core.inventory.inventory import read_inventory
+from obspy.core.inventory.response import Response
 from scipy.signal import welch
 
 import seismic.utils.raw_analysis as ra
@@ -143,6 +144,65 @@ class TestWelchVectorized(unittest.TestCase):
         self.assertEqual(f.shape, (129,))
         self.assertEqual(S.shape, (129,))
         self.assertEqual(f[-1], 25.)
+
+
+class TestSpctSeriesWelchResponse(unittest.TestCase):
+    """
+    End-to-end test of spct_series_welch with real preprocessing: the
+    inverted response spectrum must be evaluated once per (channel,
+    FFT length) and reused for every further day with the same geometry.
+    """
+    def setUp(self):
+        self.inv = read_inventory()
+        self.streams = []
+        for i, npts in enumerate((3000, 3000, 2000)):
+            st = read()
+            for tr in st:
+                tr.stats.network = 'GR'
+                tr.stats.station = 'FUR'
+                tr.stats.channel = 'HH' + tr.stats.channel[-1]
+                tr.data = tr.data[:npts].copy()
+                tr.attach_response(self.inv)
+            self.streams.append(st)
+        # the traces of stream 2 must be raw again when the test runs
+        self.raw2 = self.streams[1].copy()
+
+    def _count_evalresp(self):
+        calls = []
+        orig = Response.get_evalresp_response
+
+        def counting(self_r, *a, **k):
+            calls.append(a)
+            return orig(self_r, *a, **k)
+
+        return calls, counting
+
+    def test_evalresp_once_per_channel_and_nfft(self):
+        calls, counting = self._count_evalresp()
+        # One call spanning all time steps (the real usage pattern): the
+        # cache must serve every day with equal geometry from one
+        # evalresp evaluation per channel, while the differently sized
+        # day gets its own entries.
+        with mock.patch.object(Response, 'get_evalresp_response', counting):
+            f, t, S = ra.spct_series_welch(
+                iter(self.streams), 10, 25, remove_response=True)
+        # 3 channels, two distinct trace lengths
+        self.assertEqual(len(calls), 6)
+        nffts = {c[1] for c in calls}
+        self.assertEqual(len(nffts), 2)
+        # one channel (the merged stream's first trace) per stream;
+        # 29.99 s and 19.99 s traces yield 2 and 1 full 10 s windows
+        # (the truncated tail window is dropped by slide)
+        self.assertEqual(S.shape, (512, 5))
+        self.assertEqual(len(t), 5)
+
+    def test_deterministic(self):
+        """Repeated runs on identical input must be bitwise identical."""
+        _, _, S1 = ra.spct_series_welch(
+            iter([self.raw2.copy()]), 10, 25, remove_response=True)
+        _, _, S2 = ra.spct_series_welch(
+            iter([self.raw2.copy()]), 10, 25, remove_response=True)
+        np.testing.assert_array_equal(S1, S2)
 
 
 class TestPreprocess(unittest.TestCase):

@@ -1597,6 +1597,33 @@ class TestPreProcessStream(unittest.TestCase):
         stt = correlate.preprocess_stream(self.st.copy(), **kwargs)
         self.assertFalse(np.allclose(stt[0].data, st[0].data))
 
+    def test_remove_resp_wiring(self):
+        """
+        The per-trace memory-lean response removal must be called for
+        every trace with the pre-looked-up response and without taper.
+        """
+        real = correlate._remove_response_mem_safe
+        calls = []
+
+        def spy(tr, *args, **kwargs_):
+            calls.append((tr.id, kwargs_))
+            return real(tr, *args, **kwargs_)
+
+        kwargs = deepcopy(self.kwargs)
+        kwargs["remove_response"] = True
+        kwargs["store_client"] = mock.MagicMock()
+        kwargs["store_client"].inventory = read_inventory()
+        with mock.patch.object(
+                correlate, '_remove_response_mem_safe', spy):
+            correlate.preprocess_stream(self.st.copy(), **kwargs)
+        self.assertEqual(
+            sorted(tid for tid, _ in calls),
+            sorted(tr.id for tr in self.st))
+        for _, kw in calls:
+            self.assertFalse(kw['taper'])
+            self.assertIsNotNone(kw['response'])
+            self.assertIsNotNone(kw['inventory'])
+
     def test_remove_resp_missing_no_partial(self):
         """
         If the response of one channel is missing, no trace must be

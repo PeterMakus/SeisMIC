@@ -305,9 +305,13 @@ def spct_series_welch(
         # Flatten the list
         specl = [item for sublist in specl for item in sublist]
         t = [item for sublist in t for item in sublist]
-        # Sort from values in t
-        specl = [x for _, x in sorted(zip(t, specl))]
-        t = sorted(t)
+        # Sort by the window starttimes. Sort the indices instead of
+        # zip(t, specl): equal starttimes (e.g. duplicated or overlapping
+        # read windows) would otherwise fall through to comparing the
+        # spectra arrays and raise.
+        order = sorted(range(len(t)), key=lambda ii: t[ii])
+        specl = [specl[ii] for ii in order]
+        t = [t[ii] for ii in order]
 
         # Convert to numpy array
         S = np.array(specl)
