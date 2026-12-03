@@ -1239,7 +1239,8 @@ class Correlator(logfactory.LoggingMPIBaseClass):
 def _xcorr_from_spectra(
     B: np.ndarray, combs, offsets, freqs: np.ndarray, pw: np.ndarray,
     irfftsize: int, sampleToSave: int, corr_args: dict,
-        sampling_rate: float, workers: int = 1) -> Tuple[np.ndarray, np.ndarray]:
+    sampling_rate: float,
+        workers: int = 1) -> Tuple[np.ndarray, np.ndarray]:
     """
     Cross-correlate the given combinations of spectral rows, batched over
     combinations.
