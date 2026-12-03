@@ -1299,11 +1299,21 @@ def _xcorr_from_spectra(
     startlags[:] = -sampleToSave / sampling_rate - roffsets
 
     if corr_args["normalize_correlation"]:
-        norm = (
-            np.sqrt(2.0 * pw[i0] - B[i0, 0] ** 2)
-            * np.sqrt(2.0 * pw[i1] - B[i1, 0] ** 2)
-            / irfftsize
-        ).real
+        # NOTE: computed per combination with scalar arithmetic, exactly as
+        # the former per-combination loop did. Evaluating this on fancy-
+        # indexed arrays instead would run numpy's SIMD loops for the
+        # complex square roots, which differ from the scalar loops in the
+        # last ULP on some platforms (observed on Linux x86), and the
+        # norm multiplies every CCF sample.
+        norm = np.empty(ncombs, dtype=np.float32)
+        for k in range(ncombs):
+            i0k = i0[k]
+            i1k = i1[k]
+            norm[k] = (
+                np.sqrt(2.0 * pw[i0k] - B[i0k, 0] ** 2)
+                * np.sqrt(2.0 * pw[i1k] - B[i1k, 0] ** 2)
+                / irfftsize
+            ).real
     else:
         norm = np.ones(ncombs, dtype=np.float32)
 
