@@ -17,11 +17,13 @@ import warnings
 
 import numpy as np
 from obspy import read
+from obspy.core.inventory.inventory import read_inventory
+from scipy.signal import welch
 
 import seismic.utils.raw_analysis as ra
 
 
-def side_effect_func(value1, value2, value3):
+def side_effect_func(value1, value2, value3, value4=None):
     return value1
 
 
@@ -50,7 +52,8 @@ class TestSpctSeriesWelch(unittest.TestCase):
         self.assertEqual(t.shape, (9,))
         self.assertEqual(S.shape, (512, 9))
         mock_preprocess.assert_has_calls(
-            [mock.call(mock.ANY, 50, True) for tr in self.st.split()])
+            [mock.call(mock.ANY, 50, True, mock.ANY)
+             for tr in self.st.split()])
 
     @mock.patch('seismic.utils.raw_analysis.preprocess')
     def test_indexerror_on_preprocess(self, mock_preprocess):
@@ -66,7 +69,7 @@ class TestSpctSeriesWelch(unittest.TestCase):
             self.assertEqual(
                 str(w[0].message), 'No data in stream for this time step.')
 
-    @mock.patch('seismic.utils.raw_analysis.welch')
+    @mock.patch('seismic.utils.raw_analysis._welch_vectorized')
     @mock.patch('seismic.utils.raw_analysis.preprocess')
     def test_error_on_welch(self, mock_preprocess, mock_welch):
         """
@@ -96,6 +99,52 @@ class TestSpctSeriesWelch(unittest.TestCase):
                 'Error while preprocessing stream. Skipping... Message: bla')
 
 
+class TestWelchVectorized(unittest.TestCase):
+    """
+    The vectorized welch must replicate scipy.signal.welch with default
+    parameters. Note that recent scipy versions evaluate the segment
+    FFTs segment by segment in a different code path, so results agree
+    to within a few ULPs rather than bitwise.
+    """
+    def setUp(self):
+        self.rng = np.random.default_rng(42)
+
+    def test_matches_scipy(self):
+        for n in (256, 257, 180000, 512, 100, 4097):
+            x = self.rng.standard_normal(n)
+            f_ref, S_ref = welch(x, fs=50.)
+            f, S = ra._welch_vectorized(x, fs=50.)
+            np.testing.assert_array_equal(f, f_ref)
+            np.testing.assert_allclose(S, S_ref, rtol=1e-12, atol=1e-14)
+
+    def test_short_input_clamped(self):
+        """scipy clamps nperseg to the input length and warns."""
+        x = self.rng.standard_normal(100)
+        with warnings.catch_warnings():
+            warnings.simplefilter('ignore', UserWarning)
+            f_ref, S_ref = welch(x, fs=50.)
+        f, S = ra._welch_vectorized(x, fs=50.)
+        np.testing.assert_array_equal(f, f_ref)
+        np.testing.assert_allclose(S, S_ref, rtol=1e-12, atol=1e-14)
+
+    def test_masked_input(self):
+        x = np.ma.masked_array(
+            self.rng.standard_normal(1000),
+            mask=np.zeros(1000, dtype=bool))
+        x[::17] = np.ma.masked
+        f_ref, S_ref = welch(x, fs=50.)
+        f, S = ra._welch_vectorized(x, fs=50.)
+        np.testing.assert_array_equal(f, f_ref)
+        np.testing.assert_allclose(S, S_ref, rtol=1e-12, atol=1e-14)
+
+    def test_output_shape_and_frequency(self):
+        x = self.rng.standard_normal(5000)
+        f, S = ra._welch_vectorized(x, fs=50.)
+        self.assertEqual(f.shape, (129,))
+        self.assertEqual(S.shape, (129,))
+        self.assertEqual(f[-1], 25.)
+
+
 class TestPreprocess(unittest.TestCase):
     """
     Tests for preprocess.
@@ -108,7 +157,8 @@ class TestPreprocess(unittest.TestCase):
         self.tr = mock.MagicMock()
 
     @mock.patch('seismic.utils.raw_analysis.resample_or_decimate')
-    def test_preprocess(self, mock_resample_or_decimate):
+    @mock.patch('seismic.utils.raw_analysis._remove_response_mem_safe')
+    def test_preprocess(self, mock_rrms, mock_resample_or_decimate):
         """
         Test preprocess.
         """
@@ -116,10 +166,11 @@ class TestPreprocess(unittest.TestCase):
         tr.detrend.assert_called_once_with(type='linear')
         mock_resample_or_decimate.assert_called_once_with(self.tr, 50)
         tr.filter.assert_called_once_with('highpass', freq=0.01)
-        tr.remove_response.assert_called_once()
+        mock_rrms.assert_called_once_with(self.tr, None)
 
     @mock.patch('seismic.utils.raw_analysis.resample_or_decimate')
-    def test_preprocess_norr(self, mock_resample_or_decimate):
+    @mock.patch('seismic.utils.raw_analysis._remove_response_mem_safe')
+    def test_preprocess_norr(self, mock_rrms, mock_resample_or_decimate):
         """
         Test preprocess.
         """
@@ -127,7 +178,52 @@ class TestPreprocess(unittest.TestCase):
         tr.detrend.assert_called_once_with(type='linear')
         mock_resample_or_decimate.assert_called_once_with(self.tr, 50)
         tr.filter.assert_called_once_with('highpass', freq=0.01)
+        mock_rrms.assert_not_called()
         tr.remove_response.assert_not_called()
+
+
+class TestRemoveResponseMemSafe(unittest.TestCase):
+    """
+    The memory-lean response removal must replicate obspy's
+    Trace.remove_response (default parameters, evalresp path) bitwise and
+    reuse the inverted response spectrum across traces.
+    """
+    def setUp(self):
+        inv = read_inventory()
+        self.traces = []
+        for i in range(2):
+            tr = read()[0].copy()
+            tr.data = tr.data[:5000].copy()
+            tr.attach_response(inv)
+            self.traces.append(tr)
+        self.inv = inv
+
+    def test_matches_obspy(self):
+        ref = self.traces[0].copy()
+        ref.remove_response()
+        tr = self.traces[1].copy()
+        ra._remove_response_mem_safe(tr)
+        np.testing.assert_array_equal(tr.data, ref.data)
+        self.assertEqual(tr.stats.npts, ref.stats.npts)
+
+    def test_response_cached(self):
+        cache = {}
+        ra._remove_response_mem_safe(self.traces[0], cache)
+        self.assertEqual(len(cache), 1)
+        with mock.patch.object(
+                type(self.traces[1].stats['response']),
+                'get_evalresp_response',
+                side_effect=AssertionError('must be cached')) as p:
+            ra._remove_response_mem_safe(self.traces[1], cache)
+        self.assertEqual(len(cache), 1)
+
+    def test_no_response_falls_back(self):
+        tr = read()[0].copy()
+        tr.data = tr.data[:100].copy()
+        del tr.stats['response']
+        # obspy raises when no response information is available
+        with self.assertRaises(Exception):
+            ra._remove_response_mem_safe(tr)
 
 
 if __name__ == '__main__':
