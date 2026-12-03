@@ -1597,6 +1597,62 @@ class TestPreProcessStream(unittest.TestCase):
         stt = correlate.preprocess_stream(self.st.copy(), **kwargs)
         self.assertFalse(np.allclose(stt[0].data, st[0].data))
 
+    def test_remove_resp_cache_neutral(self):
+        """
+        The response cache must not change the numerical results.
+        """
+        from seismic.utils.raw_analysis import ResponseSpectrumCache
+        kwargs = deepcopy(self.kwargs)
+        kwargs["remove_response"] = True
+        kwargs["store_client"] = mock.MagicMock()
+        kwargs["store_client"].inventory = read_inventory()
+        kwargs["resp_cache"] = ResponseSpectrumCache()
+        st_cached = correlate.preprocess_stream(self.st.copy(), **kwargs)
+        kwargs["resp_cache"] = None
+        st_uncached = correlate.preprocess_stream(self.st.copy(), **kwargs)
+        for tr0, tr1 in zip(st_cached, st_uncached):
+            np.testing.assert_array_equal(tr0.data, tr1.data)
+
+    def test_remove_resp_cached_reuse(self):
+        """
+        The second read window must not re-evaluate the instrument
+        response.
+        """
+        from seismic.utils.raw_analysis import ResponseSpectrumCache
+        from obspy.core.inventory.response import Response
+        kwargs = deepcopy(self.kwargs)
+        kwargs["remove_response"] = True
+        kwargs["store_client"] = mock.MagicMock()
+        kwargs["store_client"].inventory = read_inventory()
+        kwargs["resp_cache"] = ResponseSpectrumCache()
+        correlate.preprocess_stream(self.st.copy(), **kwargs)
+        with mock.patch.object(
+                Response, 'get_evalresp_response',
+                side_effect=AssertionError('must be cached')):
+            correlate.preprocess_stream(self.st.copy(), **kwargs)
+
+    def test_remove_resp_missing_no_partial(self):
+        """
+        If the response of one channel is missing, no trace must be
+        deconvolved (the former implementation deconvolved the earlier
+        traces before failing, and the remote-inventory fallback would
+        have deconvolved them a second time).
+        """
+        kwargs = deepcopy(self.kwargs)
+        kwargs["remove_response"] = True
+        kwargs["store_client"] = mock.MagicMock()
+        kwargs["store_client"].inventory = read_inventory()
+        kwargs["store_client"].rclient.get_stations.side_effect = ValueError(
+            'no remote response')
+        st = self.st.copy()
+        st[1].stats.channel = 'XYZ'  # no response in the inventory
+        with self.assertRaises(ValueError):
+            correlate.preprocess_stream(st, **kwargs)
+        for tr in st:
+            self.assertFalse(
+                any('remove_response' in p
+                    for p in getattr(tr.stats, 'processing', [])))
+
     def test_no_inv(self):
         kwargs = deepcopy(self.kwargs)
         kwargs["remove_response"] = True

@@ -182,6 +182,42 @@ class TestPreprocess(unittest.TestCase):
         tr.remove_response.assert_not_called()
 
 
+class TestResponseSpectrumCache(unittest.TestCase):
+    def setUp(self):
+        self.resp = mock.MagicMock()
+
+    def test_unlimited(self):
+        c = ra.ResponseSpectrumCache()
+        for i in range(5):
+            c.put(i, self.resp, np.zeros((10,), dtype=complex))
+        self.assertEqual(len(c), 5)
+        self.assertIsNotNone(c.get(0))
+
+    def test_lru_eviction(self):
+        c = ra.ResponseSpectrumCache(max_bytes=400)
+        # one complex128 entry of length 10 = 160 bytes
+        for i in range(3):
+            c.put(i, self.resp, np.zeros((10,), dtype=complex))
+        # budget 400 bytes -> only the two most recent survive
+        self.assertEqual(len(c), 2)
+        self.assertIsNone(c.get(0))
+        self.assertIsNotNone(c.get(1))
+        self.assertIsNotNone(c.get(2))
+        # touching entry 1 makes 2 the least recently used
+        c.get(1)
+        c.put(3, self.resp, np.zeros((10,), dtype=complex))
+        self.assertIsNone(c.get(2))
+        self.assertIsNotNone(c.get(1))
+
+    def test_replace_key(self):
+        c = ra.ResponseSpectrumCache()
+        c.put('a', self.resp, np.zeros((10,), dtype=complex))
+        fr2 = np.zeros((20,), dtype=complex)
+        c.put('a', self.resp, fr2)
+        self.assertEqual(len(c), 1)
+        self.assertIs(c.get('a')[1], fr2)
+
+
 class TestRemoveResponseMemSafe(unittest.TestCase):
     """
     The memory-lean response removal must replicate obspy's
@@ -224,6 +260,37 @@ class TestRemoveResponseMemSafe(unittest.TestCase):
         # obspy raises when no response information is available
         with self.assertRaises(Exception):
             ra._remove_response_mem_safe(tr)
+
+    def test_matches_obspy_taper_false_inventory(self):
+        """
+        The correlate-style call (taper=False, inventory lookup) must
+        match obspy bitwise and append processing information.
+        """
+        ref = self.traces[0].copy()
+        ref.remove_response(taper=False, inventory=self.inv)
+        tr = self.traces[1].copy()
+        ra._remove_response_mem_safe(
+            tr, inventory=self.inv, taper=False)
+        np.testing.assert_array_equal(tr.data, ref.data)
+        self.assertTrue(
+            any('remove_response' in p for p in tr.stats.processing))
+
+    def test_cache_reuse_with_inventory(self):
+        cache = ra.ResponseSpectrumCache()
+        calls = []
+        orig = type(self.traces[0].stats['response']).get_evalresp_response
+
+        def counting(self_r, *a, **k):
+            calls.append(a)
+            return orig(self_r, *a, **k)
+
+        with mock.patch.object(
+                type(self.traces[0].stats['response']),
+                'get_evalresp_response', counting):
+            for tr in self.traces:
+                ra._remove_response_mem_safe(
+                    tr, cache, inventory=self.inv, taper=False)
+        self.assertEqual(len(calls), 1)
 
 
 if __name__ == '__main__':

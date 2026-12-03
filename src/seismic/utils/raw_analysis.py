@@ -18,12 +18,54 @@ import warnings
 from mpi4py import MPI
 import numpy as np
 from obspy import Stream, Trace
+from collections import OrderedDict
 from scipy.interpolate import pchip_interpolate
 from scipy.signal import get_window
 from obspy.signal.invsim import cosine_taper, invert_spectrum
 from obspy.signal.util import _npts2nfft
 
 from seismic.utils.miic_utils import resample_or_decimate
+
+
+class ResponseSpectrumCache:
+    """
+    Byte-budgeted LRU cache for inverted instrument response spectra.
+
+    The response of one channel only depends on the sampling interval and
+    the FFT length, so the (expensive) evalresp evaluation can be reused
+    for every trace of that channel with identical geometry. Because the
+    spectrum costs 16 bytes per FFT point (twice the trace length for
+    typical setups), the cache is bounded: once the budget is exceeded,
+    the least recently used entries are evicted.
+
+    :param max_bytes: Maximum total size of the cached spectra in bytes.
+        ``None`` (default) disables the limit.
+    """
+    def __init__(self, max_bytes: Optional[int] = None):
+        self.max_bytes = max_bytes
+        self._store: OrderedDict = OrderedDict()
+        self._bytes = 0
+
+    def get(self, key):
+        entry = self._store.get(key)
+        if entry is not None:
+            self._store.move_to_end(key)
+        return entry
+
+    def put(self, key, response, fr: np.ndarray):
+        old = self._store.pop(key, None)
+        if old is not None:
+            self._bytes -= old[1].nbytes
+        self._store[key] = (response, fr)
+        self._bytes += fr.nbytes
+        # always keep the most recent entry, even if it exceeds the budget
+        while self.max_bytes is not None and len(self._store) > 1 \
+                and self._bytes > self.max_bytes:
+            _, (_, old_fr) = self._store.popitem(last=False)
+            self._bytes -= old_fr.nbytes
+
+    def __len__(self):
+        return len(self._store)
 
 
 def _welch_vectorized(
@@ -77,52 +119,75 @@ def _welch_vectorized(
     return np.fft.rfftfreq(nfft, 1 / fs), p.mean(axis=0)
 
 
-def _remove_response_mem_safe(tr: Trace, resp_cache: Optional[dict] = None):
+def _remove_response_mem_safe(
+        tr: Trace, resp_cache=None, inventory=None, response=None,
+        taper: bool = True, zero_mean: bool = True,
+        taper_fraction: float = 0.05, water_level: float = 60,
+        output: str = 'VEL'):
     """
     Memory-lean equivalent of :meth:`obspy.core.trace.Trace.remove_response`
-    with default parameters (output 'VEL', water level 60, zero_mean,
-    5 % SAC taper) for the standard evalresp-type responses.
+    for the standard evalresp-type responses.
 
     Replicates obspy's frequency-domain deconvolution operation by
     operation, but frees the intermediate arrays that obspy keeps alive
     and *caches the inverted instrument response spectrum* across traces:
-    during a spectral time-series computation the response only depends on
-    the sampling interval and the FFT length, which are mostly constant
-    from day to day. This saves both the repeated evalresp evaluation and
-    a substantial amount of transient memory per trace.
+    the response only depends on the sampling interval and the FFT length,
+    so the (memory- and time-hungry) evalresp evaluation can be reused for
+    every trace of the same channel with identical geometry. This saves
+    both the repeated evalresp evaluation and a substantial amount of
+    transient memory per trace.
 
     Responses that obspy handles by its polynomial shortcuts fall back to
     :meth:`obspy.core.trace.Trace.remove_response`.
 
-    :param tr: Trace with an attached response. The raw data is destroyed
-        (as with the obspy method).
-    :param resp_cache: Optional dictionary for caching the inverted
-        response spectra across calls. The caller should pass the same
-        dictionary for all traces of one station/channel.
+    :param tr: Trace. The raw data is destroyed (as with the obspy
+        method).
+    :param resp_cache: Optional cache for the inverted response spectra
+        across calls (:class:`ResponseSpectrumCache` or a plain dict).
+        Pass the same object for all traces that share their response to
+        avoid the repeated evalresp evaluation.
+    :param inventory: Inventory to look up the response from (as for the
+        obspy method). If not given, the response must be attached to the
+        trace.
+    :param response: Pre-looked-up response object; skips the inventory
+        traversal. Use this when the caller has already verified the
+        availability of all responses (e.g. to avoid partially processed
+        streams on failure).
+    :param taper: Apply the SAC cosine taper in the time domain prior to
+        deconvolution, defaults to True (obspy default).
+    :param zero_mean: Subtract the mean prior to deconvolution, defaults
+        to True (obspy default).
+    :param taper_fraction: Taper fraction, defaults to 0.05.
+    :param water_level: Water level for the deconvolution, defaults to 60.
+    :param output: Output units ('VEL' | 'DISP' | 'ACC'), defaults to
+        'VEL'.
     """
-    if 'response' not in tr.stats:
-        # let obspy raise its proper error message
-        tr.remove_response()
-        return
-    response = tr.stats['response']
+    if response is None:
+        # let obspy do the lookup (and raise its proper errors)
+        response = tr._get_response(inventory)
     from obspy.core.inventory import PolynomialResponseStage
     if (not response.response_stages and response.instrument_polynomial) \
             or (response.response_stages and isinstance(
                 response.response_stages[0], PolynomialResponseStage)):
         # obspy handles polynomial responses with a simple time-domain
         # shortcut; keep its implementation
-        tr.remove_response()
+        tr.remove_response(
+            inventory=inventory, output=output, water_level=water_level,
+            zero_mean=zero_mean, taper=taper, taper_fraction=taper_fraction)
         return
 
     if tr.data.dtype != np.float64:
         tr.data = tr.data.astype(np.float64)
     data = tr.data
     npts = len(data)
-    # time domain pre-processing (obspy defaults)
-    data -= data.mean()
-    tap = cosine_taper(npts, 0.05, sactaper=True, halfcosine=False)
-    data *= tap
-    del tap
+    # time domain pre-processing
+    if zero_mean:
+        data -= data.mean()
+    if taper:
+        tap = cosine_taper(npts, taper_fraction, sactaper=True,
+                           halfcosine=False)
+        data *= tap
+        del tap
 
     # smart calculation of nfft dodging large primes
     nfft = _npts2nfft(npts)
@@ -140,21 +205,30 @@ def _remove_response_mem_safe(tr: Trace, resp_cache: Optional[dict] = None):
     # equality: responses attached to split traces are copies, so identity
     # cannot be used, while the equality check protects against epoch
     # changes of the response within a run.
-    key = (tr.id, float(tr.stats.delta), nfft, 'VEL')
-    entry = resp_cache.get(key)
+    key = (tr.id, float(tr.stats.delta), nfft, output)
+    entry = resp_cache.get(key) if hasattr(resp_cache, 'get') else None
     if entry is not None and entry[0] == response:
         fr = entry[1]
     else:
         fr, _ = response.get_evalresp_response(
-            tr.stats.delta, nfft, output='VEL')
+            tr.stats.delta, nfft, output=output)
         # invert_spectrum operates in place; the inverted response can be
         # reused for every trace with the same (response, delta, nfft)
-        invert_spectrum(fr, 60)
-        resp_cache[key] = (response, fr)
+        invert_spectrum(fr, water_level)
+        if hasattr(resp_cache, 'put'):
+            resp_cache.put(key, response, fr)
+        else:
+            resp_cache[key] = (response, fr)
 
     spec *= fr
     spec[-1] = abs(spec[-1]) + 0.0j
     tr.data = np.fft.irfft(spec)[0:npts]
+    # obspy appends a processing entry for provenance; keep metadata parity
+    inv_str = 'provided' if inventory is not None else 'attached'
+    tr.stats.setdefault('processing', []).append(
+        f"ObsPy remove_response(inventory={inv_str}::output='{output}'::"
+        f"taper={taper}::taper_fraction={taper_fraction}::"
+        f"water_level={water_level}::zero_mean={zero_mean}) [mem-lean]")
 
 
 def spct_series_welch(
