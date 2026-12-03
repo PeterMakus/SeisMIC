@@ -819,6 +819,66 @@ class TestCorrrelator(unittest.TestCase):
         expC[:, 25] += 1
         np.testing.assert_array_almost_equal(C, expC, decimal=2)
 
+    @mock.patch.object(correlate, "_xcorr_from_spectra")
+    @mock.patch.object(correlate.Correlator, "_get_row_index_per_core")
+    @mock.patch("seismic.correlate.correlate.pptd.zeroPadding")
+    @mock.patch("seismic.correlate.correlate.func_from_str")
+    def test_pxcorr_matrix_gpu_wiring(
+        self, ffs_mock, zp_mock, ri_mock, xcorr_mock,
+        makedirs_mock, logging_mock, open_mock
+    ):
+        """
+        With co.gpu set, the gpu flag must reach the correlation helper,
+        and the rank's result must be taken from it unchanged.
+        """
+        options = deepcopy(self.options)
+        options["co"]["combinations"] = [(0, 0), (0, 1), (0, 2)]
+        options["co"]["gpu"] = True
+        sc_mock = mock.Mock(Store_Client)
+        sc_mock.get_available_stations.return_value = [
+            ["lala", "lolo"], ["lala", "lili"]]
+        sc_mock._translate_wildcards.return_value = [
+            ["lala", "lolo", "E"], ["lala", "lili", "Z"]]
+        sc_mock.select_inventory_or_load_remote.return_value = self.inv
+        sc_mock._load_local.return_value = self.st
+        c = correlate.Correlator(options, sc_mock)
+        c.options["corr_args"]["FDpreProcessing"] = [
+            {"function": "FDPP", "args": []}
+        ]
+        c.options["corr_args"]["TDpreProcessing"] = [
+            {"function": "TDPP", "args": []}
+        ]
+        c.options["corr_args"]["lengthToSave"] = 1
+        c.options.update(
+            {
+                "starttime": [tr.stats.starttime for tr in self.st],
+                "sampling_rate": self.st[0].stats.sampling_rate,
+            }
+        )
+        ri_mock.return_value = np.ones(25, dtype=bool)
+        zp_mock.return_value = np.ones((25, 101)) * 2
+        ffs_mock.return_value = mock.MagicMock(side_effect=[
+            np.ones((25, 101), dtype=np.float32),
+            np.ones((25, 51), dtype=np.float32),
+        ])
+        C_expected = np.full((3, 51), 5, dtype=np.float32)
+        xcorr_mock.return_value = (C_expected, -np.ones(3))
+
+        # fake a CuPy installation (this machine may not have one) with
+        # two visible devices
+        cp_mock = mock.MagicMock()
+        cp_mock.cuda.runtime.getDeviceCount.return_value = 2
+        with mock.patch.dict("sys.modules", {"cupy": cp_mock}):
+            C, startlags = c._pxcorr_matrix(np.zeros((25, 101)))
+
+        xcorr_mock.assert_called_once()
+        kwargs = xcorr_mock.call_args.kwargs
+        self.assertTrue(kwargs["gpu"])
+        # rank 0 of one node maps to device 0 out of 2
+        self.assertEqual(kwargs["device"], 0)
+        np.testing.assert_array_equal(C, C_expected)
+        np.testing.assert_array_equal(startlags, -np.ones(3))
+
     @mock.patch.object(correlate.Correlator, "__init__")
     def test_set_joint_norm_args(
         self, mock_init, makedirs_mock, logging_mock, open_mock
@@ -1134,6 +1194,67 @@ class TestXcorrFromSpectra(unittest.TestCase):
             self.pw, self.irfftsize, self.sampleToSave, corr_args, self.fs)
         self.assertEqual(C.shape, (0, 2 * self.sampleToSave + 1))
         self.assertEqual(sl.shape, (0,))
+
+    def _gpu_available(self):
+        try:
+            import cupy  # noqa: F401
+        except ImportError:
+            return False
+        try:
+            import cupy as cp
+            return cp.cuda.runtime.getDeviceCount() > 0
+        except Exception:
+            return False
+
+    def test_gpu_matches_cpu(self):
+        """
+        The GPU path must agree with the host path to within float32
+        round-off (cuFFT differs from pocketfft in the last ULPs).
+        """
+        if not self._gpu_available():
+            self.skipTest('no CUDA device with CuPy available')
+        corr_args = {"center_correlation": False,
+                     "normalize_correlation": True}
+        C_ref, sl_ref = correlate._xcorr_from_spectra(
+            self.B, self.combs, self.offsets, self.freqs, self.pw,
+            self.irfftsize, self.sampleToSave, corr_args, self.fs,
+            workers=1)
+        C_gpu, sl_gpu = correlate._xcorr_from_spectra(
+            self.B, self.combs, self.offsets, self.freqs, self.pw,
+            self.irfftsize, self.sampleToSave, corr_args, self.fs,
+            gpu=True)
+        np.testing.assert_array_equal(sl_gpu, sl_ref)
+        np.testing.assert_allclose(
+            C_gpu, C_ref, rtol=1e-4, atol=1e-5)
+
+    def test_gpu_empty(self):
+        """The empty case must return before touching the GPU."""
+        corr_args = {"center_correlation": False,
+                     "normalize_correlation": True}
+        C, sl = correlate._xcorr_from_spectra(
+            self.B, np.empty((0, 2), dtype=np.intp), [], self.freqs,
+            self.pw, self.irfftsize, self.sampleToSave, corr_args, self.fs,
+            gpu=True)
+        self.assertEqual(C.shape, (0, 2 * self.sampleToSave + 1))
+        self.assertEqual(sl.shape, (0,))
+
+    def test_gpu_without_cupy_raises(self):
+        """
+        Without CuPy, gpu=True must raise an informative ImportError
+        (only testable when cupy is actually absent).
+        """
+        try:
+            import cupy  # noqa: F401
+        except ImportError:
+            corr_args = {"center_correlation": False,
+                         "normalize_correlation": True}
+            with self.assertRaises(ImportError):
+                correlate._xcorr_from_spectra(
+                    self.B, self.combs[:4], [0.] * 4, self.freqs, self.pw,
+                    self.irfftsize, self.sampleToSave, corr_args, self.fs,
+                    gpu=True)
+        else:
+            self.skipTest('CuPy is installed')
 
 
 class TestStToNpArray(unittest.TestCase):

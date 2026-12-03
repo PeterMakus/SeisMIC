@@ -1149,9 +1149,19 @@ class Correlator(logfactory.LoggingMPIBaseClass):
         owned = [combinations[ii] for ii in ind]
         offsets = [starts[c[0]] - starts[c[1]] for c in owned]
         workers = max(1, (os.cpu_count() or 1) // self.psize)
+        gpu = bool(self.options.get("gpu", False))
+        device = 0
+        if gpu:
+            # Distribute the ranks of one node round-robin over the
+            # visible CUDA devices (CUDA_VISIBLE_DEVICES may already do
+            # this on batch systems).
+            import cupy as cp
+            ndev = cp.cuda.runtime.getDeviceCount()
+            device = self.rank % max(ndev, 1)
         C, startlags = _xcorr_from_spectra(
             B, owned, offsets, freqs, pw, irfftsize, sampleToSave,
-            corr_args, self.sampling_rate, workers=workers)
+            corr_args, self.sampling_rate, workers=workers, gpu=gpu,
+            device=device)
 
         self.logger.info(
             "Core %d finished correlation for %d combinations."
@@ -1240,7 +1250,8 @@ def _xcorr_from_spectra(
     B: np.ndarray, combs, offsets, freqs: np.ndarray, pw: np.ndarray,
     irfftsize: int, sampleToSave: int, corr_args: dict,
     sampling_rate: float,
-        workers: int = 1) -> Tuple[np.ndarray, np.ndarray]:
+        workers: int = 1, gpu: bool = False, device: int = 0
+) -> Tuple[np.ndarray, np.ndarray]:
     """
     Cross-correlate the given combinations of spectral rows, batched over
     combinations.
@@ -1260,6 +1271,14 @@ def _xcorr_from_spectra(
     (verified bitwise for batched and threaded execution; each row is
     transformed independently, so threading does not alter results).
 
+    With ``gpu=True``, the same operations run on a CUDA device through
+    CuPy (``cupyx.scipy.fft``). The results are *not* bitwise identical to
+    the host path (cuFFT differs from pocketfft in the last ULPs of the
+    single-precision transforms), but agree to within float32 round-off
+    (~1e-6 relative). The spectra ``B`` and the frequency vector are
+    transferred to the device once per call; the correlation matrix is
+    transferred back.
+
     :param B: Spectral matrix (rows x fftsize), complex64.
     :param combs: Sequence of ``(i0, i1)`` row index pairs.
     :param offsets: Time offset in seconds for every combination (the
@@ -1273,9 +1292,12 @@ def _xcorr_from_spectra(
         ``center_correlation`` and ``normalize_correlation``.
     :param sampling_rate: Sampling rate in Hz.
     :param workers: Maximum number of parallel workers for the batched
-        inverse transforms.
+        inverse transforms (host execution only; ignored on the GPU).
+    :param gpu: Evaluate the correlations on a CUDA device (requires
+        CuPy), defaults to False.
+    :param device: CUDA device to use when ``gpu`` is True, defaults to 0.
     :return: The correlation matrix (ncombs x 2*sampleToSave+1, float32)
-        and the start lags (ncombs, float32).
+        and the start lags (ncombs, float32). Both are host arrays.
     """
     combs = np.asarray(combs, dtype=np.intp)
     ncombs = combs.shape[0]
@@ -1284,10 +1306,25 @@ def _xcorr_from_spectra(
     if not ncombs:
         return C, startlags
 
+    if gpu:
+        try:
+            import cupy as cp
+            from cupyx.scipy import fft as cpfft
+        except ImportError as e:
+            raise ImportError(
+                'Correlation with co.gpu=True requires CuPy with CUDA '
+                'support, which is not installed. Install it, e.g., via '
+                "'pip install cupy-cuda12x' (see "
+                'https://docs.cupy.dev for the available variants), or '
+                "set co.gpu to False.") from e
+        xp = cp
+    else:
+        cp = None
+
+    # per-combination scalars (cheap; O(ncombs), not O(ncombs * fftsize)) --
+    # computed on the host in both cases
     i0 = combs[:, 0]
     i1 = combs[:, 1]
-
-    # per-combination scalars (cheap; O(ncombs), not O(ncombs * fftsize))
     offs = np.array(offsets, dtype=np.float64)
     if corr_args["center_correlation"]:
         roffsets = np.zeros(ncombs, dtype=np.float64)
@@ -1298,6 +1335,51 @@ def _xcorr_from_spectra(
     fracs = offs - roffsets
     startlags[:] = -sampleToSave / sampling_rate - roffsets
 
+    # The chunking bounds the transient memory; the device gets a larger
+    # budget because its memory is the scarce resource during the batched
+    # transforms (~70 bytes per sample and row).
+    if gpu:
+        chunk_budget = 2 ** 31
+    else:
+        chunk_budget = 2 ** 29
+    chunk = max(1, int(chunk_budget // (72 * B.shape[1])))
+
+    if gpu:
+        with cp.cuda.Device(device):
+            B_d = cp.asarray(B)
+            freqs_d = cp.asarray(freqs)
+            pw_d = cp.asarray(pw)
+            fracs_d = cp.asarray(fracs)
+            if corr_args["normalize_correlation"]:
+                norm = (
+                    xp.sqrt(2.0 * pw_d[i0] - B_d[i0, 0] ** 2)
+                    * xp.sqrt(2.0 * pw_d[i1] - B_d[i1, 0] ** 2)
+                    / irfftsize
+                ).real
+            else:
+                norm = xp.ones(ncombs, dtype=np.float32)
+            C_d = cp.asarray(C)
+            for s in range(0, ncombs, chunk):
+                e = min(s + chunk, ncombs)
+                g = B_d[i0[s:e]]
+                cp.conj(g, out=g)
+                cp.multiply(g, B_d[i1[s:e]], out=g)
+                M = g.astype(np.complex128)
+                nz = fracs_d[s:e] != 0.0
+                if bool(nz.any()):
+                    fracs_nz = fracs_d[s:e][nz]
+                    exp_mat = xp.exp(
+                        1j * freqs_d[np.newaxis, :] * fracs_nz[:, np.newaxis]
+                        * 2 * np.pi)
+                    M[nz] = g[nz] * exp_mat
+                tmp = cpfft.irfft(M, axis=1).real
+                # cut the center and shift zero lag to the center
+                C_d[s:e] = xp.concatenate(
+                    (tmp[:, -sampleToSave:], tmp[:, : sampleToSave + 1]),
+                    axis=1) / norm[s:e, np.newaxis]
+            C = cp.asnumpy(C_d)
+        return C, startlags
+
     if corr_args["normalize_correlation"]:
         norm = (
             np.sqrt(2.0 * pw[i0] - B[i0, 0] ** 2)
@@ -1306,11 +1388,6 @@ def _xcorr_from_spectra(
         ).real
     else:
         norm = np.ones(ncombs, dtype=np.float32)
-
-    # Bound the transient memory of the batched spectra to roughly 512 MB
-    # per chunk (~70 bytes per sample and row: the two gathered rows, the
-    # complex64 product, the complex128 spectrum and the float64 series).
-    chunk = max(1, int(2 ** 29 // (72 * B.shape[1])))
 
     for s in range(0, ncombs, chunk):
         e = min(s + chunk, ncombs)

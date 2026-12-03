@@ -67,6 +67,14 @@ co:
     # Method to combine different traces
     # Options are: 'betweenStations', 'betweenComponents', 'autoComponents', 'allSimpleCombinations', or 'allCombinations'
     combination_method : 'betweenStations'
+
+    # Evaluate the correlation step on a CUDA GPU (requires CuPy with CUDA
+    # support, e.g. 'pip install cupy-cuda12x'). The results agree with the
+    # CPU path to within float32 round-off but are not bitwise identical.
+    # The MPI ranks of one node are distributed round-robin over the visible
+    # devices; use CUDA_VISIBLE_DEVICES to control the assignment.
+    # type: bool
+    gpu : False
   
     # If you want only specific combinations to be computed enter them here
     # In the form [Net0-Net1.Stat0-Stat1] or [Net0-Net1.Stat0-Stat1.Cha0-Cha1]
