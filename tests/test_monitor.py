@@ -27,6 +27,28 @@ from seismic.correlate.stats import CorrStats
 from seismic.db.corr_hdf5 import h5_FMTSTR
 
 
+class TestMemoryUsageMb(unittest.TestCase):
+    def test_result(self):
+        cur, peak = monitor._memory_usage_mb()
+        if np.isnan(cur):
+            # platforms without /proc (macOS) report no memory usage
+            self.assertTrue(np.isnan(peak))
+            return
+        self.assertFalse(np.isnan(peak))
+        self.assertGreater(cur, 0)
+        self.assertGreaterEqual(peak, cur)
+
+    def test_graceful_without_proc(self):
+        """
+        When the memory information cannot be read, the function must not
+        raise.
+        """
+        with patch('builtins.open', side_effect=FileNotFoundError):
+            cur, peak = monitor._memory_usage_mb()
+        self.assertTrue(np.isnan(cur))
+        self.assertTrue(np.isnan(peak))
+
+
 class TestMakeTimeList(unittest.TestCase):
     def test_result(self):
         start_date = UTCDateTime(np.random.randint(0, 157788000))

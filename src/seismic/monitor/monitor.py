@@ -15,6 +15,8 @@ import json
 import logging
 import logging.handlers
 import os
+import resource
+import sys
 from typing import Generator, List, Tuple, Iterator
 import warnings
 import yaml
@@ -33,6 +35,24 @@ from .. import logfactory
 
 parentlogger = logfactory.create_logger()
 module_logger = logging.getLogger(parentlogger.name+".monitor")
+
+
+def _memory_usage_mb() -> Tuple[float, float]:
+    """
+    Return the current and the peak resident set size of this process in
+    MB ((nan, nan) if the platform does not expose them). Used for the
+    per-stage memory diagnostics of the velocity-change computation.
+    """
+    try:
+        with open('/proc/self/statm') as f:
+            current = int(f.read().split()[1]) * os.sysconf(
+                'SC_PAGE_SIZE') / 2**20
+        peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+        # ru_maxrss is in kbytes on Linux and in bytes on macOS
+        peak = peak / 2**20 if sys.platform == 'darwin' else peak / 2**10
+        return current, peak
+    except Exception:
+        return float('nan'), float('nan')
 
 
 class Monitor(logfactory.LoggingMPIBaseClass):
@@ -222,12 +242,22 @@ class Monitor(logfactory.LoggingMPIBaseClass):
 
         # for possible rest bits
         del cst
+        cur, peak = _memory_usage_mb()
+        self.logger.info(
+            f'Memory after reading correlations into the bulk for '
+            f'{network}.{station}.{location}.{channel}: '
+            f'{cur:.0f} MB current, {peak:.0f} MB peak.')
         # Do the actual processing:
         cb.normalize(normtype='absmax')
         # That is were the stacking is happening
         cb.resample(self.starttimes, self.endtimes)
         cb.filter(
             (self.options['dv']['freq_min'], self.options['dv']['freq_max']))
+        cur, peak = _memory_usage_mb()
+        self.logger.info(
+            f'Memory after bulk preprocessing for '
+            f'{network}.{station}.{location}.{channel}: '
+            f'{cur:.0f} MB current, {peak:.0f} MB peak.')
 
         # Preprocessing on the correlation bulk
         if 'preprocessing' in self.options['dv']:
@@ -274,6 +304,11 @@ class Monitor(logfactory.LoggingMPIBaseClass):
             tw=tw, sides=self.options['dv']['sides'],
             ref_tr_trim=(trim0, trim1), ref_tr_stats=stats_copy,
             processing=self.options['dv'])
+        cur, peak = _memory_usage_mb()
+        self.logger.info(
+            f'Memory after first stretch estimate for '
+            f'{network}.{station}.{location}.{channel}: '
+            f'{cur:.0f} MB current, {peak:.0f} MB peak.')
         ccb = cb.correct_stretch(dv)
 
         # extract the final reference trace (mean excluding very different
@@ -291,6 +326,11 @@ class Monitor(logfactory.LoggingMPIBaseClass):
             tw=tw, sides=self.options['dv']['sides'],
             ref_tr_trim=(trim0, trim1), ref_tr_stats=stats_copy,
             processing=self.options['dv'])
+        cur, peak = _memory_usage_mb()
+        self.logger.info(
+            f'Memory after second stretch estimate for '
+            f'{network}.{station}.{location}.{channel}: '
+            f'{cur:.0f} MB current, {peak:.0f} MB peak.')
 
         # Postprocessing on the dv object
         if 'postprocessing' in self.options['dv']:
