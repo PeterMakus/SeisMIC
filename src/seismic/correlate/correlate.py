@@ -37,8 +37,7 @@ from seismic.db.corr_hdf5 import CorrelationDataBase, h5_FMTSTR
 from seismic.trace_data.waveform import Store_Client, Local_Store_Client
 from seismic.utils.fetch_func_from_str import func_from_str
 from seismic.utils import miic_utils as mu
-from seismic.utils.raw_analysis import (
-    ResponseSpectrumCache, _remove_response_mem_safe)
+from seismic.utils.raw_analysis import _remove_response_mem_safe
 from .. import logfactory
 
 LOGDIR = "log"
@@ -547,14 +546,6 @@ class Correlator(logfactory.LoggingMPIBaseClass):
         initiating the object.
         """
         cst = CorrStream()
-        # Optional byte budget for caching the inverted instrument response
-        # spectra (the evalresp evaluation). 0 disables the cache. The
-        # spectrum of one channel costs 16 bytes per sample of trace length
-        # (i.e., ~69 MB per channel at a daily read_len and 50 Hz); the
-        # budget should cover one entry per channel handled by this rank
-        # for the cache to be effective.
-        self._resp_cache = ResponseSpectrumCache(
-            int(self.options.get("resp_cache_mb") or 0) * 2**20)
         if self.rank == 0:
             self.logger.debug("Reading Inventory files.")
         # Fetch station coordinates
@@ -915,7 +906,7 @@ class Correlator(logfactory.LoggingMPIBaseClass):
                     self.logger.debug("Preprocessing read_len stream...")
                     st = preprocess_stream(
                         st, self.store_client, startt, endt,
-                        tl, resp_cache=self._resp_cache, **self.options
+                        tl, **self.options
                     )
                     self.logger.debug(
                         "Finished preprocessing read_len stream.")
@@ -1987,7 +1978,6 @@ def preprocess_stream(
     remove_response: bool,
     subdivision: dict,
     preProcessing: Optional[List[dict]] = None,
-    resp_cache=None,
     **kwargs,
 ) -> Stream:
     """
@@ -2017,11 +2007,6 @@ def preprocess_stream(
         preprocessing functions to be applied, defaults to None (i.e., no
         external preprocessing steps will be applied)
     :type preProcessing: List[dict], optional
-    :param resp_cache: Optional
-        :class:`~seismic.utils.raw_analysis.ResponseSpectrumCache` for the
-        inverted instrument response spectra; pass the Correlator's cache
-        to avoid the repeated evalresp evaluation per read window.
-    :type resp_cache: ResponseSpectrumCache or dict, optional
     :raises ValueError: For sampling rates higher than the stream's native
         sampling rate (upsampling is not permitted).
     :return: The preprocessed stream.
@@ -2074,9 +2059,13 @@ def preprocess_stream(
             # store_client.inventory in place, and inv is that same
             # object -- do not append a duplicate network copy here.
         for tr, resp in zip(st, responses):
+            # Memory-lean equivalent of obspy's Trace.remove_response
+            # (frees the raw series before the evalresp-sized FFT
+            # buffers); no caching: at the usual daily read_len the
+            # response spectrum costs ~69 MB per channel, which is not
+            # worth holding for the ~0.2 s evalresp saved per window.
             _remove_response_mem_safe(
-                tr, resp_cache, inventory=used_inv, response=resp,
-                taper=False)
+                tr, inventory=used_inv, response=resp, taper=False)
         module_logger.debug("Removed instrument response from stream ...")
 
     # Sometimes Z has reversed polarity

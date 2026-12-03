@@ -64,16 +64,6 @@ co:
     # Remove the instrument response, will take substantially more time
     remove_response : False
 
-    # Optional byte budget (in MB) for caching the inverted instrument
-    # response spectra when remove_response is True. The response of each
-    # channel only needs to be evaluated once instead of once per read
-    # window. The cache costs 16 bytes per sample of trace length per
-    # channel (i.e., ~69 MB per channel for read_len = 86398 at 50 Hz);
-    # to be effective the budget should cover one entry per channel
-    # handled by each MPI rank. Set to 0 to disable (default).
-    # type: int [MB]
-    resp_cache_mb : 0
-
     # Method to combine different traces
     # Options are: 'betweenStations', 'betweenComponents', 'autoComponents', 'allSimpleCombinations', or 'allCombinations'
     combination_method : 'betweenStations'
