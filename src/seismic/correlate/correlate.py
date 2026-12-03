@@ -1126,8 +1126,6 @@ class Correlator(logfactory.LoggingMPIBaseClass):
         pmap = np.arange(csize) * self.psize / csize
         pmap = pmap.astype(np.int32)
         ind = np.arange(csize)[pmap == self.rank]
-        C = np.zeros((ind.size, sampleToSave * 2 + 1), dtype=np.float32)
-        startlags = np.zeros(ind.size, dtype=np.float32)
         self.logger.info(
             "Core %d correlating %d matrix rows" % (self.rank, ind.size)
         )
@@ -1140,67 +1138,20 @@ class Correlator(logfactory.LoggingMPIBaseClass):
         # bitwise identical.
         pw = (B * B.conj()).sum(axis=1)
 
-        for k, ii in enumerate(ind):
-            # offset of starttimes in samples(just remove fractions of samples)
-            offset = (
-                self.options["starttime"][self.options["combinations"][ii][0]]
-                - self.options[
-                    "starttime"][self.options["combinations"][ii][1]]
-            )
-            if corr_args["center_correlation"]:
-                roffset = 0.0
-            else:
-                # offset exceeding a fraction of integer
-                roffset = (
-                    np.fix(offset * self.sampling_rate) / self.sampling_rate
-                )
-            # faction of samples to be compenasated by shifting
-            offset -= roffset
-            # normalization factor of fft correlation
-            if corr_args["normalize_correlation"]:
-                i0 = self.options["combinations"][ii][0]
-                i1 = self.options["combinations"][ii][1]
-                norm = (
-                    np.sqrt(
-                        2.0 * pw[i0] - B[i0, 0] ** 2
-                    )
-                    * np.sqrt(
-                        2.0 * pw[i1] - B[i1, 0] ** 2
-                    )
-                    / irfftsize
-                ).real
-            else:
-                norm = 1.0
-
-            # The phase rotation exp(1j*freqs*offset*2*pi) is the identity
-            # for aligned windows (offset == 0): skip the O(fftsize)
-            # transcendental evaluation. The baseline evaluates the exp()
-            # in complex128, promoting the product -- upcast explicitly to
-            # keep results bitwise identical (exp(0j*f) == 1+0j exactly).
-            if offset == 0.0:
-                M = (
-                    B[self.options["combinations"][ii][0], :].conj()
-                    * B[self.options["combinations"][ii][1], :]
-                ).astype(np.complex128)
-            else:
-                M = (
-                    B[self.options["combinations"][ii][0], :].conj()
-                    * B[self.options["combinations"][ii][1], :]
-                    * np.exp(1j * freqs * offset * 2 * np.pi)
-                )
-
-            ######################################
-            # frequency domain postProcessing
-            #
-            tmp = np.fft.irfft(M).real
-
-            # cut the center and do fftshift
-            self.logger.debug("Normalizing ccf index %d with %f" % (ii, norm))
-            C[k, :] = (
-                np.concatenate((tmp[-sampleToSave:], tmp[: sampleToSave + 1]))
-                / norm
-            )
-            startlags[k] = -sampleToSave / self.sampling_rate - roffset
+        # Correlate all combinations owned by this rank in batches: the
+        # spectra are gathered, rotated and transformed chunk-wise, and the
+        # inverse transforms run batched and (if more than one core is
+        # available to this rank) in parallel. Bitwise identical to the
+        # former per-combination loop. The worker count shares the cores
+        # of the node between the MPI ranks.
+        combinations = self.options["combinations"]
+        starts = self.options["starttime"]
+        owned = [combinations[ii] for ii in ind]
+        offsets = [starts[c[0]] - starts[c[1]] for c in owned]
+        workers = max(1, (os.cpu_count() or 1) // self.psize)
+        C, startlags = _xcorr_from_spectra(
+            B, owned, offsets, freqs, pw, irfftsize, sampleToSave,
+            corr_args, self.sampling_rate, workers=workers)
 
         self.logger.info(
             "Core %d finished correlation for %d combinations."
@@ -1283,6 +1234,107 @@ class Correlator(logfactory.LoggingMPIBaseClass):
         :note: The function is called in the _pxcorr_matrix function.
         """
         return self._row_pmap(A.shape[0]) == self.rank
+
+
+def _xcorr_from_spectra(
+    B: np.ndarray, combs, offsets, freqs: np.ndarray, pw: np.ndarray,
+    irfftsize: int, sampleToSave: int, corr_args: dict,
+        sampling_rate: float, workers: int = 1) -> Tuple[np.ndarray, np.ndarray]:
+    """
+    Cross-correlate the given combinations of spectral rows, batched over
+    combinations.
+
+    Computes, for every combination ``(i0, i1)`` of rows of the spectral
+    matrix ``B``, the cross correlation function
+    ``irfft(conj(B[i0]) * B[i1] * exp(1j*freqs*offset*2*pi))``, cuts it to
+    the central ``2 * sampleToSave + 1`` lags and normalizes it. Combinations
+    with a zero fractional time offset skip the phase rotation (it would be
+    the identity). The transforms are evaluated in batches and, if
+    ``workers > 1``, in parallel.
+
+    Bitwise identical to a per-combination loop of the same operations: the
+    elementwise arithmetic keeps the very same operand order and dtypes
+    (complex64 products, complex128 phase rotation and spectra), and
+    ``scipy.fft`` and ``numpy.fft`` share the same pocketfft implementation
+    (verified bitwise for batched and threaded execution; each row is
+    transformed independently, so threading does not alter results).
+
+    :param B: Spectral matrix (rows x fftsize), complex64.
+    :param combs: Sequence of ``(i0, i1)`` row index pairs.
+    :param offsets: Time offset in seconds for every combination (the
+        difference of the two traces' starttimes).
+    :param freqs: Frequency vector of length fftsize (as produced by
+        :func:`numpy.fft.rfftfreq`).
+    :param pw: Row-wise spectral power ``sum(B * B.conj(), axis=1)``.
+    :param irfftsize: Full length of the inverse transform.
+    :param sampleToSave: Number of lags to save on either side of zero lag.
+    :param corr_args: Correlation arguments; uses the keys
+        ``center_correlation`` and ``normalize_correlation``.
+    :param sampling_rate: Sampling rate in Hz.
+    :param workers: Maximum number of parallel workers for the batched
+        inverse transforms.
+    :return: The correlation matrix (ncombs x 2*sampleToSave+1, float32)
+        and the start lags (ncombs, float32).
+    """
+    combs = np.asarray(combs, dtype=np.intp)
+    ncombs = combs.shape[0]
+    C = np.zeros((ncombs, 2 * sampleToSave + 1), dtype=np.float32)
+    startlags = np.zeros(ncombs, dtype=np.float32)
+    if not ncombs:
+        return C, startlags
+
+    i0 = combs[:, 0]
+    i1 = combs[:, 1]
+
+    # per-combination scalars (cheap; O(ncombs), not O(ncombs * fftsize))
+    offs = np.array(offsets, dtype=np.float64)
+    if corr_args["center_correlation"]:
+        roffsets = np.zeros(ncombs, dtype=np.float64)
+    else:
+        # offset exceeding a fraction of integer
+        roffsets = np.fix(offs * sampling_rate) / sampling_rate
+    # fraction of samples to be compensated by shifting
+    fracs = offs - roffsets
+    startlags[:] = -sampleToSave / sampling_rate - roffsets
+
+    if corr_args["normalize_correlation"]:
+        norm = (
+            np.sqrt(2.0 * pw[i0] - B[i0, 0] ** 2)
+            * np.sqrt(2.0 * pw[i1] - B[i1, 0] ** 2)
+            / irfftsize
+        ).real
+    else:
+        norm = np.ones(ncombs, dtype=np.float32)
+
+    # Bound the transient memory of the batched spectra to roughly 512 MB
+    # per chunk (~70 bytes per sample and row: the two gathered rows, the
+    # complex64 product, the complex128 spectrum and the float64 series).
+    chunk = max(1, int(2 ** 29 // (72 * B.shape[1])))
+
+    for s in range(0, ncombs, chunk):
+        e = min(s + chunk, ncombs)
+        g = B[i0[s:e]]
+        np.conj(g, out=g)
+        np.multiply(g, B[i1[s:e]], out=g)
+        # complex64 product upcast to complex128, as in the per-combination
+        # baseline
+        M = g.astype(np.complex128)
+        nz = fracs[s:e] != 0.0
+        if nz.any():
+            # same operand order as the per-combination loop:
+            # ((1j * freqs) * offset) * 2 * pi
+            fracs_nz = fracs[s:e][nz]
+            exp_mat = np.exp(
+                1j * freqs[np.newaxis, :] * fracs_nz[:, np.newaxis]
+                * 2 * np.pi)
+            M[nz] = g[nz] * exp_mat
+        tmp = scipy.fft.irfft(M, axis=1, workers=workers).real
+        # cut the center and shift zero lag to the center
+        C[s:e] = np.concatenate(
+            (tmp[:, -sampleToSave:], tmp[:, : sampleToSave + 1]),
+            axis=1) / norm[s:e, np.newaxis]
+
+    return C, startlags
 
 
 def st_to_np_array(st: Stream, npts: int) -> Tuple[np.ndarray, Stream]:

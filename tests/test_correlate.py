@@ -1024,6 +1024,118 @@ class TestCorrrelator(unittest.TestCase):
         self.assertListEqual(c.options["combinations"], combis)
 
 
+class TestXcorrFromSpectra(unittest.TestCase):
+    """
+    The batched cross correlation must be bitwise identical to the former
+    per-combination loop (which is replicated in _reference below).
+    """
+    def setUp(self):
+        self.rng = np.random.default_rng(42)
+        self.fs = 25.
+        self.nfft_pow = 8192
+        self.fftsize = self.nfft_pow // 2 + 1
+        self.irfftsize = (self.fftsize - 1) * 2
+        self.sampleToSave = 50
+        ntr = 32
+        self.B = (
+            self.rng.standard_normal((ntr, self.fftsize))
+            + 1j * self.rng.standard_normal((ntr, self.fftsize))
+        ).astype(np.complex64)
+        self.freqs = np.fft.rfftfreq(self.nfft_pow, 1.0 / self.fs)
+        self.pw = (self.B * self.B.conj()).sum(axis=1)
+        # 2000 combinations exceed the helper's internal chunk size for
+        # this fftsize, so the chunking is exercised as well; every tenth
+        # pair is an autocorrelation
+        ii = self.rng.integers(0, ntr, 2000)
+        jj = self.rng.integers(0, ntr, 2000)
+        ii[::10] = jj[::10]
+        self.combs = np.column_stack((ii, jj))
+        # mixed offsets: zeros, integers, fractional values
+        self.offsets = self.rng.choice(
+            [0., 0., 0., 1., -2., 0.32, -1.77, 10.25, 3600.], 2000).tolist()
+
+    def _reference(self, corr_args, combs=None, offsets=None):
+        if combs is None:
+            combs = self.combs
+        if offsets is None:
+            offsets = self.offsets
+        B = self.B
+        fs = self.fs
+        ncombs = len(combs)
+        C = np.zeros((ncombs, 2 * self.sampleToSave + 1), dtype=np.float32)
+        startlags = np.zeros(ncombs, dtype=np.float32)
+        for k in range(ncombs):
+            i0, i1 = combs[k]
+            offset = offsets[k]
+            if corr_args["center_correlation"]:
+                roffset = 0.
+            else:
+                roffset = np.fix(offset * fs) / fs
+            offset -= roffset
+            if corr_args["normalize_correlation"]:
+                norm = (
+                    np.sqrt(2.0 * self.pw[i0] - B[i0, 0] ** 2)
+                    * np.sqrt(2.0 * self.pw[i1] - B[i1, 0] ** 2)
+                    / self.irfftsize
+                ).real
+            else:
+                norm = 1.
+            if offset == 0.:
+                M = (B[i0].conj() * B[i1]).astype(np.complex128)
+            else:
+                M = (B[i0].conj() * B[i1]) * np.exp(
+                    1j * self.freqs * offset * 2 * np.pi)
+            tmp = np.fft.irfft(M).real
+            C[k] = np.concatenate(
+                (tmp[-self.sampleToSave:],
+                 tmp[: self.sampleToSave + 1])) / norm
+            startlags[k] = -self.sampleToSave / fs - roffset
+        return C, startlags
+
+    def test_bitwise_mixed_offsets(self):
+        corr_args = {"center_correlation": False,
+                     "normalize_correlation": True}
+        C_ref, sl_ref = self._reference(corr_args)
+        C, sl = correlate._xcorr_from_spectra(
+            self.B, self.combs, self.offsets, self.freqs, self.pw,
+            self.irfftsize, self.sampleToSave, corr_args, self.fs,
+            workers=2)
+        np.testing.assert_array_equal(C, C_ref)
+        np.testing.assert_array_equal(sl, sl_ref)
+
+    def test_bitwise_no_norm_center(self):
+        corr_args = {"center_correlation": True,
+                     "normalize_correlation": False}
+        C_ref, sl_ref = self._reference(corr_args)
+        C, sl = correlate._xcorr_from_spectra(
+            self.B, self.combs, self.offsets, self.freqs, self.pw,
+            self.irfftsize, self.sampleToSave, corr_args, self.fs,
+            workers=1)
+        np.testing.assert_array_equal(C, C_ref)
+        np.testing.assert_array_equal(sl, sl_ref)
+
+    def test_bitwise_all_zero_offsets(self):
+        corr_args = {"center_correlation": False,
+                     "normalize_correlation": True}
+        offsets = [0.] * 300
+        C_ref, sl_ref = self._reference(corr_args, self.combs[:300], offsets)
+        C, sl = correlate._xcorr_from_spectra(
+            self.B, self.combs[:300], offsets, self.freqs, self.pw,
+            self.irfftsize, self.sampleToSave, corr_args, self.fs,
+            workers=2)
+        np.testing.assert_array_equal(C, C_ref)
+        np.testing.assert_array_equal(sl, sl_ref)
+
+    def test_empty(self):
+        corr_args = {"center_correlation": False,
+                     "normalize_correlation": True}
+        C, sl = correlate._xcorr_from_spectra(
+            self.B, np.empty((0, 2), dtype=np.intp), [], self.freqs,
+            self.pw, self.irfftsize, self.sampleToSave, corr_args, self.fs)
+        self.assertEqual(C.shape, (0, 2 * self.sampleToSave + 1))
+        self.assertEqual(sl.shape, (0,))
+
+
 class TestStToNpArray(unittest.TestCase):
     def setUp(self):
         self.st = read()
