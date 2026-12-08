@@ -1,6 +1,69 @@
 [build-system]
-requires = [
-    "setuptools>=42",
-    "wheel"
-]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
+
+[project]
+name = "seismic"
+version = "0.8.1"
+description = "Seismological Monitoring using Interferometric Concepts"
+readme = "README.md"
+license = "EUPL-1.2"
+license-files = ["LICENSE"]
+authors = [
+    { name = "Peter Makus", email = "makus@gfz-potsdam.de" },
+    { name = "Christoph Sens-Schönfelder" },
+    { name = "Johanna Lehr" },
+    { name = "and the SeisMIC development team" },
+]
+keywords = [
+    "Seismology",
+    "Ambient Noise",
+    "Earth Sciences",
+    "Environmental Seismology",
+    "Volcano Seismology",
+    "Critical Zone",
+    "Time-dependent dynamics",
+    "Inteferometry",
+    "Monitoring",
+    "Structural Health",
+]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Operating System :: OS Independent",
+    "Development Status :: 4 - Beta",
+    "Topic :: Utilities",
+]
+requires-python = ">=3.10,<3.15"
+dependencies = [
+    "geographiclib==2.0",
+    "h5py",
+    "matplotlib",
+    "mpi4py",
+    "numpy>2, <=2.4.2",
+    "obspy==1.5.*",
+    "prov",
+    "pyyaml",
+    "scipy >=1.7",
+    "tqdm",
+]
+
+[project.optional-dependencies]
+tests = ["pytest", "flake8"]
+docs = [
+    "sphinx",
+    "pydata-sphinx-theme",
+    "sphinx-copybutton",
+    "sphinxcontrib-mermaid",
+    "jupyter",
+]
+
+[project.urls]
+Homepage = "https://github.com/PeterMakus/SeisMIC"
+Documentation = "https://petermakus.github.io/SeisMIC/index.html"
+DOI = "https://doi.org/10.26443/seismica.v3i1.1099"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+seismic = ["plot/batlow.txt"]

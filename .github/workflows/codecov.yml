@@ -8,7 +8,7 @@ jobs:
       PYTHON: '3.12'
     steps:
     - name: checkout
-      uses: actions/checkout@v2
+      uses: actions/checkout@v7
       with:
         fetch-depth: 0
         lfs: true
@@ -30,7 +30,7 @@ jobs:
         pytest tests --cov=./ --cov-report=xml
 
     - name: Upload Coverage to Codecov
-      uses: codecov/codecov-action@v3
+      uses: codecov/codecov-action@v7
       with:
         token: ${{ secrets.CODECOV_TOKEN }}
         fail_ci_if_error: false
