@@ -123,7 +123,7 @@ def amplitude_spectrogram(
     # eq: single channel with n_avg > 1: average power, then sqrt
     A = np.sqrt(np.mean(np.abs(U) ** 2, axis=1))  # (n_groups, nf)
     freqs = np.fft.rfftfreq(win_len, d=1 / fs)
-    times = starts[::n_avg] / fs
+    times = starts[:n_groups * n_avg:n_avg] / fs
     return A.T.astype(float), freqs, times
 
 
@@ -185,7 +185,7 @@ def cross_spectrogram(
     X = (U1[:n_groups * n_avg] * np.conj(
         U2[:n_groups * n_avg])).reshape(n_groups, n_avg, U1.shape[1])
     A = np.sqrt(np.abs(np.mean(X, axis=1)))  # (n_groups, nf)
-    times = starts[::n_avg] / fs
+    times = starts[:n_groups * n_avg:n_avg] / fs
     return A.T.astype(float), freqs, times
 
 
@@ -201,7 +201,7 @@ def split_spectrum(
     The cut-offs are given in quefrency (i.e., in Hz^-1 = s), treating the
     frequency spacing of ``freqs`` as the sample interval of the "signal"
     ``A(f)``. A quefrency of q Hz^-1 corresponds to spectral features that
-    repeat every q Hz.
+    repeat every 1/q Hz.
 
     :param A: The spectrum or spectrogram. The frequency axis has to be the
         FIRST axis (i.e., shape (nf, ...)).
@@ -241,15 +241,17 @@ def split_spectrum(
     A = np.asarray(A)
     if method == 'butterworth':
         # treat the frequency axis as a time axis sampled with the
-        # interval df: the pseudo sampling rate is 1/df and the pseudo
-        # cut-off frequency of a quefrency q (in Hz^-1) is 1/q
-        wn = df / float(smooth)
-        if not 0 < wn < 1:
+        # interval df: the pseudo sampling rate is 1/df (in Hz^-1), so the
+        # pseudo Nyquist quefrency is 1/(2 df) and the normalised cut-off
+        # of a quefrency q (in Hz^-1) is q / (1/(2 df)) = 2 q df
+        q_min = 1 / (freqs[-1] - freqs[0])
+        q_max = 1 / (2 * df)
+        wn = 2 * df * float(smooth)
+        if not q_min < float(smooth) < q_max:
             raise ValueError(
                 f'The quefrency cut-off smooth={smooth} Hz^-1 is outside of '
-                f'the resolvable range [2*df, 1/df] = '
-                f'[{2 * df}, {1 / df:.4g}] Hz^-1 for the given frequency '
-                'axis.')
+                f'the resolvable range ({q_min:.4g}, {q_max:.4g}) Hz^-1 '
+                'for the given frequency axis.')
         sos = butter(order, wn, btype='lowpass', output='sos')
         A_s = sosfiltfilt(sos, A, axis=0)
     elif method == 'gaussian':
