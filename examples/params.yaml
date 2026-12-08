@@ -251,6 +251,12 @@ spec:
     # number of consecutive windows over which the (cross-)power spectrum
     # is averaged before the modulus is taken
     n_avg : 1
+    # How spectra are averaged within one time step: 'median' (default,
+    # robust against transients such as earthquakes) or 'mean'. Used when
+    # the short-time spectra are binned into the dv/v time windows and when
+    # n_avg > 1 windows are averaged (for cross-spectra, the median is
+    # taken of the real and imaginary parts separately).
+    averaging : 'median'
     # 'single' computes the amplitude spectrum of every channel,
     # 'same_station' computes cross-spectra of all channel pairs of the
     # same station (eq. 16 in Sens-Schoenfelder, 2026)

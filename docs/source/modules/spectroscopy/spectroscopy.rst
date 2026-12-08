@@ -68,6 +68,9 @@ The spectroscopy is configured with the top-level ``spec`` block of the
         overlap : 0.5
         # number of windows over which the (cross-)power spectrum is averaged
         n_avg : 1
+        # 'median' (default) or 'mean' averaging of the spectra within
+        # one time step
+        averaging : 'median'
         # 'single' or 'same_station' (cross-spectra of channel pairs)
         combinations : 'single'
         remove_response : False
@@ -102,6 +105,14 @@ filter. For the Gaussian, this gives
 a large dynamic range (e.g., the microseism peak) and produce a negative
 smooth part, which the normalisation (eq. 12) cannot handle; these bins are
 set to zero.
+
+The ``averaging`` option controls how the short-time spectra are averaged
+within one dv/v time window (and over ``n_avg`` windows). The default
+``'median'`` is robust against transients such as earthquakes, which
+otherwise dominate the linear mean of the amplitudes in their time window.
+For cross-spectra, the median is taken of the real and the imaginary part
+separately. Use ``'mean'`` for the plain average of eq. 16 in
+Sens-Schoenfelder (2026).
 
 Start the Computation
 +++++++++++++++++++++

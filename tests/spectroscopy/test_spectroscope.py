@@ -173,6 +173,16 @@ class TestSpectroscope(unittest.TestCase):
         self.assertEqual(len(dv.value), 3)
         self.assertFalse(np.all(np.isnan(dv.value)))
 
+    def test_mean_averaging_dv(self):
+        # the dv/v time windows can also be averaged with the mean
+        options = dict(self.options)
+        options['spec'] = dict(self.options['spec'])
+        options['spec']['averaging'] = 'mean'
+        spec = self._spectroscope(options)
+        dv = spec.compute_velocity_change('SY', 'SYN', '-', 'HHE')
+        self.assertAlmostEqual(
+            dv.value[2] - dv.value[0], -self.eps, delta=0.004)
+
     def test_bulk(self):
         spec = self._spectroscope(self.options)
         spec.compute_velocity_change_bulk()

@@ -69,9 +69,27 @@ def _spectrogram_windows(
     return wins, starts
 
 
+def _average(x: np.ndarray, axis: int, averaging: str) -> np.ndarray:
+    """
+    Averages ``x`` along ``axis`` with the mean or the median, ignoring
+    NaNs. For complex input, the median is taken of the real and the
+    imaginary part separately.
+    """
+    if averaging == 'mean':
+        return np.nanmean(x, axis=axis)
+    elif averaging == 'median':
+        if np.iscomplexobj(x):
+            return np.nanmedian(x.real, axis=axis) + 1j * np.nanmedian(
+                x.imag, axis=axis)
+        return np.nanmedian(x, axis=axis)
+    raise ValueError(
+        f"averaging='{averaging}' is unknown. Use 'mean' or 'median'.")
+
+
 def amplitude_spectrogram(
     data: np.ndarray, fs: float, win_len: int = 2048, overlap: float = 0.5,
-        n_avg: int = 1) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
+        n_avg: int = 1, averaging: str = 'mean') -> Tuple[
+            np.ndarray, np.ndarray, np.ndarray]:
     """
     Computes the amplitude spectrogram of a time series following
     Sens-Schoenfelder (2026, GJI 247, ggag333).
@@ -99,6 +117,11 @@ def amplitude_spectrogram(
     :param n_avg: Number of consecutive windows over which the power
         spectrum is averaged, defaults to 1.
     :type n_avg: int, optional
+    :param averaging: How the power spectra of the ``n_avg`` windows are
+        averaged: ``'mean'`` or ``'median'``. The median is robust against
+        transients (e.g., earthquakes) in single windows,
+        defaults to 'mean'.
+    :type averaging: str, optional
     :return: The amplitude spectrogram of the shape (nf, n_times), the
             frequency axis in Hz, and the start time of each column in
             seconds relative to the start of ``data``.
@@ -120,8 +143,8 @@ def amplitude_spectrogram(
     # group consecutive windows
     n_groups = len(starts) // n_avg
     U = U[:n_groups * n_avg].reshape(n_groups, n_avg, U.shape[1])
-    # eq: single channel with n_avg > 1: average power, then sqrt
-    A = np.sqrt(np.mean(np.abs(U) ** 2, axis=1))  # (n_groups, nf)
+    # single channel with n_avg > 1: average power, then sqrt
+    A = np.sqrt(_average(np.abs(U) ** 2, 1, averaging))  # (n_groups, nf)
     freqs = np.fft.rfftfreq(win_len, d=1 / fs)
     times = starts[:n_groups * n_avg:n_avg] / fs
     return A.T.astype(float), freqs, times
@@ -129,7 +152,8 @@ def amplitude_spectrogram(
 
 def cross_spectrogram(
     data1: np.ndarray, data2: np.ndarray, fs: float, win_len: int = 2048,
-        overlap: float = 0.5, n_avg: int = 1) -> Tuple[
+        overlap: float = 0.5, n_avg: int = 1,
+        averaging: str = 'mean') -> Tuple[
             np.ndarray, np.ndarray, np.ndarray]:
     """
     Computes the cross-spectrogram of two time series recorded at the same
@@ -160,6 +184,11 @@ def cross_spectrogram(
     :param n_avg: Number of consecutive windows over which the complex
         cross-spectrum is averaged, defaults to 1.
     :type n_avg: int, optional
+    :param averaging: How the complex cross-spectra of the ``n_avg``
+        windows are averaged: ``'mean'`` or ``'median'``. For the median,
+        real and imaginary parts are averaged separately,
+        defaults to 'mean'.
+    :type averaging: str, optional
     :return: The cross-spectrogram of the shape (nf, n_times), the
             frequency axis in Hz, and the start time of each column in
             seconds relative to the start of ``data1``.
@@ -184,7 +213,7 @@ def cross_spectrogram(
     n_groups = len(starts) // n_avg
     X = (U1[:n_groups * n_avg] * np.conj(
         U2[:n_groups * n_avg])).reshape(n_groups, n_avg, U1.shape[1])
-    A = np.sqrt(np.abs(np.mean(X, axis=1)))  # (n_groups, nf)
+    A = np.sqrt(np.abs(_average(X, 1, averaging)))  # (n_groups, nf)
     times = starts[:n_groups * n_avg:n_avg] / fs
     return A.T.astype(float), freqs, times
 

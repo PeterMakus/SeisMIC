@@ -120,6 +120,59 @@ class TestAmplitudeSpectrogram(unittest.TestCase):
             [U1[2] * np.conj(U2[2]), U1[3] * np.conj(U2[3])], axis=0)))
         np.testing.assert_allclose(A[:, 1], expected, rtol=1e-10)
 
+    def test_navg_median(self):
+        A1, _, _ = amplitude_spectrogram(
+            self.data, self.fs, self.win_len, 0, 1)
+        A3, _, _ = amplitude_spectrogram(
+            self.data, self.fs, self.win_len, 0, 3, averaging='median')
+        expected = np.sqrt(np.median(A1[:, :3] ** 2, axis=1))
+        np.testing.assert_allclose(A3[:, 0], expected, rtol=1e-10)
+
+    def test_median_robust_against_transient(self):
+        # a large transient in one of five windows dominates the mean but
+        # not the median
+        data = self.data.copy()
+        data[self.win_len + 100:self.win_len + 300] += 1e4
+        A_ref, _, _ = amplitude_spectrogram(
+            self.data, self.fs, self.win_len, 0, 5)
+        A_mean, _, _ = amplitude_spectrogram(
+            data, self.fs, self.win_len, 0, 5, averaging='mean')
+        A_med, _, _ = amplitude_spectrogram(
+            data, self.fs, self.win_len, 0, 5, averaging='median')
+        err_mean = np.median(np.abs(A_mean[:, 0] / A_ref[:, 0] - 1))
+        err_med = np.median(np.abs(A_med[:, 0] / A_ref[:, 0] - 1))
+        self.assertGreater(err_mean, 10)
+        self.assertLess(err_med, 0.5)
+
+    def test_cross_self_equals_amplitude_median(self):
+        A, _, _ = amplitude_spectrogram(
+            self.data, self.fs, self.win_len, 0.5, 3, averaging='median')
+        Ax, _, _ = cross_spectrogram(
+            self.data, self.data, self.fs, self.win_len, 0.5, 3,
+            averaging='median')
+        np.testing.assert_allclose(A, Ax, rtol=1e-10)
+
+    def test_cross_median_real_imag(self):
+        rng = np.random.default_rng(7)
+        data2 = rng.standard_normal(self.n)
+        A, _, _ = cross_spectrogram(
+            self.data, data2, self.fs, self.win_len, 0, 3,
+            averaging='median')
+        N = self.win_len
+        w = get_window('hann', N)
+        X = np.array([
+            np.fft.rfft(self.data[k * N:(k + 1) * N] * w) * np.conj(
+                np.fft.rfft(data2[k * N:(k + 1) * N] * w))
+            for k in range(3)])
+        expected = np.sqrt(np.abs(
+            np.median(X.real, axis=0) + 1j * np.median(X.imag, axis=0)))
+        np.testing.assert_allclose(A[:, 0], expected, rtol=1e-10)
+
+    def test_unknown_averaging(self):
+        with self.assertRaises(ValueError):
+            amplitude_spectrogram(
+                self.data, self.fs, self.win_len, 0, 2, averaging='mode')
+
     def test_too_short_data(self):
         A, freqs, t = amplitude_spectrogram(
             self.data[:10], self.fs, self.win_len, 0.5, 1)

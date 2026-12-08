@@ -35,7 +35,7 @@ from seismic.monitor.dv import DV
 from seismic.monitor.monitor import make_time_list
 from seismic.spectroscopy.db import SpectrogramDataBase, spec_FMTSTR
 from seismic.spectroscopy.spectra import (
-    amplitude_spectrogram, cross_spectrogram, split_spectrum,
+    _average, amplitude_spectrogram, cross_spectrogram, split_spectrum,
     normalise_fluctuations, spectral_stretch)
 from seismic.spectroscopy.stats import SpecStats
 from seismic.trace_data.waveform import Store_Client, Local_Store_Client
@@ -107,6 +107,11 @@ class Spectroscope(logfactory.LoggingMPIBaseClass):
                 'sampling_rate', 'win_len', 'overlap', 'n_avg',
                 'combinations', 'remove_response']
             if k in self.spec_options}
+        # the averaging only affects the stored spectrograms if several
+        # windows are averaged into one column
+        if int(self.spec_options.get('n_avg', 1)) > 1:
+            self.opts_for_db['averaging'] = self.spec_options.get(
+                'averaging', 'median')
 
         # calendar time windows for the dv/v measurements
         dv_opt = options.get('dv', {})
@@ -253,6 +258,7 @@ class Spectroscope(logfactory.LoggingMPIBaseClass):
         overlap = self.spec_options.get('overlap', 0.5)
         n_avg = int(self.spec_options.get('n_avg', 1))
         combinations = self.spec_options.get('combinations', 'single')
+        averaging = self.spec_options.get('averaging', 'median')
         st = self._preprocess_stream(st)
         if not len(st):
             return
@@ -267,7 +273,7 @@ class Spectroscope(logfactory.LoggingMPIBaseClass):
                 for tr in per_cha[cha]:
                     A, freqs, t_rel = amplitude_spectrogram(
                         tr.data, tr.stats.sampling_rate, win_len, overlap,
-                        n_avg)
+                        n_avg, averaging)
                     if not A.shape[1]:
                         continue
                     times = t_rel + tr.stats.starttime.timestamp
@@ -285,7 +291,7 @@ class Spectroscope(logfactory.LoggingMPIBaseClass):
                             A, freqs, t_rel = cross_spectrogram(
                                 trA.data, trB.data,
                                 trA.stats.sampling_rate, win_len, overlap,
-                                n_avg)
+                                n_avg, averaging)
                             if not A.shape[1]:
                                 continue
                             times = t_rel + trA.stats.starttime.timestamp
@@ -367,11 +373,12 @@ class Spectroscope(logfactory.LoggingMPIBaseClass):
                 network, station, location, channel)
 
         # bin the spectrogram into the calendar time windows
+        averaging = self.spec_options.get('averaging', 'median')
         A_bin = np.full((A.shape[0], len(self.starttimes)), np.nan)
         for k, (st, et) in enumerate(zip(self.starttimes, self.endtimes)):
             ii = np.where((times >= st) & (times < et))[0]
             if len(ii):
-                A_bin[:, k] = np.nanmean(A[:, ii], axis=1)
+                A_bin[:, k] = _average(A[:, ii], 1, averaging)
         del A
 
         # split into smooth and fluctuating parts and normalise (eq. 12)
