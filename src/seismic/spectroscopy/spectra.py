@@ -190,9 +190,9 @@ def cross_spectrogram(
 
 
 def split_spectrum(
-    A: np.ndarray, freqs: np.ndarray, method: str = 'butterworth',
-        smooth: float = 1.0, width: float = 1.0, order: int = 4) -> Tuple[
-            np.ndarray, np.ndarray]:
+    A: np.ndarray, freqs: np.ndarray, method: str = 'gaussian',
+        smooth: float = 1.0, width: Optional[float] = None,
+        order: int = 4) -> Tuple[np.ndarray, np.ndarray]:
     """
     Splits the spectrum ``A`` along the frequency axis into a smooth part
     ``A_s`` and a fluctuating part ``A_f`` with ``A_s + A_f == A``
@@ -211,22 +211,43 @@ def split_spectrum(
     :param method: Method to separate the smooth from the fluctuating part.
         Can be one of:
 
+        * ``'gaussian'`` (default): ``A_s`` is ``A`` smoothed with a
+          Gaussian kernel of the standard deviation ``width`` (Hz) along
+          the frequency axis. Never produces a negative ``A_s`` for a
+          non-negative ``A``.
         * ``'butterworth'``: zero-phase Butterworth filters (sosfiltfilt).
           ``A_s`` is low-passed at the quefrency ``smooth`` (Hz^-1),
-          ``A_f = A - A_s`` is the corresponding high-pass.
-        * ``'gaussian'``: ``A_s`` is ``A`` smoothed with a Gaussian kernel
-          of width ``width`` (Hz) along the frequency axis.
+          ``A_f = A - A_s`` is the corresponding high-pass. Note that the
+          filter can ring and produce negative values of ``A_s`` for
+          spectra with a large dynamic range (e.g., the microseism peak);
+          these bins are set to zero by :func:`normalise_fluctuations`.
         * ``'moving_average'``: ``A_s`` is the moving average of ``A``
           over ``width`` (Hz) along the frequency axis.
 
-        , defaults to 'butterworth'.
+        , defaults to 'gaussian'.
+
+        If ``width`` is not given, it is derived from the quefrency
+        cut-off ``smooth`` (q) such that the transfer function of the
+        smoothing kernel drops to 0.5 at q, i.e., the same point as the
+        zero-phase (filtfilt) Butterworth filter:
+
+        * Gaussian: the transfer function is
+          :math:`\\exp(-2\\pi^2 \\sigma^2 q^2)`, so
+          :math:`\\sigma = \\sqrt{\\ln 2 / 2} / (\\pi q)
+          \\approx 0.187 / q` Hz (0.19 Hz for q = 1 Hz^-1).
+        * Moving average: the transfer function is
+          :math:`\\mathrm{sinc}(q L)`, which is 0.5 at
+          :math:`q L \\approx 0.603`, so :math:`L \\approx 0.603 / q` Hz.
     :type method: str, optional
     :param smooth: Quefrency cut-off in Hz^-1 (= s) separating the smooth
-        from the fluctuating part. Only used by 'butterworth',
-        defaults to 1.0.
+        from the fluctuating part. Used by 'butterworth' and, if
+        ``width`` is None, to derive the kernel width of 'gaussian' and
+        'moving_average', defaults to 1.0.
     :type smooth: float, optional
-    :param width: Width in Hz of the smoothing kernel. Only used by
-        'gaussian' and 'moving_average', defaults to 1.0.
+    :param width: Width in Hz of the smoothing kernel (standard deviation
+        for 'gaussian', length for 'moving_average'). Ignored by
+        'butterworth'. If None, it is derived from ``smooth`` (see above),
+        defaults to None.
     :type width: float, optional
     :param order: Order of the Butterworth filter, defaults to 4.
     :type order: int, optional
@@ -255,8 +276,12 @@ def split_spectrum(
         sos = butter(order, wn, btype='lowpass', output='sos')
         A_s = sosfiltfilt(sos, A, axis=0)
     elif method == 'gaussian':
+        if width is None:
+            width = np.sqrt(np.log(2) / 2) / (np.pi * float(smooth))
         A_s = gaussian_filter1d(A, sigma=float(width) / df, axis=0)
     elif method == 'moving_average':
+        if width is None:
+            width = 0.603 / float(smooth)
         n = int(round(float(width) / df))
         if n < 1:
             raise ValueError(

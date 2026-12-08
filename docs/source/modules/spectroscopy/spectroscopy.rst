@@ -73,10 +73,9 @@ The spectroscopy is configured with the top-level ``spec`` block of the
         remove_response : False
         # Split of the spectrum into the smooth and the fluctuating part
         split :
-            method : 'butterworth'
+            method : 'gaussian'
             args :
                 smooth : 1.0        # quefrency cut-off in Hz^-1
-                order : 4
         # frequency band in Hz used for the dv/v measurement
         freq_min : 1.5
         freq_max : 5.0
@@ -89,11 +88,20 @@ The calendar time windows of the dv/v measurements (``start_date``,
 ``end_date``, ``win_len``, and ``date_inc``) are taken from the ``dv`` block
 unless they are defined in the ``spec`` block itself.
 
-The ``split`` method can be ``'butterworth'`` (zero-phase Butterworth
-filters; ``A_s`` is low-passed at the quefrency ``smooth``, ``A_f`` is the
-remainder), ``'gaussian'`` (:math:`A_s` is ``A`` smoothed with a Gaussian of
-``width`` in Hz), or ``'moving_average'`` (:math:`A_s` is the moving average
-over ``width`` in Hz).
+The ``split`` method can be ``'gaussian'`` (default; :math:`A_s` is ``A``
+smoothed with a Gaussian of the standard deviation ``width`` in Hz),
+``'butterworth'`` (zero-phase Butterworth filters; :math:`A_s` is low-passed
+at the quefrency ``smooth``, :math:`A_f` is the remainder), or
+``'moving_average'`` (:math:`A_s` is the moving average over ``width`` in Hz).
+If ``width`` is not given, it is derived from the quefrency cut-off
+``smooth`` (in Hz\ :sup:`-1`) such that the kernel's transfer function drops
+to 0.5 at ``smooth``, the same point as for the zero-phase Butterworth
+filter. For the Gaussian, this gives
+:math:`\sigma = \sqrt{\ln 2 / 2} / (\pi q) \approx 0.19` Hz for
+:math:`q = 1` Hz\ :sup:`-1`. The Butterworth filter can ring on spectra with
+a large dynamic range (e.g., the microseism peak) and produce a negative
+smooth part, which the normalisation (eq. 12) cannot handle; these bins are
+set to zero.
 
 Start the Computation
 +++++++++++++++++++++

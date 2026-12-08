@@ -160,6 +160,30 @@ class TestSplitSpectrum(unittest.TestCase):
         self.assertLess(
             np.std(np.diff(A_s, axis=0)), np.std(np.diff(self.A, axis=0)))
 
+    def test_default_is_gaussian(self):
+        A_s, A_f = split_spectrum(self.A, self.freqs)
+        A_s_g, _ = split_spectrum(self.A, self.freqs, 'gaussian')
+        np.testing.assert_array_equal(A_s, A_s_g)
+
+    def test_derived_width_half_amplitude_at_cutoff(self):
+        # a spectral ripple at the quefrency q = smooth is attenuated to
+        # half its amplitude by the smoothing kernel with the derived width
+        freqs = np.fft.rfftfreq(2 ** 14, 1 / 20)
+        q = 1.0
+        A = 2 + np.cos(2 * np.pi * q * freqs)
+        mid = slice(len(freqs) // 4, 3 * len(freqs) // 4)
+        for method in ('gaussian', 'moving_average', 'butterworth'):
+            A_s, _ = split_spectrum(A, freqs, method, smooth=q)
+            ripple = (A_s[mid].max() - A_s[mid].min()) / 2
+            self.assertAlmostEqual(ripple, 0.5, delta=0.03, msg=method)
+
+    def test_gaussian_smooth_part_positive(self):
+        # unlike butterworth, a gaussian never gives a negative A_s for a
+        # positive spectrum with a large dynamic range
+        A = np.exp(-self.freqs / 0.2) * 1e6 + 1
+        A_s, _ = split_spectrum(A, self.freqs, 'gaussian')
+        self.assertTrue(np.all(A_s > 0))
+
     def test_unknown_method(self):
         with self.assertRaises(ValueError):
             split_spectrum(self.A, self.freqs, 'hanning')

@@ -97,13 +97,15 @@ class Spectroscope(logfactory.LoggingMPIBaseClass):
             os.makedirs(self.outdir, exist_ok=True)
             os.makedirs(self.specdir, exist_ok=True)
 
-        # the options that are saved to the spectrogram files
+        # the options that are saved to the spectrogram files. Only the
+        # options that affect the spectrograms themselves; the split and the
+        # frequency band are applied afterwards and may be changed without
+        # recomputing the spectrograms.
         self.opts_for_db = {
             k: deepcopy(self.spec_options[k])
             for k in [
                 'sampling_rate', 'win_len', 'overlap', 'n_avg',
-                'combinations', 'remove_response', 'split', 'freq_min',
-                'freq_max']
+                'combinations', 'remove_response']
             if k in self.spec_options}
 
         # calendar time windows for the dv/v measurements
@@ -373,10 +375,10 @@ class Spectroscope(logfactory.LoggingMPIBaseClass):
         del A
 
         # split into smooth and fluctuating parts and normalise (eq. 12)
-        split = self.spec_options.get('split', {'method': 'butterworth'})
+        split = self.spec_options.get('split', {'method': 'gaussian'})
         args = deepcopy(split.get('args', {}))
         A_s, A_f = split_spectrum(
-            A_bin, freqs, method=split.get('method', 'butterworth'), **args)
+            A_bin, freqs, method=split.get('method', 'gaussian'), **args)
         A_f_norm = normalise_fluctuations(A_f, A_s)
         del A_s, A_f, A_bin
 
