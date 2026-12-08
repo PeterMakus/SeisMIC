@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "seismic"
-version = "0.8.1"
+version = "0.9.1"
 description = "Seismological Monitoring using Interferometric Concepts"
 readme = "README.md"
 license = "EUPL-1.2"
