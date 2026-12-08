@@ -62,15 +62,17 @@ class TestSpectroscope(unittest.TestCase):
         fs = 20.
         dur = 3600  # one hour of data per day
         npts = int(dur * fs)
-        t = np.arange(npts) / fs
-        g = spike_train(npts, seed=7)
+        # Green's function: 40 s long coda-like spike train
+        ng = int(40 * fs)
+        t = np.arange(ng) / fs
+        g = spike_train(ng, seed=7)
         g_eps = np.interp(t * (1 + cls.eps), t, g)
         rng = np.random.default_rng(5)
-        # 3 days of data: noise multiplied with g
+        # 3 days of data: white noise convolved with g
         # (last day with the velocity-changed g_eps)
         for k in range(3):
-            noise = rng.standard_normal(npts)
-            data = noise * (g_eps if k == 2 else g)
+            noise = rng.standard_normal(npts + ng)
+            data = np.convolve(noise, g_eps if k == 2 else g)[ng:ng + npts]
             tr = Trace(data)
             tr.stats.network = 'SY'
             tr.stats.station = 'SYN'
@@ -86,7 +88,7 @@ class TestSpectroscope(unittest.TestCase):
             'log_subdir': 'log',
             'log_level': 'WARNING',
             'fig_subdir': 'figures',
-            'net': {'network': 'SY', 'station': 'SYN', 'component': 'H'},
+            'net': {'network': 'SY', 'station': 'SYN', 'component': 'E'},
             'spec': {
                 'subdir': 'spectrograms',
                 'dv_subdir': 'vel_change_spec',
@@ -146,6 +148,10 @@ class TestSpectroscope(unittest.TestCase):
         self.assertFalse(np.all(np.isnan(dv.value)))
         self.assertTrue(np.all(
             np.isnan(dv.value) | (np.abs(dv.value) <= 0.05)))
+        # the velocity drop on the last day is recovered with the correct
+        # sign (stored value = -dv/v, relative to the first day)
+        self.assertAlmostEqual(
+            dv.value[2] - dv.value[0], -self.eps, delta=0.004)
         # saved DVs can be read again
         outf = os.path.join(
             self.options['proj_dir'], 'vel_change_spec',

@@ -230,11 +230,16 @@ class TestSpectralStretch(unittest.TestCase):
 
     def test_multi_reference(self):
         ref, A_eps, freqs = self._spectra()
+        # multi_ref_vchange_and_align needs more than one time step:
+        # the first column is the unperturbed, the second the perturbed
+        # spectrum
+        mat = np.hstack([ref[:, None], A_eps])
         dv = spectral_stretch(
-            A_eps, freqs, np.vstack([ref, ref]), freq_min=1.5, freq_max=5.,
+            mat, freqs, np.vstack([ref, ref]), freq_min=1.5, freq_max=5.,
             stretch_range=0.03, stretch_steps=1001)
         step = 2 * 0.03 / 1000
-        self.assertAlmostEqual(dv['value'], -self.eps, delta=5 * step)
+        value = np.ravel(dv['value'])
+        self.assertAlmostEqual(value[1] - value[0], -self.eps, delta=5 * step)
 
     def test_source_change_ignored(self):
         npts = int(self.fs * self.dur)
@@ -265,13 +270,17 @@ class TestSpectralStretch(unittest.TestCase):
         g_eps = np.interp(t * (1 + self.eps), t, g)
         w = ricker_wavelet(int(1. * fs), fs, 4)
         rng = np.random.default_rng(99)
-        # reference period: n_win realisations of noise * g
-        # perturbed period: n_win realisations of noise * g_eps
+        # reference period: n_win realisations of noise convolved with g
+        # perturbed period: n_win realisations of noise convolved with g_eps
         sig = []
         for gg in (g, g_eps):
             for _ in range(n_win):
-                noise = rng.standard_normal(npts)
-                sig.append(np.convolve(noise * gg, w, mode='same'))
+                # white noise convolved with the Green's function g
+                # (and the source wavelet)
+                noise = rng.standard_normal(2 * npts)
+                u = np.convolve(np.convolve(noise, gg)[npts:2 * npts], w,
+                                mode='same')
+                sig.append(u)
         data = np.hstack(sig)
         A, freqs, _ = amplitude_spectrogram(
             data, fs, npts, 0, n_avg)  # power average over n_avg windows
