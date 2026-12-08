@@ -86,7 +86,7 @@ After downloading just run the following commands **in the repository's folder**
     # unzip the package
     unzip main.zip  # or dev.zip
 
-    # Change directory to the same directory that this repo is in (i.e., same directory as setup.py)
+    # Change directory to the repository root
     cd $PathToThisRepo$
 
     # Create the conda environment and install dependencies

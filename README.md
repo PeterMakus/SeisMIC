@@ -58,7 +58,7 @@ wget https://github.com/PeterMakus/SeisMIC/archive/refs/heads/dev.zip
 # unzip the package
 unzip main.zip  # or dev.zip
 
-# Change directory to the same directory that this repo is in (i.e., same directory as setup.py)
+# Change directory to the repository root
 cd SeisMIC-main  # That's the standard name the folder should have
 
 # Create the conda environment and install dependencies

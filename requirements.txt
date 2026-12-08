@@ -2,7 +2,6 @@
 # note that this file contains requirements for automatic deployments
 # Broader requirements are specified in the environment.yml
 
-setuptools
 geographiclib==2.0
 h5py
 matplotlib
@@ -10,18 +9,15 @@ mpi4py
 openmpi
 numpy>2, <=2.4.2
 obspy==1.5.*
-pip
 prov
 pyyaml
 scipy >=1.7
-flake8
 tqdm
 
 # Other requirements for tests and docs
 flake8
 pydata-sphinx-theme
-sphinx < 6.0
+sphinx
 sphinx-copybutton
 sphinxcontrib-mermaid
 pytest
-py
