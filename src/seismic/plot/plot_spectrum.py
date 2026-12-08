@@ -224,15 +224,18 @@ def plot_spectrogram_split(
     A: np.ndarray, A_s: np.ndarray, A_f_norm: np.ndarray, f: np.ndarray,
     t: np.ndarray, flim: Tuple[float, float] = None,
     tlim: Tuple[datetime, datetime] = None, cmap: str = 'batlow',
-        figsize: Tuple[float, float] = (9, 9)) -> Tuple[
+    figsize: Tuple[float, float] = (9, 9),
+        clip_percentile: float = 99.) -> Tuple[
             plt.Figure, List[plt.Axes]]:
     """
     Plots the raw spectrogram, its smooth part and the normalised
     fluctuating part (see Sens-Schoenfelder, 2026, GJI 247, ggag333).
 
     The raw and smooth parts are shown with a logarithmic colour scale,
-    while the normalised fluctuating part uses a linear colour scale (it
-    can take negative values).
+    while the normalised fluctuating part uses a linear colour scale that
+    is symmetric around zero (it can take negative values) and clipped at
+    the ``clip_percentile`` of its absolute values, so that single
+    transients (e.g., earthquakes) do not dominate the colour scale.
 
     :param A: The raw spectrogram (frequency axis first).
     :type A: np.ndarray
@@ -252,6 +255,10 @@ def plot_spectrogram_split(
     :type cmap: str, optional
     :param figsize: Size of the figure, defaults to (9, 9)
     :type figsize: Tuple[float, float], optional
+    :param clip_percentile: Percentile of the absolute values of the
+        normalised fluctuating part at which its colour scale is clipped,
+        defaults to 99.
+    :type clip_percentile: float, optional
     :return: The figure and its three axes.
     :rtype: Tuple[plt.Figure, List[plt.Axes]]
     """
@@ -288,13 +295,13 @@ def plot_spectrogram_split(
         else:
             t_ = t
         if cscale == 'linear':
-            vmax = np.nanmax(np.abs(S_))
-            norm_ = None
+            vmax = np.nanpercentile(
+                np.abs(S_.filled(np.nan)), clip_percentile)
+            norm_ = colors.Normalize(vmin=-vmax, vmax=vmax)
         else:
-            vmax = None
             norm_ = colors.LogNorm()
         pcm = ax.pcolormesh(
-            t_, f_, S_, shading='gouraud', cmap=cmap_, norm=norm_, vmax=vmax)
+            t_, f_, S_, shading='gouraud', cmap=cmap_, norm=norm_)
         ax.set_title(title)
         ax.set_ylabel(r'$f$ [Hz]')
         ax.set_yscale('log')
