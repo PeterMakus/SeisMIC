@@ -15,7 +15,7 @@ Last Modified: Monday, 7th July 2025 11:43:50 am
 
 import os
 from datetime import datetime
-from typing import Tuple
+from typing import List, Tuple
 import locale
 
 import numpy as np
@@ -35,7 +35,8 @@ def plot_spct_series(
     S: np.ndarray, f: np.ndarray, t: np.ndarray, norm: str = None,
     norm_method: str = None, flim: Tuple[float, float] | float = None,
     tlim: Tuple[datetime, datetime] = None, cmap: str = 'batlow', vmin=None,
-        vmax=None, log_scale: bool = False) -> plt.Axes:
+        vmax=None, log_scale: bool = False,
+        colorscale: str = 'log') -> plt.Axes:
     """
     Plots a spectral series.
 
@@ -72,6 +73,10 @@ def plot_spct_series(
     :param log_scale: Use logarithmic scale for the color map,
         defaults to False
     :type log_scale: bool, optional
+    :param colorscale: Colour scale of the pcolormesh. Can be 'log'
+        (default) or 'linear'. Use 'linear' for the normalised fluctuating
+        part of the spectrum, which can take negative values.
+    :type colorscale: str, optional
     :return: The axis object of the plot.
     :rtype: plt.Axes
     """
@@ -143,9 +148,15 @@ def plot_spct_series(
             'batlow', np.loadtxt(batlow))
         cmap.set_bad('k')
     S /= S.max()
+    if colorscale == 'log':
+        norm_ = colors.LogNorm()
+    elif colorscale == 'linear':
+        norm_ = None
+    else:
+        raise ValueError("colorscale has to be 'log' or 'linear'.")
     pcm = plt.pcolormesh(
         t, f, S, shading='gouraud', cmap=cmap,
-        norm=colors.LogNorm(), vmin=vmin, vmax=vmax)
+        norm=norm_, vmin=vmin, vmax=vmax)
     plt.colorbar(
         pcm, label='Energy (normalised)', orientation='horizontal', shrink=.6,
         pad=.25)
@@ -207,3 +218,89 @@ def _plot_spct_series_1d(
         mdates.AutoDateFormatter(ax.get_axes_locator()))
     plt.xticks(rotation=35)
     return ax
+
+
+def plot_spectrogram_split(
+    A: np.ndarray, A_s: np.ndarray, A_f_norm: np.ndarray, f: np.ndarray,
+    t: np.ndarray, flim: Tuple[float, float] = None,
+    tlim: Tuple[datetime, datetime] = None, cmap: str = 'batlow',
+        figsize: Tuple[float, float] = (9, 9)) -> Tuple[
+            plt.Figure, List[plt.Axes]]:
+    """
+    Plots the raw spectrogram, its smooth part and the normalised
+    fluctuating part (see Sens-Schoenfelder, 2026, GJI 247, ggag333).
+
+    The raw and smooth parts are shown with a logarithmic colour scale,
+    while the normalised fluctuating part uses a linear colour scale (it
+    can take negative values).
+
+    :param A: The raw spectrogram (frequency axis first).
+    :type A: np.ndarray
+    :param A_s: The smooth part of the spectrogram.
+    :type A_s: np.ndarray
+    :param A_f_norm: The normalised fluctuating part of the spectrogram.
+    :type A_f_norm: np.ndarray
+    :param f: Frequency axis in Hz (linear).
+    :type f: np.ndarray
+    :param t: Time axis as UTCDateTimes.
+    :type t: np.ndarray
+    :param flim: Frequency limits of the plot, defaults to None.
+    :type flim: Tuple[float, float], optional
+    :param tlim: Time limits of the plot, defaults to None.
+    :type tlim: Tuple[datetime, datetime], optional
+    :param cmap: Colormap to use, defaults to 'batlow'
+    :type cmap: str, optional
+    :param figsize: Size of the figure, defaults to (9, 9)
+    :type figsize: Tuple[float, float], optional
+    :return: The figure and its three axes.
+    :rtype: Tuple[plt.Figure, List[plt.Axes]]
+    """
+    try:
+        locale.setlocale(locale.LC_ALL, "en_GB.utf8")
+    except locale.Error:
+        locale.setlocale(locale.LC_ALL, "en_GB.UTF-8")
+    set_mpl_params()
+    if cmap == 'batlow':
+        cmap_ = colors.LinearSegmentedColormap.from_list(
+            'batlow', np.loadtxt(batlow))
+        cmap_.set_bad('k')
+    else:
+        cmap_ = cmap
+
+    t = np.array([UTCDateTime(tt).datetime for tt in t])
+    panels = [
+        (A, 'log', 'Raw spectrogram'),
+        (A_s, 'log', 'Smooth part $A_s$'),
+        (A_f_norm, 'linear', 'Normalised fluctuating part $A_{f,norm}$')]
+    fig, axes = plt.subplots(3, 1, sharex=True, sharey=True, figsize=figsize)
+    for ax, (S, cscale, title) in zip(axes, panels):
+        S = np.ma.masked_invalid(S)
+        if flim is not None:
+            ii = np.argmin(abs(f - flim[0]))
+            jj = np.argmin(abs(f - flim[1])) + 1
+            f_, S_ = f[ii:jj], S[ii:jj, :]
+        else:
+            f_, S_ = f, S
+        if tlim is not None:
+            ii = np.argmin(abs(t - tlim[0]))
+            jj = np.argmin(abs(t - tlim[1]))
+            t_, S_ = t[ii:jj], S_[:, ii:jj]
+        else:
+            t_ = t
+        if cscale == 'linear':
+            vmax = np.nanmax(np.abs(S_))
+            norm_ = None
+        else:
+            vmax = None
+            norm_ = colors.LogNorm()
+        pcm = ax.pcolormesh(
+            t_, f_, S_, shading='gouraud', cmap=cmap_, norm=norm_, vmax=vmax)
+        ax.set_title(title)
+        ax.set_ylabel(r'$f$ [Hz]')
+        ax.set_yscale('log')
+        fig.colorbar(pcm, ax=ax, pad=.01)
+    ax.xaxis.set_major_locator(mdates.AutoDateLocator())
+    ax.xaxis.set_major_formatter(
+        mdates.AutoDateFormatter(ax.xaxis.get_major_locator()))
+    plt.xticks(rotation=35)
+    return fig, axes

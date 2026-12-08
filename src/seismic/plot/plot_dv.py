@@ -181,6 +181,14 @@ def plot_technical_dv(
         dv_tick_delta = round(stretch_vect.max()/5, oom)
         dv_y_label = "dv/v"
         # plotting velocity requires to flip the stretching axis
+    elif (value_type == 'stretch') and (method == 'spectral'):
+
+        # Spectral dv/v (ambient noise spectroscopy) has the same value
+        # convention as the stretching methods
+        oom = -int(np.floor(np.log10(stretch_vect.max()/5)))
+        tit = "Spectral dv/v"
+        dv_tick_delta = round(stretch_vect.max()/5, oom)
+        dv_y_label = "dv/v"
     elif (value_type == 'shift') and (method == 'time_shift'):
 
         tit = "Time shift"

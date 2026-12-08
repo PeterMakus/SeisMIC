@@ -1,0 +1,568 @@
+'''
+The Spectroscope: computation of amplitude/cross-spectrograms and of
+velocity changes from the fluctuating part of the ambient noise spectrum.
+
+Implements the method of Sens-Schoenfelder (2026, GJI 247, ggag333,
+"Ambient noise spectroscopy for efficient monitoring of unbiased seismic
+velocity changes").
+
+:copyright:
+    The SeisMIC development team (makus@gfz-potsdam.de).
+:license:
+    `EUROPEAN UNION PUBLIC LICENCE v. 1.2
+    <https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12>`_
+:author:
+    Peter Makus (makus@gfz-potsdam.de)
+
+Created: Friday, 5th December 2026 10:00:00 am
+'''
+import fnmatch
+from glob import glob
+import itertools
+import logging
+import os
+from typing import List, Tuple
+import warnings
+from copy import deepcopy
+
+import numpy as np
+from obspy import UTCDateTime, Stream, Trace
+from tqdm import tqdm
+import yaml
+
+from seismic import logfactory
+from seismic.monitor.dv import DV
+from seismic.monitor.monitor import make_time_list
+from seismic.spectroscopy.db import SpectrogramDataBase, spec_FMTSTR
+from seismic.spectroscopy.spectra import (
+    amplitude_spectrogram, cross_spectrogram, split_spectrum,
+    normalise_fluctuations, spectral_stretch)
+from seismic.spectroscopy.stats import SpecStats
+from seismic.trace_data.waveform import Store_Client, Local_Store_Client
+from seismic.utils import miic_utils as mu
+
+parentlogger = logfactory.create_logger()
+module_logger = logging.getLogger(parentlogger.name + ".spectroscope")
+
+
+class Spectroscope(logfactory.LoggingMPIBaseClass):
+    def __init__(self, options: dict | str, store_client: Store_Client = None):
+        """
+        Object that handles the computation of amplitude spectrograms and
+        the estimation of velocity changes from the fluctuating part of the
+        ambient noise spectrum (ambient noise spectroscopy; see
+        Sens-Schoenfelder, 2026, GJI 247, ggag333).
+
+        Takes the parameter file as input (either as yaml or as dict). The
+        spectroscopy parameters are read from the top-level ``spec`` block
+        (see *params_example.yaml*). The calendar time windows for the
+        dv/v measurements are taken from the ``dv`` block (``start_date``,
+        ``end_date``, ``win_len``, and ``date_inc``) unless they are
+        defined in the ``spec`` block itself.
+
+        :param options: Parameters for the spectroscopy. Usually, they come
+            in form of a *yaml* file. If this parameter is a str, it will
+            be interpreted to be the path to said *yaml* file.
+        :type options: dict or str
+        :param store_client: A
+            :class:`~seismic.trace_data.waveform.Store_Client` to access
+            the waveform data. If `None`, a
+            :class:`~seismic.trace_data.waveform.Local_Store_Client` will
+            be created from the parameters in the config file, defaults to
+            None.
+        :type store_client: Store_Client, optional
+        """
+        if isinstance(options, str):
+            with open(options) as file:
+                options = yaml.load(file, Loader=yaml.FullLoader)
+        self.options = options
+        self.proj_dir = options['proj_dir']
+        self.spec_options = options['spec']
+        self.specdir = os.path.join(
+            self.proj_dir, self.spec_options['subdir'])
+        self.outdir = os.path.join(
+            self.proj_dir,
+            self.spec_options.get('dv_subdir', 'vel_change_spec'))
+        logdir = os.path.join(self.proj_dir, options['log_subdir'])
+        loglvl = options['log_level']
+
+        # init MPI and logging
+        super().__init__()
+        self.set_logger(loglvl, logdir)
+        warnlog = logging.getLogger('py.warnings')
+        warnlog.addHandler([h for h in self.logger.parent.handlers if
+                            isinstance(h, logging.FileHandler)][0])
+
+        if self.rank == 0:
+            os.makedirs(self.outdir, exist_ok=True)
+            os.makedirs(self.specdir, exist_ok=True)
+
+        # the options that are saved to the spectrogram files
+        self.opts_for_db = {
+            k: deepcopy(self.spec_options[k])
+            for k in [
+                'sampling_rate', 'win_len', 'overlap', 'n_avg',
+                'combinations', 'remove_response', 'split', 'freq_min',
+                'freq_max']
+            if k in self.spec_options}
+
+        # calendar time windows for the dv/v measurements
+        dv_opt = options.get('dv', {})
+        self.starttimes, self.endtimes = make_time_list(
+            self.spec_options.get(
+                'start_date', dv_opt.get('start_date', None)),
+            self.spec_options.get('end_date', dv_opt.get('end_date', None)),
+            self.spec_options.get(
+                'date_inc', dv_opt.get('date_inc', 86400)),
+            self.spec_options.get(
+                'win_len_dv', dv_opt.get('win_len', 86400)))
+
+        # waveform access
+        if store_client is None:
+            self.store_client = Local_Store_Client(options)
+        else:
+            self.store_client = store_client
+
+    def compute_spectra(self):
+        """
+        Computes the amplitude (or cross-) spectrograms for all stations
+        and channels that adhere to the ``net`` block of the parameter
+        file. The data are read day by day via the
+        :class:`~seismic.trace_data.waveform.Store_Client`; the daily
+        spectrogram chunks are distributed over all MPI ranks and written
+        to hdf5 files in the ``spec.subdir`` by rank 0.
+
+        The frequency axis of the resulting spectrograms is linear.
+        """
+        tag = 'spectrogram'
+        # build the task list: one task per (day, station)
+        if self.rank == 0:
+            plist = self._make_task_list()
+        else:
+            plist = None
+        plist = self.comm.bcast(plist, root=0)
+
+        # distribute tasks over ranks (same scheme as
+        # seismic.utils.raw_analysis.spct_series_welch)
+        results = {}
+        for ii in tqdm(np.arange(len(plist))[np.arange(
+                len(plist)) % self.psize == self.rank]):
+            net, sta, start, end = plist[ii]
+            self._spectrogram_for_window(net, sta, UTCDateTime(start),
+                                         UTCDateTime(end), tag, results)
+
+        # gather everything on rank 0 and write
+        results = self.comm.gather(results, root=0)
+        if self.rank != 0:
+            return
+        # merge the dictionaries
+        merged: dict = {}
+        for r in results:
+            for key, chunks in r.items():
+                merged.setdefault(key, []).extend(chunks)
+        for (network, station, location, channel), chunks in merged.items():
+            outf = spec_FMTSTR.format(
+                dir=self.specdir, network=network, station=station,
+                location=location, channel=channel)
+            with SpectrogramDataBase(
+                    outf, options=self.opts_for_db, mode='a') as sdb:
+                for A, freqs, times in chunks:
+                    sdb.add_spectrogram(
+                        A, freqs, times, network, station, location,
+                        channel, tag=tag)
+            self.logger.info(
+                f'Wrote spectrogram for {network}.{station}.{location}.'
+                f'{channel} to {outf}.')
+
+    def _make_task_list(self) -> List[Tuple[str, str, float, float]]:
+        """
+        Creates the list of (network, station, starttime, endtime) tasks
+        for :meth:`compute_spectra`.
+        """
+        net = self.options['net']
+        # resolve wildcards against the data available in the archive
+        try:
+            avail = self.store_client.get_available_stations(
+                net.get('network', '*'))
+        except FileNotFoundError:
+            self.logger.warning('No data available in the archive.')
+            return []
+        stations = []
+        for n, s in avail:
+            if not self._match_codes([n], net.get('network', '*')):
+                continue
+            if not self._match_codes([s], net.get('station', '*')):
+                continue
+            stations.append((n, s))
+        start = self.spec_options.get(
+            'read_start', self.options.get('co', {}).get('read_start', None))
+        end = self.spec_options.get(
+            'read_end', self.options.get('co', {}).get('read_end', None))
+        if start is None or end is None:
+            # use the calendar time window of the dv computation
+            start = UTCDateTime(self.starttimes[0])
+            end = UTCDateTime(self.endtimes[-1])
+        else:
+            start = UTCDateTime(start)
+            end = UTCDateTime(end)
+        return [(n, s, t, t + 86400)
+                for (n, s) in stations
+                for t in np.arange(
+                    start.timestamp, end.timestamp, 86400)]
+
+    @staticmethod
+    def _match_codes(codes: List[str], patterns) -> bool:
+        """
+        True if all codes match the pattern(s). ``patterns`` can be a string
+        (wildcards allowed) or a list of strings.
+        """
+        if isinstance(patterns, str):
+            patterns = [patterns]
+        for code in codes:
+            if not any(
+                    fnmatch.fnmatch(code, str(p)) for p in patterns):
+                return False
+        return True
+
+    def _spectrogram_for_window(
+        self, network: str, station: str, starttime: UTCDateTime,
+            endtime: UTCDateTime, tag: str, results: dict):
+        """
+        Computes the spectrogram chunks for one station and one continuous
+        time window. Results are appended to the ``results`` dictionary in
+        place (keyed by the channel combination codes).
+        """
+        st = self.store_client._load_local(
+            network, station, '*', '*', starttime, endtime,
+            attach_response=True, _check_times=False)
+        if not st or not len(st):
+            warnings.warn(
+                f'No data found for {network}.{station} in window '
+                f'{starttime} - {endtime}.')
+            return
+        # select the requested components
+        comp = self.options['net'].get('component', '*')
+        channels = sorted(set(
+            tr.stats.channel for tr in st
+            if fnmatch.fnmatch(tr.stats.channel[-1], comp)))
+        fs = self.spec_options.get('sampling_rate', 20)
+        win_len = int(round(
+            self.spec_options.get('win_len', 102.4) * fs))
+        overlap = self.spec_options.get('overlap', 0.5)
+        n_avg = int(self.spec_options.get('n_avg', 1))
+        combinations = self.spec_options.get('combinations', 'single')
+        st = self._preprocess_stream(st)
+        if not len(st):
+            return
+        # process each contiguous trace chunk separately
+        per_cha: dict = {}
+        for tr in st:
+            per_cha.setdefault(tr.stats.channel, []).append(tr)
+        if combinations == 'single':
+            for cha in channels:
+                if cha not in per_cha:
+                    continue
+                for tr in per_cha[cha]:
+                    A, freqs, t_rel = amplitude_spectrogram(
+                        tr.data, tr.stats.sampling_rate, win_len, overlap,
+                        n_avg)
+                    if not A.shape[1]:
+                        continue
+                    times = t_rel + tr.stats.starttime.timestamp
+                    key = (network, station,
+                           self._comb(tr.stats.location), cha)
+                    results.setdefault(key, []).append((A, freqs, times))
+        elif combinations == 'same_station':
+            for cha0, cha1 in itertools.combinations(channels, 2):
+                if cha0 not in per_cha or cha1 not in per_cha:
+                    continue
+                # all combinations of contiguous chunks of both channels
+                for tr0 in per_cha[cha0]:
+                    for tr1 in per_cha[cha1]:
+                        for trA, trB in _common_span(tr0, tr1):
+                            A, freqs, t_rel = cross_spectrogram(
+                                trA.data, trB.data,
+                                trA.stats.sampling_rate, win_len, overlap,
+                                n_avg)
+                            if not A.shape[1]:
+                                continue
+                            times = t_rel + trA.stats.starttime.timestamp
+                            key = (
+                                self._comb(network), self._comb(station),
+                                self._comb('-'.join(sorted(
+                                    [trA.stats.location,
+                                     trB.stats.location]))),
+                                '-'.join(sorted([cha0, cha1])))
+                            results.setdefault(key, []).append(
+                                (A, freqs, times))
+        else:
+            raise ValueError(
+                f"combinations='{combinations}' is unknown. Use 'single' "
+                "or 'same_station'.")
+
+    @staticmethod
+    def _comb(code: str) -> str:
+        """Placeholder for empty location codes."""
+        return code if code else '-'
+
+    def _preprocess_stream(self, st: Stream) -> Stream:
+        """
+        Basic preprocessing of the stream: optional response removal,
+        detrending, and downsampling to the requested sampling rate.
+        Returns a stream holding one trace per contiguous chunk of data.
+        """
+        out = Stream()
+        remove_response = self.spec_options.get('remove_response', False)
+        fs = self.spec_options.get('sampling_rate', 20)
+        for tr in st.split():
+            try:
+                if remove_response:
+                    tr.remove_response(water_level=60)
+                tr.detrend('linear')
+                if tr.stats.sampling_rate > fs:
+                    mu.resample_or_decimate(tr, fs)
+                out.append(tr)
+            except Exception as e:
+                self.logger.warning(
+                    'Error while preprocessing trace %s: %s. Skipping...' % (
+                        tr.id, e))
+        return out
+
+    def compute_velocity_change(
+        self, network: str, station: str, location: str, channel: str,
+            ref_trcs: np.ndarray = None):
+        """
+        Computes the velocity change for one channel (combination) using
+        the spectrogram that was previously computed with
+        :meth:`compute_spectra`. The result is saved as a
+        :class:`~seismic.monitor.dv.DV` object with ``method='spectral'``
+        into ``dv_subdir`` and plotted if requested.
+
+        :param network: Network (combination) code
+        :type network: str
+        :param station: Station (combination) code
+        :type station: str
+        :param location: Location (combination) code
+        :type location: str
+        :param channel: Channel (combination) code
+        :type channel: str
+        :param ref_trcs: Feed in one or several custom reference spectra
+            (normalised like the output of
+            :func:`~seismic.spectroscopy.spectra.normalise_fluctuations`).
+            If None, the program will determine the reference spectra from
+            the ``dt_ref`` option in the config. Defaults to None.
+        :type ref_trcs: np.ndarray, optional
+        """
+        self.logger.info(
+            f'Computing spectral velocity change for {network}.{station}.'
+            f'{location}.{channel}.')
+        location = location if location else '-'
+        specf = spec_FMTSTR.format(
+            dir=self.specdir, network=network, station=station,
+            location=location, channel=channel)
+        with SpectrogramDataBase(specf, mode='r') as sdb:
+            A, freqs, times = sdb.get_spectrogram(
+                network, station, location, channel)
+
+        # bin the spectrogram into the calendar time windows
+        A_bin = np.full((A.shape[0], len(self.starttimes)), np.nan)
+        for k, (st, et) in enumerate(zip(self.starttimes, self.endtimes)):
+            ii = np.where((times >= st) & (times < et))[0]
+            if len(ii):
+                A_bin[:, k] = np.nanmean(A[:, ii], axis=1)
+        del A
+
+        # split into smooth and fluctuating parts and normalise (eq. 12)
+        split = self.spec_options.get('split', {'method': 'butterworth'})
+        args = deepcopy(split.get('args', {}))
+        A_s, A_f = split_spectrum(
+            A_bin, freqs, method=split.get('method', 'butterworth'), **args)
+        A_f_norm = normalise_fluctuations(A_f, A_s)
+        del A_s, A_f, A_bin
+
+        # extract the reference spectra
+        if ref_trcs is None:
+            ref_trcs = self._extract_reference(
+                A_f_norm, deepcopy(self.spec_options['dt_ref']))
+
+        # measure the stretch
+        dv_dict = spectral_stretch(
+            A_f_norm, freqs, ref_trcs,
+            freq_min=self.spec_options['freq_min'],
+            freq_max=self.spec_options['freq_max'],
+            stretch_range=self.spec_options.get('stretch_range', 0.03),
+            stretch_steps=self.spec_options.get('stretch_steps', 1001))
+
+        # assemble the stats
+        stats = SpecStats()
+        stats['network'] = network
+        stats['station'] = station
+        stats['location'] = location
+        stats['channel'] = channel
+        stats['corr_start'] = [
+            UTCDateTime(t) for t in self.starttimes]
+        stats['corr_end'] = [UTCDateTime(t) for t in self.endtimes]
+        # the "lag time" axis of CorrStats is the frequency axis here
+        stats['sampling_rate'] = freqs[1] - freqs[0]
+        stats['npts'] = len(freqs)
+        stats['start_lag'] = freqs[0]
+
+        dv_processing = {
+            'freq_min': self.spec_options['freq_min'],
+            'freq_max': self.spec_options['freq_max'],
+            # lapse time windows are meaningless for the spectral method
+            'tw_start': 0.,
+            'tw_len': 0.,
+            'method': 'spectral',
+            'split': split,
+            'sampling_rate': self.spec_options.get('sampling_rate', 20)}
+        dv = DV(
+            dv_dict['corr'], dv_dict['value'], 'stretch',
+            dv_dict.get('sim_mat', np.array([])), dv_dict['second_axis'],
+            'spectral', stats, dv_processing=dv_processing)
+
+        outf = os.path.join(
+            self.outdir, f'DV-{network}.{station}.{location}.{channel}')
+        dv.save(outf)
+        if self.spec_options.get('plot_vel_change', False):
+            fname = f'{network}_{station}_{location}_{channel}_spectral'
+            savedir = os.path.join(
+                self.proj_dir, self.options['fig_subdir'])
+            dv.plot(
+                save_dir=savedir, figure_file_name=fname,
+                normalize_simmat=True, sim_mat_Clim=[-1, 1])
+        return dv
+
+    def _extract_reference(
+            self, A_f_norm: np.ndarray, dt_ref: dict) -> np.ndarray:
+        """
+        Extracts one or several reference spectra from the normalised
+        fluctuating spectrogram. Follows the semantics of
+        :meth:`seismic.correlate.stream.CorrBulk.extract_multi_trace`.
+
+        :param A_f_norm: The normalised fluctuating spectrogram.
+        :type A_f_norm: np.ndarray
+        :param dt_ref: Dictionary with the keys ``win_inc`` (length of the
+            reference windows in days; 0 for a single reference over the
+            whole time), ``method`` ('mean' or 'median'), ``percentile``
+            (unused, kept for compatibility with ``dv.dt_ref``), and
+            optionally ``time_windows`` (list of tuples with start and end
+            times).
+        :type dt_ref: dict
+        :return: The reference spectrum (nf,) or the reference spectra
+            (n_ref, nf).
+        :rtype: np.ndarray
+        """
+        method = dt_ref.get('method', 'mean')
+        if method not in ('mean', 'median'):
+            raise ValueError(
+                f"method='{method}' is not supported. Use 'mean' or "
+                "'median'.")
+        mean_f = np.nanmean if method == 'mean' else np.nanmedian
+        starts = np.array(self.starttimes)
+        ends = np.array(self.endtimes)
+
+        def extract(sel):
+            if not np.any(sel):
+                raise ValueError(
+                    'The reference time window does not contain any data.')
+            return mean_f(A_f_norm[:, sel], axis=1)
+
+        time_windows = dt_ref.get('time_windows')
+        if time_windows:
+            refs = []
+            for tw in time_windows:
+                if isinstance(tw[0], str):
+                    tw = (UTCDateTime(tw[0]), UTCDateTime(tw[1]))
+                sel = (starts >= tw[0].timestamp) & (starts < tw[1].timestamp)
+                refs.append(extract(sel))
+            return np.array(refs)
+        win_inc = dt_ref.get('win_inc', 0)
+        if not win_inc:
+            return extract(np.ones_like(starts, dtype=bool))[None, :]
+        inc_s = win_inc * 86400
+        refs = []
+        start = starts[0]
+        while start < ends[-1]:
+            end = start + inc_s
+            sel = (starts >= start - inc_s / 2) & (starts < end + inc_s / 2)
+            refs.append(extract(sel))
+            start = end
+        return np.array(refs)
+
+    def compute_velocity_change_bulk(self):
+        """
+        Compute the spectral velocity change for all spectrograms that
+        adhere to the ``net`` block of the parameter file using MPI.
+
+        This function will just call
+        :meth:`~seismic.spectroscopy.spectroscope.Spectroscope.\
+compute_velocity_change` several times.
+        """
+        if self.rank == 0:
+            plist = []
+            net = self.options['net']
+            for f in self._find_spectrograms():
+                fname = os.path.basename(f)
+                n, s, l, c = fname.split('.')[:4]
+                if not self._match_codes(n.split('-'), net.get(
+                        'network', '*')):
+                    continue
+                if not self._match_codes(s.split('-'), net.get(
+                        'station', '*')):
+                    continue
+                with SpectrogramDataBase(f, mode='r') as sdb:
+                    chas = sdb.get_available_channels(
+                        'spectrogram', n, s, l)
+                plist.extend([f, n, s, l, c] for c in chas)
+        else:
+            plist = None
+        plist = self.comm.bcast(plist, root=0)
+        pmap = np.arange(len(plist)) * self.psize / len(plist)
+        pmap = pmap.astype(np.int32)
+        ind = pmap == self.rank
+        ind = np.arange(len(plist), dtype=int)[ind]
+
+        # Assign a task to each rank
+        for ii in tqdm(ind):
+            f, net, stat, loc, cha = plist[ii]
+            try:
+                self.compute_velocity_change(net, stat, loc, cha)
+            except KeyError:
+                self.logger.exception(
+                    f'No spectrogram data found for {net}.{stat}.{loc}.'
+                    f'{cha} in file {f}.')
+            except Exception as e:
+                self.logger.exception(f'{e} for file {f}.')
+
+    def _find_spectrograms(self) -> List[str]:
+        """Finds all spectrogram files in the spectrogram directory."""
+        return sorted(glob(spec_FMTSTR.format(
+            dir=self.specdir, network='*', station='*',
+            location='*', channel='*')))
+
+
+def _common_span(
+        tr0: Trace, tr1: Trace) -> List[Tuple[Trace, Trace]]:
+    """
+    Cuts two traces to their common time span. Returns a list of pairs of
+    traces for all contiguous, overlapping chunks. Overlapping chunks are
+    paired based on their overlap in time; gaps in either trace are
+    excluded.
+    """
+    traces = []
+    for tra in tr0.split():
+        for trb in tr1.split():
+            start = max(tra.stats.starttime, trb.stats.starttime)
+            end = min(tra.stats.endtime, trb.stats.endtime)
+            if start >= end:
+                continue
+            ta = tra.copy().trim(
+                start, end, nearest_sample=True, pad=False)
+            tb = trb.copy().trim(
+                start, end, nearest_sample=True, pad=False)
+            if not len(ta.data) or not len(tb.data):
+                continue
+            n = min(len(ta.data), len(tb.data))
+            traces.append((ta[:n], tb[:n]))
+    return traces

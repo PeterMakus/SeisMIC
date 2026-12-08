@@ -137,6 +137,44 @@ Trim correlation matrices.
     :members:
     :show-inheritance:
 
+seismic.spectroscopy
+--------------------
+
+seismic.spectroscopy.spectra
+++++++++++++++++++++++++++++
+Core functions of the ambient noise spectroscopy: amplitude and
+cross-spectrograms, split of the spectrum into smooth and fluctuating
+parts, normalisation, and the spectral stretching.
+
+.. automodule:: seismic.spectroscopy.spectra
+    :members:
+    :show-inheritance:
+
+seismic.spectroscopy.db
++++++++++++++++++++++++
+Manages the hdf5 files that hold the spectrograms.
+
+.. automodule:: seismic.spectroscopy.db
+    :members:
+    :show-inheritance:
+
+seismic.spectroscopy.spectroscope
++++++++++++++++++++++++++++++++++
+The Spectroscope: computation of spectrograms and velocity changes from the
+fluctuating part of the spectrum.
+
+.. automodule:: seismic.spectroscopy.spectroscope
+    :members:
+    :show-inheritance:
+
+seismic.spectroscopy.stats
+++++++++++++++++++++++++++
+Headers for spectrograms (spectral counterpart of CorrStats).
+
+.. automodule:: seismic.spectroscopy.stats
+    :members:
+    :show-inheritance:
+
 seismic.plot
 ------------
 

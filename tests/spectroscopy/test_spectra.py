@@ -1,0 +1,304 @@
+'''
+Tests for the core functions of the ambient noise spectroscopy.
+
+:copyright:
+    The SeisMIC development team (makus@gfz-potsdam.de).
+:license:
+    `EUROPEAN UNION PUBLIC LICENCE v. 1.2
+    <https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12>`_
+:author:
+    Peter Makus (makus@gfz-potsdam.de)
+
+Created: Friday, 5th December 2026 10:00:00 am
+'''
+import unittest
+
+import numpy as np
+from scipy.signal import get_window
+
+from seismic.spectroscopy.spectra import (
+    amplitude_spectrogram, cross_spectrogram, split_spectrum,
+    normalise_fluctuations, spectral_stretch)
+
+
+def ricker_wavelet(npts: int, fs: float, fc: float) -> np.ndarray:
+    """
+    Ricker wavelet with peak frequency fc in Hz (the source signal).
+    """
+    t = (np.arange(npts) - npts / 2) / fs
+    tau2 = (np.pi * fc * t) ** 2
+    return (1 - 2 * tau2) * np.exp(-tau2)
+
+
+def spike_train(npts: int, seed: int = 1234) -> np.ndarray:
+    """
+    A random spike train with exponentially decaying amplitudes (model of
+    a coda wavefield, see sec. 2.1 of Sens-Schoenfelder 2026, GJI).
+    """
+    rng = np.random.default_rng(seed)
+    g = np.zeros(npts)
+    idx = rng.integers(0, npts - 1, npts // 40)
+    g[idx] = np.exp(-rng.integers(0, npts - 1, npts // 40) / (npts / 3))
+    return g
+
+
+def make_spectrum(
+        data: np.ndarray, fs: float, method: str = 'butterworth',
+        **kwargs) -> tuple:
+    """Spectrum -> (A_f_norm (nf, 1), freqs, A_f, A_s)."""
+    A, freqs, _ = amplitude_spectrogram(data, fs, len(data), 0, 1)
+    A_s, A_f = split_spectrum(A, freqs, method=method, **kwargs)
+    A_f_norm = normalise_fluctuations(A_f, A_s)
+    return A_f_norm, freqs, A_f, A_s
+
+
+class TestAmplitudeSpectrogram(unittest.TestCase):
+    def setUp(self) -> None:
+        self.fs = 20.
+        self.win_len = 2048
+        self.n = self.win_len * 10
+        rng = np.random.default_rng(42)
+        self.data = rng.standard_normal(self.n)
+
+    def test_shapes(self):
+        A, freqs, t = amplitude_spectrogram(
+            self.data, self.fs, self.win_len, 0.5, 1)
+        self.assertEqual(A.shape[0], self.win_len // 2 + 1)
+        # 10 non-overlapping window lengths -> 19 windows at 50% overlap
+        self.assertEqual(A.shape[1], 19)
+        self.assertEqual(len(freqs), self.win_len // 2 + 1)
+        self.assertEqual(len(t), 19)
+        np.testing.assert_allclose(freqs, np.fft.rfftfreq(self.win_len, 1/20))
+        np.testing.assert_allclose(np.diff(freqs), self.fs/self.win_len)
+        # first column starts at time zero
+        self.assertEqual(t[0], 0)
+
+    def test_matches_direct_fft(self):
+        A, freqs, t = amplitude_spectrogram(
+            self.data, self.fs, self.win_len, 0.5, 1)
+        expected = np.abs(np.fft.rfft(
+            self.data[:self.win_len] * get_window('hann', self.win_len)))
+        np.testing.assert_allclose(A[:, 0], expected, rtol=1e-10)
+
+    def test_times(self):
+        A, freqs, t = amplitude_spectrogram(
+            self.data, self.fs, self.win_len, 0.5, 1)
+        np.testing.assert_allclose(
+            np.diff(t), self.win_len / self.fs / 2)
+
+    def test_navg(self):
+        A1, freqs, t1 = amplitude_spectrogram(
+            self.data, self.fs, self.win_len, 0, 1)
+        A2, freqs2, t2 = amplitude_spectrogram(
+            self.data, self.fs, self.win_len, 0, 2)
+        expected = np.sqrt(
+            (A1[:, 0] ** 2 + A1[:, 1] ** 2) / 2)
+        np.testing.assert_allclose(A2[:, 0], expected, rtol=1e-10)
+        self.assertEqual(len(t2), len(t1) // 2)
+        np.testing.assert_array_equal(freqs, freqs2)
+
+    def test_cross_self_equals_amplitude(self):
+        A, freqs, t = amplitude_spectrogram(
+            self.data, self.fs, self.win_len, 0.5, 3)
+        Ax, freqs_x, t_x = cross_spectrogram(
+            self.data, self.data, self.fs, self.win_len, 0.5, 3)
+        np.testing.assert_allclose(A, Ax, rtol=1e-10)
+        np.testing.assert_allclose(t, t_x)
+        np.testing.assert_array_equal(freqs, freqs_x)
+
+    def test_cross_spectrogram_formula(self):
+        rng = np.random.default_rng(7)
+        data2 = rng.standard_normal(self.n)
+        A, freqs, t = cross_spectrogram(
+            self.data, data2, self.fs, self.win_len, 0, 2)
+        N = self.win_len
+        w = get_window('hann', N)
+        # group 1 (i.e., A[:, 1]) consists of windows 2 and 3
+        U1 = [np.fft.rfft(self.data[k * N:(k + 1) * N] * w) for k in range(4)]
+        U2 = [np.fft.rfft(data2[k * N:(k + 1) * N] * w) for k in range(4)]
+        expected = np.sqrt(np.abs(np.mean(
+            [U1[2] * np.conj(U2[2]), U1[3] * np.conj(U2[3])], axis=0)))
+        np.testing.assert_allclose(A[:, 1], expected, rtol=1e-10)
+
+    def test_too_short_data(self):
+        A, freqs, t = amplitude_spectrogram(
+            self.data[:10], self.fs, self.win_len, 0.5, 1)
+        self.assertEqual(A.shape[1], 0)
+        self.assertEqual(len(t), 0)
+
+
+class TestSplitSpectrum(unittest.TestCase):
+    def setUp(self) -> None:
+        freqs = np.fft.rfftfreq(2048, 1 / 20)
+        rng = np.random.default_rng(1)
+        A = rng.standard_normal((len(freqs), 4))
+        # add a smooth component
+        A += 10 * np.exp(-((freqs - 4)[:, None] / 2) ** 2)
+        self.A = A
+        self.freqs = freqs
+
+    def test_complement_butterworth(self):
+        A_s, A_f = split_spectrum(self.A, self.freqs, 'butterworth')
+        self.assertEqual(A_s.shape, self.A.shape)
+        self.assertEqual(A_f.shape, self.A.shape)
+        np.testing.assert_allclose(A_s + A_f, self.A, rtol=1e-10, atol=1e-10)
+
+    def test_complement_gaussian(self):
+        A_s, A_f = split_spectrum(self.A, self.freqs, 'gaussian', width=0.5)
+        np.testing.assert_allclose(A_s + A_f, self.A, rtol=1e-10, atol=1e-10)
+
+    def test_complement_moving_average(self):
+        A_s, A_f = split_spectrum(
+            self.A, self.freqs, 'moving_average', width=1.)
+        np.testing.assert_allclose(A_s + A_f, self.A, rtol=1e-10, atol=1e-10)
+
+    def test_smooth_part_is_smooth(self):
+        # A_s must be smoother than A: high-quefrency power of A_s is
+        # much smaller than that of A
+        A_s, _ = split_spectrum(self.A, self.freqs, 'butterworth', smooth=1.)
+        # rough measure: variance of the difference of neighbouring samples
+        self.assertLess(
+            np.std(np.diff(A_s, axis=0)), np.std(np.diff(self.A, axis=0)))
+
+    def test_unknown_method(self):
+        with self.assertRaises(ValueError):
+            split_spectrum(self.A, self.freqs, 'hanning')
+
+    def test_invalid_cutoff(self):
+        # a quefrency cut-off below the frequency spacing is not resolvable
+        with self.assertRaises(ValueError):
+            split_spectrum(self.A, self.freqs, 'butterworth', smooth=1e-4)
+
+
+class TestNormaliseFluctuations(unittest.TestCase):
+    def setUp(self) -> None:
+        rng = np.random.default_rng(3)
+        self.A_f = rng.standard_normal((64, 10))
+        self.A_s = rng.standard_normal((64, 10)) + 5
+        self.A_s_ref = rng.standard_normal(64) + 5
+
+    def test_formula(self):
+        A_f_norm = normalise_fluctuations(
+            self.A_f, self.A_s, A_s_ref=self.A_s_ref)
+        expected = self.A_f * np.sqrt(
+            self.A_s * self.A_s_ref[:, None]) / self.A_s
+        np.testing.assert_allclose(A_f_norm, expected, rtol=1e-10)
+
+    def test_default_ref_is_temporal_mean(self):
+        A_f_norm = normalise_fluctuations(self.A_f, self.A_s)
+        expected = self.A_f * np.sqrt(
+            self.A_s * np.nanmean(self.A_s, axis=1)[:, None]) / self.A_s
+        np.testing.assert_allclose(A_f_norm, expected, rtol=1e-10)
+
+    def test_no_nans(self):
+        A_s = self.A_s.copy()
+        A_s[0, :] = 0  # zero smooth part
+        A_f_norm = normalise_fluctuations(self.A_f, A_s)
+        self.assertFalse(np.any(np.isnan(A_f_norm)))
+        self.assertFalse(np.any(np.isinf(A_f_norm)))
+
+
+class TestSpectralStretch(unittest.TestCase):
+    fs = 100.
+    dur = 60.
+    eps = -0.01  # relative velocity change
+
+    def _spectra(self):
+        npts = int(self.fs * self.dur)
+        t = np.arange(npts) / self.fs
+        g = spike_train(npts)
+        # ricker wavelet (source signal)
+        w = ricker_wavelet(int(1. * self.fs), self.fs, 4)
+        u = np.convolve(g, w, mode='same')
+        # stretched version of the spike train: dv/v = eps
+        g_eps = np.interp(t * (1 + self.eps), t, g)
+        u_eps = np.convolve(g_eps, w, mode='same')
+        A_ref, freqs, _, _ = make_spectrum(u, self.fs)
+        A_eps, _, _, _ = make_spectrum(u_eps, self.fs)
+        return A_ref[:, 0], A_eps, freqs
+
+    def test_velocity_change_recovered(self):
+        ref, A_eps, freqs = self._spectra()
+        dv = spectral_stretch(
+            A_eps, freqs, ref, freq_min=1.5, freq_max=5.,
+            stretch_range=0.03, stretch_steps=1001)
+        step = 2 * 0.03 / 1000
+        # the dv/v has to be recovered within a few stretch steps with the
+        # correct sign (stored value = -dv/v = -eps)
+        self.assertAlmostEqual(dv['value'], -self.eps, delta=5 * step)
+        self.assertGreater(dv['corr'], 0.8)
+
+    def test_multi_reference(self):
+        ref, A_eps, freqs = self._spectra()
+        dv = spectral_stretch(
+            A_eps, freqs, np.vstack([ref, ref]), freq_min=1.5, freq_max=5.,
+            stretch_range=0.03, stretch_steps=1001)
+        step = 2 * 0.03 / 1000
+        self.assertAlmostEqual(dv['value'], -self.eps, delta=5 * step)
+
+    def test_source_change_ignored(self):
+        npts = int(self.fs * self.dur)
+        g = spike_train(npts)
+        w = ricker_wavelet(int(1. * self.fs), self.fs, 4)
+        # source with 50% lower frequency content
+        w2 = ricker_wavelet(int(2. * self.fs), self.fs, 2)
+        u = np.convolve(g, w, mode='same')
+        u2 = np.convolve(g, w2, mode='same')
+        A_ref, freqs, _, _ = make_spectrum(u, self.fs)
+        A_2, _, _, _ = make_spectrum(u2, self.fs)
+        dv = spectral_stretch(
+            A_2, freqs, A_ref[:, 0], freq_min=1.5, freq_max=5.,
+            stretch_range=0.03, stretch_steps=1001)
+        # the source change does not shift the fluctuating part of the
+        # spectrum
+        self.assertAlmostEqual(dv['value'], 0, delta=0.005)
+        self.assertGreater(dv['corr'], 0.6)
+
+    def test_noise(self):
+        fs = 100.
+        win = 20.
+        n_win = 10
+        n_avg = 5
+        npts = int(win * fs)
+        t = np.arange(npts) / fs
+        g = spike_train(npts)
+        g_eps = np.interp(t * (1 + self.eps), t, g)
+        w = ricker_wavelet(int(1. * fs), fs, 4)
+        rng = np.random.default_rng(99)
+        # reference period: n_win realisations of noise * g
+        # perturbed period: n_win realisations of noise * g_eps
+        sig = []
+        for gg in (g, g_eps):
+            for _ in range(n_win):
+                noise = rng.standard_normal(npts)
+                sig.append(np.convolve(noise * gg, w, mode='same'))
+        data = np.hstack(sig)
+        A, freqs, _ = amplitude_spectrogram(
+            data, fs, npts, 0, n_avg)  # power average over n_avg windows
+        A_s, A_f = split_spectrum(A, freqs, 'butterworth', smooth=1.)
+        A_f_norm = normalise_fluctuations(A_f, A_s)
+        n_col = n_win // n_avg
+        ref = np.nanmean(A_f_norm[:, :n_col], axis=1)
+        dv = spectral_stretch(
+            A_f_norm, freqs, ref, freq_min=1.5, freq_max=5.,
+            stretch_range=0.03, stretch_steps=1001)
+        value = np.atleast_1d(dv['value'])
+        self.assertEqual(len(value), 2 * n_col)
+        # the perturbed period shows the velocity change with the
+        # correct sign
+        self.assertGreater(np.nanmean(value[n_col:]), 0)
+        self.assertAlmostEqual(
+            np.nanmean(value[n_col:]), -self.eps, delta=0.003)
+        # the reference period does not
+        self.assertAlmostEqual(np.nanmean(value[:n_col]), 0, delta=0.002)
+
+    def test_invalid_axis(self):
+        ref, A_eps, freqs = self._spectra()
+        with self.assertRaises(ValueError):
+            spectral_stretch(A_eps, freqs + 1, ref)
+        with self.assertRaises(ValueError):
+            spectral_stretch(A_eps, freqs, ref, freq_min=5, freq_max=1.5)
+
+
+if __name__ == '__main__':
+    unittest.main()

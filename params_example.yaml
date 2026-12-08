@@ -211,6 +211,62 @@ dv:
                       {'function': 'smooth_sim_mat', 'args': {'win_len': 7, exclude_corr_below: 0}}
     ]
 
+#### parameters for ambient noise spectroscopy
+#### (Sens-Schoenfelder, 2026, GJI 247, ggag333)
+#### The calendar time windows for the dv/v measurements (start_date,
+#### end_date, win_len, date_inc) are taken from the `dv` block unless
+#### they are defined here.
+spec:
+    # subdirectory of 'proj_dir' to store the spectrograms
+    subdir : 'spectrograms'
+    # subdirectory for the dv/v results of the spectroscopy
+    dv_subdir : 'vel_change_spec'
+    # Plotting
+    plot_vel_change : True
+    # Sampling rate of the data used for the spectroscopy in Hz.
+    # Data with a higher sampling rate are downsampled.
+    sampling_rate : 20
+    # Length of the short-time windows in seconds
+    # (102.4 s = 2048 samples at 20 Hz; powers of 2 recommended)
+    win_len : 102.4
+    # fraction of overlap between consecutive short-time windows
+    overlap : 0.5
+    # number of consecutive windows over which the (cross-)power spectrum
+    # is averaged before the modulus is taken
+    n_avg : 1
+    # 'single' computes the amplitude spectrum of every channel,
+    # 'same_station' computes cross-spectra of all channel pairs of the
+    # same station (eq. 16 in Sens-Schoenfelder, 2026)
+    combinations : 'single'
+    # Remove the instrument response, will take substantially more time
+    remove_response : False
+    # Split of the spectrum into its smooth part A_s and its fluctuating
+    # part A_f (A = A_s + A_f) along the frequency axis. The cut-offs are
+    # quefrencies in Hz^-1 (= s), i.e., a quefrency of 1 Hz^-1 corresponds
+    # to spectral features repeating every 1 Hz.
+    # method: 'butterworth' (zero-phase; A_s low-passed at quefrency
+    #         'smooth', A_f is the remainder),
+    #         'gaussian' (A_s is A smoothed with a Gaussian of 'width' in
+    #         Hz), or 'moving_average' (A_s is the moving average over
+    #         'width' in Hz)
+    split :
+        method : 'butterworth'
+        args :
+            smooth : 1.0        # quefrency cut-off in Hz^-1 (butterworth)
+            # width : 1.0        # smoothing width in Hz (gaussian,
+                                # moving_average)
+            order : 4           # butterworth filter order
+    # frequency band in Hz used for the dv/v measurement
+    freq_min : 1.5
+    freq_max : 5.0
+    # maximum relative stretch to test
+    stretch_range : 0.03
+    # number of stretch increments
+    stretch_steps : 1001
+    #### Reference trace extraction
+    # Same semantics as dv.dt_ref
+    dt_ref : {'win_inc' : 0, 'method': 'mean', 'percentile': 50}
+
 #### parameters to compute the waveform coherence
 wfc:
   # subfolder for storage of time difference results
