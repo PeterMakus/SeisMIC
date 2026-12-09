@@ -67,8 +67,8 @@ jobs:
             sed 's/^  - //' | \
             tr -d ' ')
             
-            # Install into the env, explicitly skipping gdk-pixbuf scripts
-            conda install -n seismic --no-scripts -y -c conda-forge "${CONDA_DEPS[@]}"
+            # Install into the activated "seismic" env
+            conda install -n seismic -y -c conda-forge "${CONDA_DEPS[@]}"
             
             # Activate and install pip packages
             conda activate seismic
