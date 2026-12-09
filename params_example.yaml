@@ -246,6 +246,31 @@ spec:
     combinations : 'single'
     # Remove the instrument response, will take substantially more time
     remove_response : False
+    # What is averaged over the n_avg consecutive windows: the 'power'
+    # spectra (default) or the 'amplitude' spectra (as in the code of
+    # C. Sens-Schoenfelder). Only has an effect for n_avg > 1.
+    # amplitude_average : 'power'
+    # Taper of the short-time windows: anything accepted by
+    # scipy.signal.get_window, e.g. 'hann' (default) or ('tukey', 0.1)
+    # for a cosine taper over 5 % of the window at each end.
+    # taper : 'hann'
+    # Optional zero padding of the short-time FFT by an integer factor
+    # (as in the code of C. Sens-Schoenfelder). Increases the frequency
+    # resolution (df = fs / (win_len * mult)) and thereby the Nyquist
+    # quefrency. Default 1 (no padding).
+    # mult : 1
+    # Crop the spectrograms to the frequencies below this value in Hz
+    # before averaging and storing (saves memory and disk space).
+    # fmax : 10.0
+    # Number of parallel workers for the FFT (-1 = all cores).
+    # workers : -1
+    # Input data type of the FFT: 'float32' (default, roughly twice as
+    # fast, changes the dv/v by much less than one stretch step) or
+    # 'float64'.
+    # dtype : 'float32'
+    # Number of short-time windows per taper/FFT chunk (only affects the
+    # memory footprint, not the result).
+    # chunk_size : 128
     # Split of the spectrum into its smooth part A_s and its fluctuating
     # part A_f (A = A_s + A_f) along the frequency axis. The cut-offs are
     # quefrencies in Hz^-1 (= s), i.e., a quefrency of 1 Hz^-1 corresponds
@@ -254,8 +279,11 @@ spec:
     #         standard deviation 'width' in Hz along the frequency axis),
     #         'butterworth' (zero-phase; A_s low-passed at quefrency
     #         'smooth'; can ring and produce negative A_s for spectra with
-    #         a large dynamic range), or 'moving_average' (A_s is the
-    #         moving average over 'width' in Hz).
+    #         a large dynamic range), 'moving_average' (A_s is the
+    #         moving average over 'width' in Hz), or 'bandpass'
+    #         (A is band-passed in the quefrency band 'band'; the
+    #         band-passed spectrogram IS the fluctuating part -- the
+    #         approach of, e.g., CorrBulk.filter).
     # If 'width' is not set, it is derived from 'smooth' so that the
     # smoothing kernel's transfer function is 0.5 at the quefrency 'smooth'
     # (like the zero-phase Butterworth filter): Gaussian
@@ -267,7 +295,17 @@ spec:
             smooth : 1.0        # quefrency cut-off in Hz^-1
             # width : 0.19      # kernel width in Hz (gaussian,
                                 # moving_average); overrides 'smooth'
-            # order : 4         # filter order (butterworth only)
+            # order : 4         # filter order (butterworth, bandpass)
+            # band : [4, 49]    # quefrency band in Hz^-1 (bandpass only)
+    # How the fluctuating part is normalised before the stretch
+    # measurement: 'eq12' (default; frequency-dependent normalisation,
+    # eq. 12 in Sens-Schoenfelder, 2026) or 'energy' (per-column RMS over
+    # the band 'normalisation_band' -- one scalar per time step, as in
+    # normalize(2, 5) of the code of C. Sens-Schoenfelder).
+    # normalisation : 'eq12'
+    # Frequency band in Hz for normalisation = 'energy'. Defaults to
+    # [freq_min, freq_max].
+    # normalisation_band : [2, 5]
     # frequency band in Hz used for the dv/v measurement
     freq_min : 1.5
     freq_max : 5.0

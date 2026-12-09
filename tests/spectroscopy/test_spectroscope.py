@@ -21,6 +21,7 @@ import numpy as np
 from obspy import UTCDateTime, Trace
 
 from seismic.monitor.dv import read_dv
+from seismic.spectroscopy.db import SpectrogramDataBase
 from seismic.spectroscopy.spectroscope import Spectroscope
 
 
@@ -186,6 +187,175 @@ class TestSpectroscope(unittest.TestCase):
     def test_bulk(self):
         spec = self._spectroscope(self.options)
         spec.compute_velocity_change_bulk()
+
+
+class TestSpectroscopeOptions(unittest.TestCase):
+    """
+    Tests the optional processing variants: same-station cross-spectra,
+    the quefrency band-pass split, the energy normalisation, zero padding,
+    and the frequency crop.
+    """
+    eps = -0.02  # velocity change applied on the last day
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.tmpdir = tempfile.mkdtemp()
+        proj = os.path.join(cls.tmpdir, 'proj')
+        sds_root = os.path.join(proj, 'mseed')
+        fs = 20.
+        dur = 3600  # one hour of data per day
+        npts = int(dur * fs)
+        # Green's function: 40 s long coda-like spike train
+        ng = int(40 * fs)
+        t = np.arange(ng) / fs
+        g = spike_train(ng, seed=7)
+        g_eps = np.interp(t * (1 + cls.eps), t, g)
+        rng = np.random.default_rng(5)
+        # 3 days of data, two channels with independent noise convolved
+        # with the same Green's function (last day with the velocity
+        # changed g_eps)
+        for k in range(3):
+            for cha in ('HHE', 'HHN'):
+                noise = rng.standard_normal(npts + ng)
+                data = np.convolve(
+                    noise, g_eps if k == 2 else g)[ng:ng + npts]
+                tr = Trace(data.astype('float32'))
+                tr.stats.network = 'SY'
+                tr.stats.station = 'SYN'
+                tr.stats.location = ''
+                tr.stats.channel = cha
+                tr.stats.sampling_rate = fs
+                tr.stats.starttime = UTCDateTime(2016, 1, 1) + k * 86400
+                write_sds(tr, sds_root)
+
+        cls.options = {
+            'proj_dir': proj,
+            'log_subdir': 'log',
+            'log_level': 'WARNING',
+            'fig_subdir': 'figures',
+            'net': {'network': 'SY', 'station': 'SYN', 'component': '*'},
+            'spec': {
+                'subdir': 'spectrograms',
+                'dv_subdir': 'vel_change_spec',
+                'plot_vel_change': False,
+                'sampling_rate': 20,
+                # 102.4 s = 2048 samples: the quefrency Nyquist
+                # (1 / (2 df)) is 51.2 s, so that the band (4, 49) s
+                # is resolvable (as in Christoph's code, nfft 2048)
+                'win_len': 102.4,
+                'overlap': 0.5,
+                'n_avg': 4,
+                'combinations': 'same_station',
+                'remove_response': False,
+                'split': {
+                    'method': 'bandpass',
+                    'args': {'band': [4, 49], 'order': 3}},
+                'normalisation': 'energy',
+                'normalisation_band': [2, 5],
+                'freq_min': 2.0,
+                'freq_max': 5.0,
+                'stretch_range': 0.05,
+                'stretch_steps': 501,
+                'dt_ref': {'win_inc': 0, 'method': 'mean',
+                           'percentile': 50},
+                'read_start': '2016-01-01',
+                'read_end': '2016-01-04'},
+            'dv': {'start_date': '2016-01-01', 'end_date': '2016-01-04',
+                   'win_len': 86400, 'date_inc': 86400}}
+
+        from seismic.trace_data.waveform import Store_Client
+        sc = Store_Client(
+            mock.MagicMock(), proj,
+            logparams={'loglevel': 'WARNING',
+                       'logdir': os.path.join(proj, 'log')})
+        spec = Spectroscope(cls.options, store_client=sc)
+        spec.compute_spectra()
+
+    @classmethod
+    def tearDownClass(cls) -> None:
+        shutil.rmtree(cls.tmpdir)
+
+    def _spectroscope(self, options):
+        from seismic.trace_data.waveform import Store_Client
+        proj = options['proj_dir']
+        sc = Store_Client(
+            mock.MagicMock(), proj,
+            logparams={'loglevel': 'WARNING',
+                       'logdir': os.path.join(proj, 'log')})
+        return Spectroscope(options, store_client=sc)
+
+    def test_cross_spectrogram_file(self):
+        outf = os.path.join(
+            self.options['proj_dir'], 'spectrograms',
+            'SY.SYN.-.HHE-HHN.h5')
+        self.assertTrue(os.path.isfile(outf))
+        with SpectrogramDataBase(outf, mode='r') as sdb:
+            A, freqs, times = sdb.get_spectrogram('SY', 'SYN', '-', 'HHE-HHN')
+        self.assertEqual(A.shape[1], len(times))
+        self.assertGreater(A.shape[1], 0)
+
+    def test_dv_bandpass_energy(self):
+        spec = self._spectroscope(self.options)
+        dv = spec.compute_velocity_change('SY', 'SYN', '-', 'HHE-HHN')
+        self.assertEqual(dv.method, 'spectral')
+        self.assertEqual(len(dv.value), 3)
+        self.assertFalse(np.all(np.isnan(dv.value)))
+        self.assertTrue(np.all(
+            np.isnan(dv.value) | (np.abs(dv.value) <= 0.05)))
+        self.assertAlmostEqual(
+            dv.value[2] - dv.value[0], -self.eps, delta=0.01)
+        # the processing is recorded in the dv object
+        self.assertEqual(dv.dv_processing.get('normalisation'), 'energy')
+        self.assertEqual(
+            dv.dv_processing.get('split', {}).get('method'), 'bandpass')
+
+    def test_fmax_and_mult(self):
+        options = dict(self.options)
+        options['spec'] = dict(self.options['spec'])
+        options['spec']['subdir'] = 'spectrograms_fmax'
+        options['spec']['dv_subdir'] = 'vel_change_spec_fmax'
+        options['spec']['fmax'] = 5.
+        options['spec']['mult'] = 2
+        options['spec']['combinations'] = 'single'
+        spec = self._spectroscope(options)
+        spec.compute_spectra()
+        outf = os.path.join(
+            options['proj_dir'], 'spectrograms_fmax', 'SY.SYN.-.HHE.h5')
+        with SpectrogramDataBase(outf, mode='r') as sdb:
+            A, freqs, times = sdb.get_spectrogram('SY', 'SYN', '-', 'HHE')
+        # zero padding: df is halved (win_len = 2048 samples, mult = 2)
+        self.assertAlmostEqual(freqs[1] - freqs[0], 20. / (2048 * 2))
+        # ... and the spectrogram is cropped to fmax = 5 Hz
+        self.assertLessEqual(freqs[-1], 5.)
+        # the dv can still be computed from the padded, cropped data
+        dv = spec.compute_velocity_change('SY', 'SYN', '-', 'HHE')
+        self.assertAlmostEqual(
+            dv.value[2] - dv.value[0], -self.eps, delta=0.01)
+
+    def test_amplitude_average(self):
+        options = dict(self.options)
+        options['spec'] = dict(self.options['spec'])
+        options['spec']['subdir'] = 'spectrograms_amp'
+        options['spec']['dv_subdir'] = 'vel_change_spec_amp'
+        options['spec']['combinations'] = 'single'
+        options['spec']['amplitude_average'] = 'amplitude'
+        options['spec']['split'] = {
+            'method': 'butterworth', 'args': {'smooth': 1.0}}
+        spec = self._spectroscope(options)
+        spec.compute_spectra()
+        dv = spec.compute_velocity_change('SY', 'SYN', '-', 'HHE')
+        self.assertAlmostEqual(
+            dv.value[2] - dv.value[0], -self.eps, delta=0.01)
+        # the option is recorded in the spectrogram file
+        outf = os.path.join(
+            options['proj_dir'], 'spectrograms_amp', 'SY.SYN.-.HHE.h5')
+        with SpectrogramDataBase(outf, mode='r') as sdb:
+            opts = sdb.get_options()
+        self.assertEqual(opts.get('amplitude_average'), 'amplitude')
+
+
+if __name__ == '__main__':
+    unittest.main()
 
 
 if __name__ == '__main__':

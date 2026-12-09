@@ -27,6 +27,7 @@ from copy import deepcopy
 
 import numpy as np
 from obspy import UTCDateTime, Stream, Trace
+from scipy.fft import next_fast_len
 from tqdm import tqdm
 import yaml
 
@@ -35,8 +36,9 @@ from seismic.monitor.dv import DV
 from seismic.monitor.monitor import make_time_list
 from seismic.spectroscopy.db import SpectrogramDataBase, spec_FMTSTR
 from seismic.spectroscopy.spectra import (
-    _average, amplitude_spectrogram, cross_spectrogram, split_spectrum,
-    normalise_fluctuations, spectral_stretch)
+    DEFAULT_CHUNK_SIZE, _average, _window_spectra, amplitude_spectrogram,
+    cross_spectrogram, cross_spectrogram_from_spectra, split_spectrum,
+    normalise_energy, normalise_fluctuations, spectral_stretch)
 from seismic.spectroscopy.stats import SpecStats
 from seismic.trace_data.waveform import Store_Client, Local_Store_Client
 from seismic.utils import miic_utils as mu
@@ -100,18 +102,23 @@ class Spectroscope(logfactory.LoggingMPIBaseClass):
         # the options that are saved to the spectrogram files. Only the
         # options that affect the spectrograms themselves; the split and the
         # frequency band are applied afterwards and may be changed without
-        # recomputing the spectrograms.
+        # recomputing the spectrograms. (The FFT workers, chunk size, and
+        # input dtype do not change the result beyond the float32 rounding
+        # of the storage format and are therefore not recorded.)
         self.opts_for_db = {
             k: deepcopy(self.spec_options[k])
             for k in [
                 'sampling_rate', 'win_len', 'overlap', 'n_avg',
-                'combinations', 'remove_response']
+                'combinations', 'remove_response', 'taper', 'mult', 'fmax',
+                'amplitude_average']
             if k in self.spec_options}
         # the averaging only affects the stored spectrograms if several
         # windows are averaged into one column
         if int(self.spec_options.get('n_avg', 1)) > 1:
             self.opts_for_db['averaging'] = self.spec_options.get(
                 'averaging', 'median')
+            self.opts_for_db['amplitude_average'] = self.spec_options.get(
+                'amplitude_average', 'power')
 
         # calendar time windows for the dv/v measurements
         dv_opt = options.get('dv', {})
@@ -259,6 +266,28 @@ class Spectroscope(logfactory.LoggingMPIBaseClass):
         n_avg = int(self.spec_options.get('n_avg', 1))
         combinations = self.spec_options.get('combinations', 'single')
         averaging = self.spec_options.get('averaging', 'median')
+        amplitude_average = self.spec_options.get(
+            'amplitude_average', 'power')
+        taper = self.spec_options.get('taper', 'hann')
+        # optional zero padding: mult is an integer factor as in the code
+        # of C. Sens-Schoenfelder; for mult > 1, the FFT length is rounded
+        # up to the next fast length of scipy.fft (this changes df and the
+        # quefrency Nyquist!)
+        mult = int(self.spec_options.get('mult', 1))
+        if mult < 1:
+            raise ValueError('mult must be a positive integer.')
+        nfft = win_len * mult if mult > 1 else None
+        if nfft is not None:
+            nfft = next_fast_len(nfft)
+        fmax = self.spec_options.get('fmax', None)
+        workers = int(self.spec_options.get('workers', -1))
+        dtype = np.dtype(self.spec_options.get('dtype', 'float32'))
+        chunk_size = int(
+            self.spec_options.get('chunk_size', DEFAULT_CHUNK_SIZE))
+        spec_kwargs = dict(
+            n_avg=n_avg, averaging=averaging,
+            amplitude_average=amplitude_average, taper=taper, nfft=nfft,
+            fmax=fmax, workers=workers, dtype=dtype, chunk_size=chunk_size)
         st = self._preprocess_stream(st)
         if not len(st):
             return
@@ -273,7 +302,7 @@ class Spectroscope(logfactory.LoggingMPIBaseClass):
                 for tr in per_cha[cha]:
                     A, freqs, t_rel = amplitude_spectrogram(
                         tr.data, tr.stats.sampling_rate, win_len, overlap,
-                        n_avg, averaging)
+                        **spec_kwargs)
                     if not A.shape[1]:
                         continue
                     times = t_rel + tr.stats.starttime.timestamp
@@ -281,26 +310,56 @@ class Spectroscope(logfactory.LoggingMPIBaseClass):
                            self._comb(tr.stats.location), cha)
                     results.setdefault(key, []).append((A, freqs, times))
         elif combinations == 'same_station':
+            # compute the window spectra of every channel once; all
+            # same-station cross-spectra are then formed from them
+            # (n_cha FFTs instead of n_pairs * 2)
+            U_by_cha: dict = {}
+            for cha in channels:
+                for tr in per_cha.get(cha, []):
+                    U, starts, freqs = _window_spectra(
+                        tr.data, tr.stats.sampling_rate, win_len, overlap,
+                        taper=taper, nfft=nfft, fmax=fmax, workers=workers,
+                        dtype=dtype, chunk_size=chunk_size)
+                    if not len(starts):
+                        continue
+                    U_by_cha.setdefault(cha, []).append((tr, U, starts))
             for cha0, cha1 in itertools.combinations(channels, 2):
-                if cha0 not in per_cha or cha1 not in per_cha:
-                    continue
                 # all combinations of contiguous chunks of both channels
-                for tr0 in per_cha[cha0]:
-                    for tr1 in per_cha[cha1]:
+                for tr0, U0, starts0 in U_by_cha.get(cha0, []):
+                    for tr1, U1, starts1 in U_by_cha.get(cha1, []):
+                        key = (
+                            self._comb(network), self._comb(station),
+                            self._comb('-'.join(sorted(
+                                [tr0.stats.location,
+                                 tr1.stats.location]))),
+                            '-'.join(sorted([cha0, cha1])))
+                        if (tr0.stats.starttime == tr1.stats.starttime
+                                and len(tr0.data) == len(tr1.data)
+                                and tr0.stats.sampling_rate
+                                == tr1.stats.sampling_rate):
+                            # identical window grids: form the
+                            # cross-spectra directly from the stored FFTs
+                            A = cross_spectrogram_from_spectra(
+                                U0, U1, n_avg=n_avg, averaging=averaging,
+                                amplitude_average=amplitude_average)
+                            if not A.shape[0]:
+                                continue
+                            n_groups = A.shape[0]
+                            fs0 = tr0.stats.sampling_rate
+                            times = starts0[:n_groups * n_avg:n_avg] / fs0 \
+                                + tr0.stats.starttime.timestamp
+                            results.setdefault(key, []).append(
+                                (A.T, freqs, times))
+                            continue
+                        # partial overlap: cut to the common span
                         for trA, trB in _common_span(tr0, tr1):
                             A, freqs, t_rel = cross_spectrogram(
                                 trA.data, trB.data,
                                 trA.stats.sampling_rate, win_len, overlap,
-                                n_avg, averaging)
+                                **spec_kwargs)
                             if not A.shape[1]:
                                 continue
                             times = t_rel + trA.stats.starttime.timestamp
-                            key = (
-                                self._comb(network), self._comb(station),
-                                self._comb('-'.join(sorted(
-                                    [trA.stats.location,
-                                     trB.stats.location]))),
-                                '-'.join(sorted([cha0, cha1])))
                             results.setdefault(key, []).append(
                                 (A, freqs, times))
         else:
@@ -381,13 +440,28 @@ class Spectroscope(logfactory.LoggingMPIBaseClass):
                 A_bin[:, k] = _average(A[:, ii], 1, averaging)
         del A
 
-        # split into smooth and fluctuating parts and normalise (eq. 12)
+        # split into smooth and fluctuating parts and normalise
         split = self.spec_options.get('split', {'method': 'gaussian'})
         args = deepcopy(split.get('args', {}))
         A_s, A_f = split_spectrum(
             A_bin, freqs, method=split.get('method', 'gaussian'), **args)
-        A_f_norm = normalise_fluctuations(A_f, A_s)
-        del A_s, A_f, A_bin
+        del A_bin
+        # 'eq12' is the frequency-dependent normalisation of eq. 12 in
+        # Sens-Schoenfelder (2026); 'energy' is a per-column RMS
+        # normalisation over a frequency band (one scalar per time step;
+        # the approach used, e.g., in the code of C. Sens-Schoenfelder
+        # with normalize(2, 5)).
+        normalisation = self.spec_options.get('normalisation', 'eq12')
+        if normalisation == 'eq12':
+            A_f_norm = normalise_fluctuations(A_f, A_s)
+        elif normalisation == 'energy':
+            A_f_norm = normalise_energy(
+                A_f, freqs, band=self.spec_options.get('normalisation_band'))
+        else:
+            raise ValueError(
+                f"normalisation='{normalisation}' is unknown. Use 'eq12' "
+                "or 'energy'.")
+        del A_s, A_f
 
         # extract the reference spectra
         if ref_trcs is None:
@@ -424,6 +498,7 @@ class Spectroscope(logfactory.LoggingMPIBaseClass):
             'tw_len': 0.,
             'method': 'spectral',
             'split': split,
+            'normalisation': normalisation,
             'sampling_rate': self.spec_options.get('sampling_rate', 20)}
         dv = DV(
             dv_dict['corr'], dv_dict['value'], 'stretch',

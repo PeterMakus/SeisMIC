@@ -17,8 +17,10 @@ import numpy as np
 from scipy.signal import get_window
 
 from seismic.spectroscopy.spectra import (
-    amplitude_spectrogram, cross_spectrogram, split_spectrum,
-    normalise_fluctuations, spectral_stretch)
+    amplitude_spectrogram, cross_spectrogram, cross_spectrogram_from_spectra,
+    split_spectrum, normalise_fluctuations, normalise_energy,
+    spectral_stretch, _window_spectra, _amplitude_spectrogram_ref,
+    _cross_spectrogram_ref)
 
 
 def ricker_wavelet(npts: int, fs: float, fc: float) -> np.ndarray:
@@ -173,6 +175,183 @@ class TestAmplitudeSpectrogram(unittest.TestCase):
             amplitude_spectrogram(
                 self.data, self.fs, self.win_len, 0, 2, averaging='mode')
 
+    def test_amplitude_average_option(self):
+        N = self.win_len
+        w = get_window('hann', N)
+        U = [np.abs(np.fft.rfft(self.data[k * N:(k + 1) * N] * w))
+             for k in range(2)]
+        A_pow, _, _ = amplitude_spectrogram(
+            self.data, self.fs, N, 0, 2, amplitude_average='power')
+        A_amp, _, _ = amplitude_spectrogram(
+            self.data, self.fs, N, 0, 2, amplitude_average='amplitude')
+        np.testing.assert_allclose(
+            A_pow[:, 0], np.sqrt((U[0] ** 2 + U[1] ** 2) / 2), rtol=1e-10)
+        np.testing.assert_allclose(
+            A_amp[:, 0], (U[0] + U[1]) / 2, rtol=1e-10)
+        # for n_avg == 1, power and amplitude averaging are identical
+        A1p, _, _ = amplitude_spectrogram(
+            self.data, self.fs, N, 0, 1, amplitude_average='power')
+        A1a, _, _ = amplitude_spectrogram(
+            self.data, self.fs, N, 0, 1, amplitude_average='amplitude')
+        np.testing.assert_allclose(A1p, A1a, rtol=1e-10)
+
+    def test_invalid_amplitude_average(self):
+        with self.assertRaises(ValueError):
+            amplitude_spectrogram(
+                self.data, self.fs, self.win_len, 0, 2,
+                amplitude_average='rms')
+
+    def test_taper_option(self):
+        N = self.win_len
+        A, _, _ = amplitude_spectrogram(
+            self.data, self.fs, N, 0, 1, taper=('tukey', 0.1))
+        expected = np.abs(np.fft.rfft(
+            self.data[:N] * get_window(('tukey', 0.1), N)))
+        np.testing.assert_allclose(A[:, 0], expected, rtol=1e-10)
+
+    def test_fmax_crop(self):
+        A_full, freqs_full, t_full = amplitude_spectrogram(
+            self.data, self.fs, self.win_len, 0.5, 1)
+        A, freqs, t = amplitude_spectrogram(
+            self.data, self.fs, self.win_len, 0.5, 1, fmax=3.)
+        self.assertTrue(freqs[-1] <= 3.)
+        self.assertEqual(A.shape[0], len(freqs))
+        self.assertEqual(A.shape[1], A_full.shape[1])
+        np.testing.assert_array_equal(t, t_full)
+        np.testing.assert_allclose(
+            A, A_full[:len(freqs)], rtol=1e-10)
+        with self.assertRaises(ValueError):
+            amplitude_spectrogram(
+                self.data, self.fs, self.win_len, 0.5, 1, fmax=-1)
+
+    def test_nfft_zero_padding(self):
+        # zero padding interpolates the spectrum: the samples at the old
+        # frequency bins are unchanged
+        A0, f0, _ = amplitude_spectrogram(
+            self.data, self.fs, self.win_len, 0.5, 1)
+        A2, f2, _ = amplitude_spectrogram(
+            self.data, self.fs, self.win_len, 0.5, 1, nfft=2 * self.win_len)
+        self.assertEqual(len(f2), 2 * len(f0) - 1)
+        np.testing.assert_allclose(f2[::2], f0, rtol=1e-12)
+        np.testing.assert_allclose(A2[::2], A0, rtol=1e-6)
+        with self.assertRaises(ValueError):
+            amplitude_spectrogram(
+                self.data, self.fs, self.win_len, 0.5, 1,
+                nfft=self.win_len - 2)
+
+    def test_workers_do_not_change_result(self):
+        A1, _, _ = amplitude_spectrogram(
+            self.data, self.fs, self.win_len, 0.5, 1, workers=1)
+        A2, _, _ = amplitude_spectrogram(
+            self.data, self.fs, self.win_len, 0.5, 1, workers=2)
+        np.testing.assert_array_equal(A1, A2)
+
+    def test_chunk_size_does_not_change_result(self):
+        A1, _, _ = amplitude_spectrogram(
+            self.data, self.fs, self.win_len, 0.5, 3, chunk_size=1)
+        A2, _, _ = amplitude_spectrogram(
+            self.data, self.fs, self.win_len, 0.5, 3, chunk_size=128)
+        np.testing.assert_array_equal(A1, A2)
+
+    def test_float32_output(self):
+        A, _, _ = amplitude_spectrogram(
+            self.data, self.fs, self.win_len, 0.5, 1, dtype=np.float32)
+        self.assertEqual(A.dtype, np.float32)
+        A64, _, _ = amplitude_spectrogram(
+            self.data, self.fs, self.win_len, 0.5, 1, dtype=np.float64)
+        np.testing.assert_allclose(A, A64, rtol=1e-5)
+
+    def test_regression_against_legacy_implementation(self):
+        # the new sliding-window/scipy.fft path must reproduce the legacy
+        # fancy-indexing/numpy.fft path
+        for kw in ({}, {'n_avg': 4}, {'n_avg': 4, 'averaging': 'median'}):
+            A_ref, freqs, t = _amplitude_spectrogram_ref(
+                self.data, self.fs, self.win_len, 0.5, **kw)
+            A64, freqs64, t64 = amplitude_spectrogram(
+                self.data, self.fs, self.win_len, 0.5,
+                dtype=np.float64, **kw)
+            np.testing.assert_allclose(A64, A_ref, rtol=1e-10)
+            np.testing.assert_array_equal(freqs, freqs64)
+            np.testing.assert_allclose(t, t64, rtol=1e-12)
+            # float32 (the production default of the Spectroscope)
+            A32, _, _ = amplitude_spectrogram(
+                self.data, self.fs, self.win_len, 0.5, dtype=np.float32,
+                **kw)
+            np.testing.assert_allclose(A32, A_ref, rtol=1e-4)
+
+    def test_cross_regression_against_legacy_implementation(self):
+        rng = np.random.default_rng(11)
+        data2 = rng.standard_normal(self.n)
+        A_ref, freqs, t = _cross_spectrogram_ref(
+            self.data, data2, self.fs, self.win_len, 0.5, 3)
+        A64, freqs64, t64 = cross_spectrogram(
+            self.data, data2, self.fs, self.win_len, 0.5, 3,
+            dtype=np.float64)
+        np.testing.assert_allclose(A64, A_ref, rtol=1e-10)
+        np.testing.assert_array_equal(freqs, freqs64)
+        np.testing.assert_allclose(t, t64, rtol=1e-12)
+        A32, _, _ = cross_spectrogram(
+            self.data, data2, self.fs, self.win_len, 0.5, 3,
+            dtype=np.float32)
+        np.testing.assert_allclose(A32, A_ref, rtol=1e-4)
+
+    def test_cross_from_spectra_matches(self):
+        rng = np.random.default_rng(11)
+        data2 = rng.standard_normal(self.n)
+        A_ref, freqs, t = cross_spectrogram(
+            self.data, data2, self.fs, self.win_len, 0.5, 2)
+        U1, starts, freqs2 = _window_spectra(
+            self.data, self.fs, self.win_len, 0.5)
+        U2, _, _ = _window_spectra(data2, self.fs, self.win_len, 0.5)
+        A = cross_spectrogram_from_spectra(U1, U2, n_avg=2)
+        np.testing.assert_allclose(A.T, A_ref, rtol=1e-12)
+        np.testing.assert_array_equal(freqs, freqs2)
+
+    def test_cross_amplitude_average(self):
+        rng = np.random.default_rng(11)
+        data2 = rng.standard_normal(self.n)
+        N = self.win_len
+        w = get_window('hann', N)
+        X = np.array([
+            np.fft.rfft(self.data[k * N:(k + 1) * N] * w)
+            * np.conj(np.fft.rfft(data2[k * N:(k + 1) * N] * w))
+            for k in range(2)])
+        A, _, _ = cross_spectrogram(
+            self.data, data2, self.fs, N, 0, 2, amplitude_average='amplitude')
+        np.testing.assert_allclose(
+            A[:, 0], np.mean(np.abs(X), axis=0), rtol=1e-10)
+
+    def test_dv_float32_within_one_stretch_step(self):
+        # the float32 production path changes the dv/v by much less than
+        # one stretch step (same test case as TestSpectralStretch)
+        eps = -0.01
+        fs, dur = 100., 60.
+        npts = int(fs * dur)
+        t = np.arange(npts) / fs
+        g = spike_train(npts)
+        w = ricker_wavelet(int(1. * fs), fs, 4)
+        u = np.convolve(g, w, mode='same')
+        g_eps = np.interp(t * (1 + eps), t, g)
+        u_eps = np.convolve(g_eps, w, mode='same')
+        A_ref64, freqs, _, _ = make_spectrum(u, fs)
+        A_eps64, _, _, _ = make_spectrum(u_eps, fs)
+        ref32, _, _ = amplitude_spectrogram(
+            u, fs, len(u), 0, 1, dtype=np.float32)
+        eps32, _, _ = amplitude_spectrogram(
+            u_eps, fs, len(u_eps), 0, 1, dtype=np.float32)
+        A_s, A_f = split_spectrum(ref32, freqs, 'butterworth', smooth=1.)
+        ref32 = normalise_fluctuations(A_f, A_s)
+        A_s, A_f = split_spectrum(eps32, freqs, 'butterworth', smooth=1.)
+        eps32 = normalise_fluctuations(A_f, A_s)
+        dv64 = spectral_stretch(
+            A_eps64, freqs, A_ref64[:, 0], freq_min=1.5, freq_max=5.,
+            stretch_range=0.03, stretch_steps=1001)
+        dv32 = spectral_stretch(
+            eps32, freqs, ref32[:, 0], freq_min=1.5, freq_max=5.,
+            stretch_range=0.03, stretch_steps=1001)
+        step = 2 * 0.03 / 1000
+        self.assertLess(abs(dv32['value'] - dv64['value']), step)
+
     def test_too_short_data(self):
         A, freqs, t = amplitude_spectrogram(
             self.data[:10], self.fs, self.win_len, 0.5, 1)
@@ -245,6 +424,95 @@ class TestSplitSpectrum(unittest.TestCase):
         # a quefrency cut-off below the frequency spacing is not resolvable
         with self.assertRaises(ValueError):
             split_spectrum(self.A, self.freqs, 'butterworth', smooth=1e-4)
+
+
+class TestSplitSpectrumBandpass(unittest.TestCase):
+    def setUp(self) -> None:
+        # quefrency Nyquist: 1 / (2 * df) = 51.2 s; minimum resolvable
+        # quefrency: 1 / (freqs[-1] - freqs[0]) ~ 0.1 s
+        freqs = np.fft.rfftfreq(2048, 1 / 20)
+        self.freqs = freqs
+        # two ripples: one inside the band (q = 10 s), one outside
+        # (q = 2 s, below the lower band edge)
+        self.A = 5 + (
+            np.cos(2 * np.pi * 10. * freqs)[:, None]
+            + np.cos(2 * np.pi * 2. * freqs)[:, None])
+
+    def test_complement(self):
+        A_s, A_f = split_spectrum(self.A, self.freqs, 'bandpass', band=(4, 49))
+        self.assertEqual(A_s.shape, self.A.shape)
+        self.assertEqual(A_f.shape, self.A.shape)
+        np.testing.assert_allclose(A_s + A_f, self.A, rtol=1e-10, atol=1e-10)
+
+    def test_selects_quefrencies(self):
+        # the fluctuating part keeps the ripple inside the quefrency band
+        # (q = 10 s) and suppresses the one below the band edge (q = 2 s)
+        # and the constant. Both ripples extend over the whole frequency
+        # axis, so compare A_f with the in-band ripple away from the edges
+        # (filter edge effects).
+        _, A_f = split_spectrum(self.A, self.freqs, 'bandpass', band=(4, 49))
+        inner = (self.freqs > 1.) & (self.freqs < self.freqs[-1] - 1.)
+        expected = np.cos(2 * np.pi * 10. * self.freqs)[inner]
+        resid = A_f[inner, 0] - expected
+        # the in-band ripple passes almost unchanged ...
+        self.assertGreater(np.corrcoef(A_f[inner, 0], expected)[0, 1], 0.99)
+        # ... and the out-of-band ripple (amplitude 1) is suppressed
+        self.assertLess(abs(resid).max(), 0.1)
+
+    def test_order(self):
+        # order 3 (as in CorrBulk.filter) is accepted
+        A_s, A_f = split_spectrum(
+            self.A, self.freqs, 'bandpass', band=(4, 49), order=3)
+        np.testing.assert_allclose(A_s + A_f, self.A, rtol=1e-10, atol=1e-10)
+
+    def test_invalid_band(self):
+        with self.assertRaises(ValueError):
+            split_spectrum(self.A, self.freqs, 'bandpass')
+        with self.assertRaises(ValueError):
+            split_spectrum(self.A, self.freqs, 'bandpass', band=(4, 100))
+        with self.assertRaises(ValueError):
+            split_spectrum(self.A, self.freqs, 'bandpass', band=(1e-3, 49))
+
+
+class TestNormaliseEnergy(unittest.TestCase):
+    def setUp(self) -> None:
+        rng = np.random.default_rng(3)
+        self.freqs = np.fft.rfftfreq(256, 1 / 20)
+        self.A = rng.standard_normal((len(self.freqs), 10))
+        self.band = (2., 5.)
+
+    def test_formula(self):
+        out = normalise_energy(self.A, self.freqs, band=self.band)
+        sel = (self.freqs >= self.band[0]) & (self.freqs <= self.band[1])
+        expected = self.A / np.sqrt(
+            np.mean(self.A[sel] ** 2, axis=0))[None, :]
+        np.testing.assert_allclose(out, expected, rtol=1e-10)
+
+    def test_band_is_selective(self):
+        # values outside of the band do not change the normalisation
+        A = self.A.copy()
+        A[:10] *= 1e6
+        out1 = normalise_energy(self.A, self.freqs, band=self.band)
+        out2 = normalise_energy(A, self.freqs, band=self.band)
+        sel = (self.freqs >= self.band[0]) & (self.freqs <= self.band[1])
+        np.testing.assert_allclose(out1[sel], out2[sel], rtol=1e-10)
+
+    def test_default_band_is_full_axis(self):
+        out = normalise_energy(self.A, self.freqs)
+        expected = self.A / np.sqrt(np.mean(self.A ** 2, axis=0))[None, :]
+        np.testing.assert_allclose(out, expected, rtol=1e-10)
+
+    def test_no_nans(self):
+        A = self.A.copy()
+        A[:, 0] = 0  # zero column: rms = 0
+        out = normalise_energy(A, self.freqs, band=self.band)
+        self.assertFalse(np.any(np.isnan(out)))
+        self.assertFalse(np.any(np.isinf(out)))
+        self.assertTrue(np.all(out[:, 0] == 0))
+
+    def test_invalid_band(self):
+        with self.assertRaises(ValueError):
+            normalise_energy(self.A, self.freqs, band=(100., 200.))
 
 
 class TestNormaliseFluctuations(unittest.TestCase):

@@ -20,11 +20,18 @@ Created: Friday, 5th December 2026 10:00:00 am
 from typing import Optional, Tuple
 
 import numpy as np
+from numpy.lib.stride_tricks import sliding_window_view
+from scipy.fft import rfft as sp_rfft
 from scipy.ndimage import gaussian_filter1d, uniform_filter1d
 from scipy.signal import butter, sosfiltfilt, get_window
 
 from seismic.monitor.stretch_mod import (
     time_stretch_estimate, multi_ref_vchange_and_align)
+
+#: Default number of short-time windows that are tapered, padded, and
+#: transformed per chunk (bounds the memory footprint of the intermediate
+#: window matrix).
+DEFAULT_CHUNK_SIZE = 128
 
 
 def _window_indices(
@@ -50,6 +57,11 @@ def _spectrogram_windows(
     """
     Cuts `data` into overlapping, tapered windows.
 
+    This is the legacy implementation based on fancy indexing (i.e., it
+    materialises a full copy of all windows). It is kept as the reference
+    for regression tests and benchmarks; the production path is
+    :func:`_window_spectra`.
+
     :param data: 1D data array. May contain NaNs (e.g., from masked gaps).
     :type data: np.ndarray
     :param win_len: Window length in samples.
@@ -67,6 +79,108 @@ def _spectrogram_windows(
     idx = starts[:, None] + np.arange(win_len)[None, :]
     wins = data[idx].astype(float) * taper[None, :]
     return wins, starts
+
+
+def _resolve_taper(
+        taper, win_len: int, dtype: np.dtype) -> np.ndarray:
+    """
+    Resolves the ``taper`` argument into a concrete window of the length
+    ``win_len``.
+
+    :param taper: A window name accepted by
+        :func:`scipy.signal.get_window` (e.g., ``'hann'``) or a tuple/list
+        such as ``('tukey', 0.1)`` (a cosine taper over 5 % of the window
+        at each end).
+    :param win_len: Window length in samples.
+    :param dtype: Data type of the returned window.
+    """
+    if taper is None:
+        taper = 'hann'
+    if isinstance(taper, list):
+        taper = tuple(taper)
+    return np.asarray(get_window(taper, win_len), dtype=dtype)
+
+
+def _frequency_axis(nfft: int, fs: float, fmax: Optional[float]) -> np.ndarray:
+    """
+    The (linear) frequency axis of the real FFT, optionally cropped to the
+    frequencies below ``fmax``.
+    """
+    freqs = np.fft.rfftfreq(int(nfft), d=1 / fs)
+    if fmax is None:
+        return freqs
+    if fmax <= 0:
+        raise ValueError('fmax must be a positive frequency in Hz.')
+    nf = int(np.searchsorted(freqs, float(fmax), side='right'))
+    if nf < 2:
+        raise ValueError(
+            f'fmax={fmax} Hz is below the frequency resolution '
+            f'({freqs[1]} Hz) of the spectrogram.')
+    return freqs[:nf]
+
+
+def _window_spectra(
+        data: np.ndarray, fs: float, win_len: int, overlap: float,
+        taper='hann', nfft: Optional[int] = None, fmax: Optional[float] = None,
+        workers: int = -1, dtype=np.float64,
+        chunk_size: int = DEFAULT_CHUNK_SIZE) -> Tuple[
+            np.ndarray, np.ndarray, np.ndarray]:
+    """
+    Computes the (not yet averaged) spectra of all short-time windows.
+
+    The windows are generated with
+    :func:`numpy.lib.stride_tricks.sliding_window_view` (a strided view, no
+    copy), tapered and transformed in chunks of ``chunk_size`` windows so
+    that the peak memory stays bounded, and transformed with
+    :func:`scipy.fft.rfft`, which computes natively in single precision for
+    a ``float32`` input (like the correlation machinery of SeisMIC).
+
+    :param data: 1D data array. May contain NaNs (e.g., from masked gaps).
+    :param fs: Sampling rate in Hz.
+    :param win_len: Window length in samples.
+    :param overlap: Fraction of overlap between consecutive windows.
+    :param taper: Window definition for :func:`scipy.signal.get_window`
+        (e.g., ``'hann'`` or ``('tukey', 0.1)``), defaults to 'hann'.
+    :param nfft: Length of the FFT in samples. If larger than ``win_len``,
+        the windows are zero padded (note that this changes the frequency
+        spacing ``df`` and the Nyquist quefrency), defaults to None (i.e.,
+        ``win_len``).
+    :param fmax: If given, crop the spectra to the frequencies below
+        ``fmax`` in Hz (saves memory and disk space), defaults to None.
+    :param workers: Number of parallel workers for the FFT, defaults to -1
+        (all cores).
+    :param dtype: Data type of the FFT input. ``np.float32`` produces a
+        complex64 output (half the memory and roughly twice the speed of
+        float64), defaults to np.float64.
+    :param chunk_size: Number of windows per taper/FFT chunk, defaults to
+        128. Does not affect the result, only the memory footprint.
+    :return: The complex window spectra ``U`` of the shape (n_win, nf), the
+        start sample of each window, and the (possibly cropped) frequency
+        axis in Hz.
+    """
+    nfft = int(nfft) if nfft else int(win_len)
+    if nfft < win_len:
+        raise ValueError(
+            f'The FFT length nfft={nfft} must not be smaller than the '
+            f'window length ({win_len} samples).')
+    freqs = _frequency_axis(nfft, fs, fmax)
+    nf = len(freqs)
+    starts, step = _window_indices(len(data), win_len, overlap)
+    out_dtype = np.result_type(np.dtype(dtype), np.complex64)
+    if not len(starts):
+        return np.empty((0, nf), dtype=out_dtype), starts, freqs
+    win_taper = _resolve_taper(taper, win_len, dtype)
+    d = np.asarray(data, dtype=dtype)
+    # strided view on all windows -- no copy is made
+    W = sliding_window_view(d, win_len)[::step]
+    U = np.empty((len(starts), nf), dtype=out_dtype)
+    chunk_size = max(int(chunk_size), 1)
+    for i0 in range(0, len(starts), chunk_size):
+        i1 = min(i0 + chunk_size, len(starts))
+        # the taper multiplication materialises only this chunk
+        U[i0:i1] = sp_rfft(
+            W[i0:i1] * win_taper, n=nfft, axis=1, workers=workers)[:, :nf]
+    return U, starts, freqs
 
 
 def _average(x: np.ndarray, axis: int, averaging: str) -> np.ndarray:
@@ -88,7 +202,11 @@ def _average(x: np.ndarray, axis: int, averaging: str) -> np.ndarray:
 
 def amplitude_spectrogram(
     data: np.ndarray, fs: float, win_len: int = 2048, overlap: float = 0.5,
-        n_avg: int = 1, averaging: str = 'mean') -> Tuple[
+        n_avg: int = 1, averaging: str = 'mean',
+        amplitude_average: str = 'power', taper='hann',
+        nfft: Optional[int] = None, fmax: Optional[float] = None,
+        workers: int = -1, dtype=np.float64,
+        chunk_size: int = DEFAULT_CHUNK_SIZE) -> Tuple[
             np.ndarray, np.ndarray, np.ndarray]:
     """
     Computes the amplitude spectrogram of a time series following
@@ -96,8 +214,8 @@ def amplitude_spectrogram(
 
     The data are cut into short, tapered windows and transformed into the
     frequency domain via the real FFT on a LINEAR frequency axis. For
-    ``n_avg`` > 1, the power spectra of ``n_avg`` consecutive windows are
-    averaged before the square root is taken. The result is one column of
+    ``n_avg`` > 1, the spectra of ``n_avg`` consecutive windows are
+    averaged before the modulus is taken. The result is one column of
     the spectrogram per group of ``n_avg`` windows.
 
     .. note::
@@ -114,59 +232,107 @@ def amplitude_spectrogram(
     :param overlap: Fraction of overlap between consecutive windows,
         defaults to 0.5.
     :type overlap: float, optional
-    :param n_avg: Number of consecutive windows over which the power
-        spectrum is averaged, defaults to 1.
+    :param n_avg: Number of consecutive windows over which the spectra are
+        averaged, defaults to 1.
     :type n_avg: int, optional
-    :param averaging: How the power spectra of the ``n_avg`` windows are
+    :param averaging: How the spectra of the ``n_avg`` windows are
         averaged: ``'mean'`` or ``'median'``. The median is robust against
         transients (e.g., earthquakes) in single windows,
         defaults to 'mean'.
     :type averaging: str, optional
+    :param amplitude_average: What is averaged over the ``n_avg`` windows:
+        the ``'power'`` spectra (then averaged with ``averaging`` and the
+        square root is taken) or the ``'amplitude'`` spectra (then averaged
+        with ``averaging``; no square root). For ``n_avg`` = 1 both are
+        identical, defaults to 'power'.
+    :type amplitude_average: str, optional
+    :param taper: Window for the short-time spectra; anything accepted by
+        :func:`scipy.signal.get_window` (e.g., ``'hann'`` or a tuple such
+        as ``('tukey', 0.1)`` for a cosine taper over 5 % of the window at
+        each end), defaults to 'hann'.
+    :type taper: str or tuple, optional
+    :param nfft: Length of the FFT in samples. If larger than ``win_len``,
+        the windows are zero padded (this changes the frequency spacing
+        ``df`` and the quefrency Nyquist), defaults to None (i.e.,
+        ``win_len``).
+    :type nfft: int, optional
+    :param fmax: If given, crop the spectrogram to the frequencies below
+        ``fmax`` in Hz (saves memory and disk space), defaults to None.
+    :type fmax: float, optional
+    :param workers: Number of parallel workers for the FFT, defaults to -1
+        (all cores).
+    :type workers: int, optional
+    :param dtype: Data type of the FFT input. ``np.float32`` produces a
+        complex64 output (half the memory, roughly twice the speed); the
+        dv/v changes by much less than one stretch step, defaults to
+        np.float64.
+    :type dtype: np.dtype, optional
+    :param chunk_size: Number of windows per taper/FFT chunk. Does not
+        affect the result, only the memory footprint, defaults to 128.
+    :type chunk_size: int, optional
     :return: The amplitude spectrogram of the shape (nf, n_times), the
-            frequency axis in Hz, and the start time of each column in
-            seconds relative to the start of ``data``.
+            (possibly cropped) frequency axis in Hz, and the start time of
+            each column in seconds relative to the start of ``data``.
     :rtype: Tuple[np.ndarray, np.ndarray, np.ndarray]
     """
     if n_avg < 1:
         raise ValueError('n_avg must be a positive integer.')
+    if amplitude_average not in ('power', 'amplitude'):
+        raise ValueError(
+            f"amplitude_average='{amplitude_average}' is unknown. Use "
+            "'power' or 'amplitude'.")
+    nfft = int(nfft) if nfft else int(win_len)
+    freqs = _frequency_axis(nfft, fs, fmax)
     if not len(data):
-        return (
-            np.empty((win_len // 2 + 1, 0)), np.fft.rfftfreq(win_len, 1 / fs),
-            np.array([]))
-    taper = get_window('hann', win_len)
-    wins, starts = _spectrogram_windows(data, win_len, overlap, taper)
+        return np.empty((len(freqs), 0)), freqs, np.array([])
+    U, starts, freqs = _window_spectra(
+        data, fs, win_len, overlap, taper=taper, nfft=nfft, fmax=fmax,
+        workers=workers, dtype=dtype, chunk_size=chunk_size)
     if not len(starts):
-        return (
-            np.empty((win_len // 2 + 1, 0)), np.fft.rfftfreq(win_len, 1 / fs),
-            np.array([]))
-    U = np.fft.rfft(wins, axis=1)  # (n_win, nf), complex
+        return np.empty((len(freqs), 0)), freqs, np.array([])
     # group consecutive windows
     n_groups = len(starts) // n_avg
     U = U[:n_groups * n_avg].reshape(n_groups, n_avg, U.shape[1])
-    # single channel with n_avg > 1: average power, then sqrt
-    A = np.sqrt(_average(np.abs(U) ** 2, 1, averaging))  # (n_groups, nf)
-    freqs = np.fft.rfftfreq(win_len, d=1 / fs)
+    if amplitude_average == 'power':
+        # average power, then sqrt
+        A = np.sqrt(_average(np.abs(U) ** 2, 1, averaging))  # (n_groups, nf)
+    else:
+        # average amplitudes directly
+        A = _average(np.abs(U), 1, averaging)
     times = starts[:n_groups * n_avg:n_avg] / fs
-    return A.T.astype(float), freqs, times
+    return A.T, freqs, times
 
 
 def cross_spectrogram(
     data1: np.ndarray, data2: np.ndarray, fs: float, win_len: int = 2048,
-        overlap: float = 0.5, n_avg: int = 1,
-        averaging: str = 'mean') -> Tuple[
+        overlap: float = 0.5, n_avg: int = 1, averaging: str = 'mean',
+        amplitude_average: str = 'power', taper='hann',
+        nfft: Optional[int] = None, fmax: Optional[float] = None,
+        workers: int = -1, dtype=np.float64,
+        chunk_size: int = DEFAULT_CHUNK_SIZE) -> Tuple[
             np.ndarray, np.ndarray, np.ndarray]:
     """
     Computes the cross-spectrogram of two time series recorded at the same
     station (eq. 16 in Sens-Schoenfelder, 2026, GJI 247, ggag333).
 
     The complex cross-spectrum ``u1(f) * conj(u2(f))`` is averaged over
-    ``n_avg`` consecutive windows before the modulus is taken. The amplitude
-    is defined as ``sqrt(|mean(u1(f) * conj(u2(f)))|)``.
+    ``n_avg`` windows before the modulus is taken. With the default
+    ``amplitude_average='power'``, the amplitude is defined as
+    ``sqrt(|mean(u1(f) * conj(u2(f)))|)``; with ``'amplitude'``, the
+    moduli of the cross-spectra are averaged directly.
 
     .. note::
 
         The cross-spectrogram of a channel with itself is identical to its
         amplitude spectrogram.
+
+    .. note::
+
+        For ``combinations='same_station'``, each channel's window spectra
+        should be computed once with :func:`_window_spectra` and the
+        cross-spectra formed with
+        :func:`cross_spectrogram_from_spectra` (this function recomputes
+        the FFTs of both channels for every pair).
 
     :param data1: First time series. 1D array. Must have the same length
         and sampling rate as ``data2``.
@@ -189,10 +355,137 @@ def cross_spectrogram(
         real and imaginary parts are averaged separately,
         defaults to 'mean'.
     :type averaging: str, optional
+    :param amplitude_average: Average the complex cross-spectra
+        (``'power'``; then the modulus of the average is taken) or their
+        moduli (``'amplitude'``), defaults to 'power'.
+    :type amplitude_average: str, optional
+    :param taper: Window for the short-time spectra; anything accepted by
+        :func:`scipy.signal.get_window`, defaults to 'hann'.
+    :type taper: str or tuple, optional
+    :param nfft: Length of the FFT in samples. If larger than ``win_len``,
+        the windows are zero padded (this changes the frequency spacing
+        ``df`` and the quefrency Nyquist), defaults to None (i.e.,
+        ``win_len``).
+    :type nfft: int, optional
+    :param fmax: If given, crop the spectrogram to the frequencies below
+        ``fmax`` in Hz, defaults to None.
+    :type fmax: float, optional
+    :param workers: Number of parallel workers for the FFT, defaults to -1
+        (all cores).
+    :type workers: int, optional
+    :param dtype: Data type of the FFT input, defaults to np.float64.
+    :type dtype: np.dtype, optional
+    :param chunk_size: Number of windows per taper/FFT chunk, defaults to
+        128.
+    :type chunk_size: int, optional
     :return: The cross-spectrogram of the shape (nf, n_times), the
-            frequency axis in Hz, and the start time of each column in
-            seconds relative to the start of ``data1``.
+            (possibly cropped) frequency axis in Hz, and the start time of
+            each column in seconds relative to the start of ``data1``.
     :rtype: Tuple[np.ndarray, np.ndarray, np.ndarray]
+    """
+    if len(data1) != len(data2):
+        raise ValueError('data1 and data2 must have the same length.')
+    if n_avg < 1:
+        raise ValueError('n_avg must be a positive integer.')
+    if amplitude_average not in ('power', 'amplitude'):
+        raise ValueError(
+            f"amplitude_average='{amplitude_average}' is unknown. Use "
+            "'power' or 'amplitude'.")
+    nfft = int(nfft) if nfft else int(win_len)
+    freqs = _frequency_axis(nfft, fs, fmax)
+    if not len(data1):
+        return np.empty((len(freqs), 0)), freqs, np.array([])
+    U1, starts, freqs = _window_spectra(
+        data1, fs, win_len, overlap, taper=taper, nfft=nfft, fmax=fmax,
+        workers=workers, dtype=dtype, chunk_size=chunk_size)
+    if not len(starts):
+        return np.empty((len(freqs), 0)), freqs, np.array([])
+    U2, _, _ = _window_spectra(
+        data2, fs, win_len, overlap, taper=taper, nfft=nfft, fmax=fmax,
+        workers=workers, dtype=dtype, chunk_size=chunk_size)
+    A = cross_spectrogram_from_spectra(
+        U1, U2, n_avg=n_avg, averaging=averaging,
+        amplitude_average=amplitude_average)
+    times = starts[:len(starts) // n_avg * n_avg:n_avg] / fs
+    return A.T, freqs, times
+
+
+def cross_spectrogram_from_spectra(
+    U1: np.ndarray, U2: np.ndarray, n_avg: int = 1, averaging: str = 'mean',
+        amplitude_average: str = 'power') -> np.ndarray:
+    """
+    Computes the cross-spectrogram from the (already computed) window
+    spectra of two channels (eq. 16 in Sens-Schoenfelder, 2026, GJI 247,
+    ggag333). Used to avoid recomputing the FFTs of both channels for
+    every channel pair (see :func:`cross_spectrogram`).
+
+    :param U1: Window spectra of the first channel. Complex array of the
+        shape (n_win, nf).
+    :param U2: Window spectra of the second channel. Same shape as ``U1``.
+    :param n_avg: Number of consecutive windows over which the complex
+        cross-spectrum is averaged, defaults to 1.
+    :param averaging: ``'mean'`` or ``'median'`` (of the real and imaginary
+        parts separately), defaults to 'mean'.
+    :param amplitude_average: Average the complex cross-spectra
+        (``'power'``; the result is ``sqrt(|mean(u1 * conj(u2))|)``) or
+        their moduli (``'amplitude'``; the result is
+        ``mean(|u1 * conj(u2)|)``), defaults to 'power'.
+    :return: The cross-spectrogram of the shape (n_groups, nf).
+    :rtype: np.ndarray
+    """
+    if U1.shape != U2.shape:
+        raise ValueError('U1 and U2 must have the same shape.')
+    if n_avg < 1:
+        raise ValueError('n_avg must be a positive integer.')
+    if amplitude_average not in ('power', 'amplitude'):
+        raise ValueError(
+            f"amplitude_average='{amplitude_average}' is unknown. Use "
+            "'power' or 'amplitude'.")
+    n_groups = len(U1) // n_avg
+    X = (U1[:n_groups * n_avg] * np.conj(
+        U2[:n_groups * n_avg])).reshape(n_groups, n_avg, U1.shape[1])
+    if amplitude_average == 'power':
+        return np.sqrt(np.abs(_average(X, 1, averaging)))
+    return _average(np.abs(X), 1, averaging)
+
+
+def _amplitude_spectrogram_ref(
+    data: np.ndarray, fs: float, win_len: int = 2048, overlap: float = 0.5,
+        n_avg: int = 1, averaging: str = 'mean') -> Tuple[
+            np.ndarray, np.ndarray, np.ndarray]:
+    """
+    Legacy reference implementation of :func:`amplitude_spectrogram`
+    (numpy fancy indexing and :func:`numpy.fft.rfft` on float64). Kept for
+    regression tests and benchmarks; not used in production.
+    """
+    if n_avg < 1:
+        raise ValueError('n_avg must be a positive integer.')
+    if not len(data):
+        return (
+            np.empty((win_len // 2 + 1, 0)), np.fft.rfftfreq(win_len, 1 / fs),
+            np.array([]))
+    taper = get_window('hann', win_len)
+    wins, starts = _spectrogram_windows(data, win_len, overlap, taper)
+    if not len(starts):
+        return (
+            np.empty((win_len // 2 + 1, 0)), np.fft.rfftfreq(win_len, 1 / fs),
+            np.array([]))
+    U = np.fft.rfft(wins, axis=1)  # (n_win, nf), complex
+    n_groups = len(starts) // n_avg
+    U = U[:n_groups * n_avg].reshape(n_groups, n_avg, U.shape[1])
+    A = np.sqrt(_average(np.abs(U) ** 2, 1, averaging))  # (n_groups, nf)
+    freqs = np.fft.rfftfreq(win_len, d=1 / fs)
+    times = starts[:n_groups * n_avg:n_avg] / fs
+    return A.T.astype(float), freqs, times
+
+
+def _cross_spectrogram_ref(
+    data1: np.ndarray, data2: np.ndarray, fs: float, win_len: int = 2048,
+        overlap: float = 0.5, n_avg: int = 1,
+        averaging: str = 'mean') -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """
+    Legacy reference implementation of :func:`cross_spectrogram`. Kept for
+    regression tests and benchmarks; not used in production.
     """
     if len(data1) != len(data2):
         raise ValueError('data1 and data2 must have the same length.')
@@ -208,8 +501,6 @@ def cross_spectrogram(
     wins2, _ = _spectrogram_windows(data2, win_len, overlap, taper)
     U1 = np.fft.rfft(wins1, axis=1)
     U2 = np.fft.rfft(wins2, axis=1)
-    # eq. 16: average the complex cross-spectrum over n_avg windows
-    # before taking the modulus
     n_groups = len(starts) // n_avg
     X = (U1[:n_groups * n_avg] * np.conj(
         U2[:n_groups * n_avg])).reshape(n_groups, n_avg, U1.shape[1])
@@ -220,8 +511,9 @@ def cross_spectrogram(
 
 def split_spectrum(
     A: np.ndarray, freqs: np.ndarray, method: str = 'gaussian',
-        smooth: float = 1.0, width: Optional[float] = None,
-        order: int = 4) -> Tuple[np.ndarray, np.ndarray]:
+        smooth: float = 1.0, width: Optional[float] = None, order: int = 4,
+        band: Optional[Tuple[float, float]] = None) -> Tuple[
+            np.ndarray, np.ndarray]:
     """
     Splits the spectrum ``A`` along the frequency axis into a smooth part
     ``A_s`` and a fluctuating part ``A_f`` with ``A_s + A_f == A``
@@ -252,6 +544,14 @@ def split_spectrum(
           these bins are set to zero by :func:`normalise_fluctuations`.
         * ``'moving_average'``: ``A_s`` is the moving average of ``A``
           over ``width`` (Hz) along the frequency axis.
+        * ``'bandpass'``: ``A`` is band-passed in the QUEFRENCY band
+          ``band`` = (q_min, q_max) in Hz^-1 with a zero-phase Butterworth
+          filter of the order ``order``, and the band-passed spectrogram
+          IS the fluctuating part ``A_f`` (i.e., there is no explicit
+          ``A_s`` in this approach; ``A_s = A - A_f`` is only computed so
+          that ``A_s + A_f == A`` holds). This is equivalent to filtering
+          the spectrogram with, e.g.,
+          :meth:`~seismic.correlate.stream.CorrBulk.filter`.
 
         , defaults to 'gaussian'.
 
@@ -275,14 +575,19 @@ def split_spectrum(
     :type smooth: float, optional
     :param width: Width in Hz of the smoothing kernel (standard deviation
         for 'gaussian', length for 'moving_average'). Ignored by
-        'butterworth'. If None, it is derived from ``smooth`` (see above),
-        defaults to None.
+        'butterworth' and 'bandpass'. If None, it is derived from
+        ``smooth`` (see above), defaults to None.
     :type width: float, optional
     :param order: Order of the Butterworth filter, defaults to 4.
     :type order: int, optional
+    :param band: Quefrency band (q_min, q_max) in Hz^-1 for
+        ``method='bandpass'``, defaults to None.
+    :type band: Tuple[float, float], optional
     :raises ValueError: for unknown methods or invalid filter parameters.
     :return: The smooth part ``A_s`` and the fluctuating part ``A_f``
-        (``A_f = A - A_s``). Same shape as ``A``.
+        (for 'gaussian', 'butterworth', and 'moving_average':
+        ``A_f = A - A_s``; for 'bandpass': the band-passed ``A`` and
+        ``A_s = A - A_f``). Same shape as ``A``.
     :rtype: Tuple[np.ndarray, np.ndarray]
     """
     if freqs[-1] == freqs[0]:
@@ -304,6 +609,29 @@ def split_spectrum(
                 'for the given frequency axis.')
         sos = butter(order, wn, btype='lowpass', output='sos')
         A_s = sosfiltfilt(sos, A, axis=0)
+    elif method == 'bandpass':
+        if band is None:
+            raise ValueError(
+                "method='bandpass' requires the quefrency band "
+                "band=(q_min, q_max) in Hz^-1.")
+        q_lo, q_hi = sorted(float(q) for q in band)
+        q_min = 1 / (freqs[-1] - freqs[0])
+        q_max = 1 / (2 * df)
+        if not q_min < q_lo:
+            raise ValueError(
+                f'The lower quefrency bound q_min={q_lo} Hz^-1 is outside '
+                f'of the resolvable range ({q_min:.4g}, {q_max:.4g}) Hz^-1 '
+                'for the given frequency axis.')
+        if not q_hi < q_max:
+            raise ValueError(
+                f'The upper quefrency bound q_max={q_hi} Hz^-1 is outside '
+                f'of the resolvable range ({q_min:.4g}, {q_max:.4g}) Hz^-1 '
+                'for the given frequency axis.')
+        sos = butter(
+            order, [2 * df * q_lo, 2 * df * q_hi], btype='bandpass',
+            output='sos')
+        A_f = sosfiltfilt(sos, A, axis=0)
+        return A - A_f, A_f
     elif method == 'gaussian':
         if width is None:
             width = np.sqrt(np.log(2) / 2) / (np.pi * float(smooth))
@@ -320,7 +648,7 @@ def split_spectrum(
     else:
         raise ValueError(
             f"method='{method}' is unknown. Use 'butterworth', 'gaussian', "
-            "or 'moving_average'.")
+            "'moving_average', or 'bandpass'.")
     return A_s, A - A_s
 
 
@@ -356,6 +684,43 @@ def normalise_fluctuations(
         fac = np.sqrt(A_s * A_s_ref[:, None]) / A_s
     fac[~np.isfinite(fac)] = 0
     return A_f * fac
+
+
+def normalise_energy(
+        A: np.ndarray, freqs: np.ndarray,
+        band: Optional[Tuple[float, float]] = None) -> np.ndarray:
+    """
+    Per-column RMS ('energy') normalisation of the (fluctuating part of
+    the) spectrogram over the frequency band ``band``: every time step is
+    divided by one scalar, the root-mean-square of its amplitudes inside
+    the band. An alternative to the frequency-dependent normalisation of
+    eq. 12 (see :func:`normalise_fluctuations`).
+
+    :param A: The spectrogram. The frequency axis has to be the first
+        axis. Shape (nf, n_times).
+    :type A: np.ndarray
+    :param freqs: The frequency axis of ``A`` in Hz (linear).
+    :type freqs: np.ndarray
+    :param band: The frequency band (f_min, f_max) in Hz used for the RMS.
+        Defaults to the entire frequency axis, defaults to None.
+    :type band: Tuple[float, float], optional
+    :raises ValueError: If the band does not intersect the frequency axis.
+    :return: The normalised spectrogram. Same shape as ``A``.
+    :rtype: np.ndarray
+    """
+    if band is None:
+        band = (freqs[0], freqs[-1])
+    sel = (freqs >= band[0]) & (freqs <= band[1])
+    if not np.any(sel):
+        raise ValueError(
+            f'The normalisation band {band} Hz does not intersect the '
+            f'frequency axis ({freqs[0]} - {freqs[-1]} Hz).')
+    A = np.asarray(A)
+    with np.errstate(divide='ignore', invalid='ignore'):
+        rms = np.sqrt(np.nanmean(A[sel] ** 2, axis=0))
+        out = A / rms[None, :]
+    out[~np.isfinite(out)] = 0
+    return out
 
 
 def spectral_stretch(
