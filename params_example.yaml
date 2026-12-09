@@ -271,11 +271,13 @@ spec:
     # Number of short-time windows per taper/FFT chunk (only affects the
     # memory footprint, not the result).
     # chunk_size : 128
-    # Rank 0 collects the spectrograms of all ranks (one station-day per
-    # rank at a time) and writes them to disk once this many MB are
-    # buffered. Peak memory on rank 0 is about this cap plus one
-    # station-day, independent of the number of MPI ranks. Larger values
-    # mean fewer (but larger) writes. Default 1024.
+    # The spectrograms are buffered and written to disk once this many MB
+    # are buffered (and at the end). With at least as many stations as MPI
+    # ranks, every rank computes and writes whole stations itself;
+    # otherwise rank 0 collects the station-days of all ranks (one per
+    # rank at a time) and writes them. Peak memory of the writing rank is
+    # about this cap plus one station-day, independent of the number of
+    # ranks. Larger values mean fewer (but larger) writes. Default 1024.
     # write_buffer_mb : 1024
     # Station-days that are already in the spectrogram files are skipped
     # (as in the correlation), so a database can be extended by simply
