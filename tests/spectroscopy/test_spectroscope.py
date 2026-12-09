@@ -244,6 +244,83 @@ class TestSpectroscope(unittest.TestCase):
         self.assertEqual(writes, [1, 1])
         np.testing.assert_array_equal(days, [1, 3])
 
+    def _two_station_project(self, name):
+        # raw data only, with a second station SYN2 (a copy of SYN with
+        # different noise)
+        options = dict(self.options)
+        options['spec'] = dict(self.options['spec'])
+        options['net'] = dict(self.options['net'], station='SYN*')
+        options['proj_dir'] = os.path.join(self.tmpdir, name)
+        sds_root = os.path.join(options['proj_dir'], 'mseed')
+        shutil.copytree(
+            os.path.join(self.options['proj_dir'], 'mseed'), sds_root)
+        rng = np.random.default_rng(3)
+        for k in range(3):
+            tr = Trace(rng.standard_normal(72000).astype('float32'))
+            tr.stats.network = 'SY'
+            tr.stats.station = 'SYN2'
+            tr.stats.channel = 'HHE'
+            tr.stats.sampling_rate = 20.
+            tr.stats.starttime = UTCDateTime(2016, 1, 1) + k * 86400
+            write_sds(tr, sds_root)
+        return options
+
+    def _read_all(self, options):
+        out = {}
+        for sta in ('SYN', 'SYN2'):
+            f = os.path.join(
+                options['proj_dir'], 'spectrograms', f'SY.{sta}.-.HHE.h5')
+            if not os.path.isfile(f):
+                continue
+            with SpectrogramDataBase(f, mode='r') as sdb:
+                out[sta] = sdb.get_spectrogram('SY', sta, '-', 'HHE')
+        return out
+
+    def test_by_station(self):
+        # With at least as many stations as ranks, every rank computes and
+        # writes whole stations: nothing is sent between the ranks, each
+        # file is written by one rank only, and the result equals that of
+        # a single process.
+        ref = self._two_station_project('proj_sta_ref')
+        self._spectroscope(ref).compute_spectra()
+        expected = self._read_all(ref)
+        self.assertEqual(sorted(expected), ['SYN', 'SYN2'])
+
+        options = self._two_station_project('proj_sta')
+        plist = self._spectroscope(options)._make_task_list()
+        self.assertEqual(len(plist), 6)
+        written = {}
+        for rank in (0, 1):
+            spec = self._spectroscope(options)
+            spec.psize = 2
+            spec.rank = rank
+            spec.comm = mock.MagicMock()
+            spec.comm.bcast.side_effect = lambda obj, root=0: plist
+            spec.compute_spectra()
+            spec.comm.send.assert_not_called()
+            spec.comm.recv.assert_not_called()
+            spec.comm.gather.assert_not_called()
+            written[rank] = sorted(self._read_all(options))
+        # rank 0 wrote one station, rank 1 the other one
+        self.assertEqual(written, {0: ['SYN'], 1: ['SYN', 'SYN2']})
+        result = self._read_all(options)
+        for sta in ('SYN', 'SYN2'):
+            for a, b in zip(expected[sta], result[sta]):
+                np.testing.assert_array_equal(a, b)
+
+    def test_by_day_with_fewer_stations_than_ranks(self):
+        # two stations on three ranks: rank 0 collects the station-days
+        options = self._two_station_project('proj_day3')
+        spec = self._spectroscope(options)
+        spec.psize = 3
+        spec.rank = 0
+        spec.comm = mock.MagicMock()
+        spec.comm.bcast.side_effect = lambda obj, root=0: obj
+        spec.comm.recv.return_value = {}
+        spec.compute_spectra()
+        # 6 station-days on 3 ranks -> 2 rounds, 2 receives per round
+        self.assertEqual(spec.comm.recv.call_count, 4)
+
     def _copy_project(self, name, **spec_kw):
         # copy of the project including the computed spectrograms
         options = dict(self.options)

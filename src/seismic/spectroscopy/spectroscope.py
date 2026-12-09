@@ -147,9 +147,14 @@ class Spectroscope(logfactory.LoggingMPIBaseClass):
         Computes the amplitude (or cross-) spectrograms for all stations
         and channels that adhere to the ``net`` block of the parameter
         file. The data are read day by day via the
-        :class:`~seismic.trace_data.waveform.Store_Client`; the daily
-        spectrogram chunks are distributed over all MPI ranks and written
-        to hdf5 files in the ``spec.subdir`` by rank 0.
+        :class:`~seismic.trace_data.waveform.Store_Client` and written to
+        hdf5 files in the ``spec.subdir`` (one file per channel or channel
+        combination). With at least as many stations as MPI ranks, every
+        rank computes whole stations and writes their files itself;
+        otherwise, rank 0 collects the station-days of all ranks and writes
+        them (two ranks never write to the same file). In both cases, the
+        writing rank buffers up to ``spec.write_buffer_mb`` (default
+        1024 MB) before it writes.
 
         The frequency axis of the resulting spectrograms is linear.
 
@@ -176,17 +181,78 @@ class Spectroscope(logfactory.LoggingMPIBaseClass):
         if isinstance(plist, Exception):
             raise plist
 
-        # Distribute the tasks over the ranks in rounds of ``psize`` tasks
-        # (one task, i.e., one station-day, per rank and round). In each
-        # round, rank 0 receives the result of every other rank in a
-        # separate message (point-to-point, so no single MPI message gets
-        # near the 2 GiB limit at which mpi4py fails with MPI_ERR_ARG) and
-        # adds it to a write buffer. The buffer is written to disk once it
-        # exceeds ``spec.write_buffer_mb`` (default 1024 MB) and at the end.
-        # Peak memory: rank 0 holds at most the buffer cap plus one task;
-        # all other ranks hold one task. Neither grows with the number of
+        if not len(plist):
+            return
+        # Two ranks must never write to the same file. With at least as
+        # many stations as ranks, every rank computes and writes whole
+        # stations itself (no spectrograms are sent between the ranks);
+        # otherwise, rank 0 collects and writes the station-days of all
         # ranks.
-        cap = float(self.spec_options.get('write_buffer_mb', 1024)) * 2**20
+        n_stations = len(set((t[0], t[1]) for t in plist))
+        if n_stations >= self.psize:
+            self._compute_spectra_by_station(plist, tag)
+        else:
+            self._compute_spectra_by_day(plist, tag)
+
+    def _write_buffer_cap(self) -> float:
+        """The cap of the write buffer (``spec.write_buffer_mb``) in bytes."""
+        return float(self.spec_options.get('write_buffer_mb', 1024)) * 2**20
+
+    def _compute_spectra_by_station(self, plist: list, tag: str):
+        """
+        Every rank computes all station-days of its stations and writes
+        them to the files of these stations, which no other rank touches.
+        The stations are assigned such that the number of station-days per
+        rank is as even as possible (the station with the most days first,
+        each to the rank with the fewest station-days so far). The results
+        are buffered and written once ``spec.write_buffer_mb`` (default
+        1024 MB) is reached and at the end; the memory per rank is bounded
+        by this cap plus one station-day.
+        """
+        tasks_per_sta: dict = {}
+        for task in plist:
+            tasks_per_sta.setdefault((task[0], task[1]), []).append(task)
+        load = np.zeros(self.psize, dtype=int)
+        mine = []
+        for key in sorted(
+                tasks_per_sta, key=lambda k: (-len(tasks_per_sta[k]), k)):
+            rank = int(np.argmin(load))
+            load[rank] += len(tasks_per_sta[key])
+            if rank == self.rank:
+                mine.extend(tasks_per_sta[key])
+        cap = self._write_buffer_cap()
+        buffer: List[dict] = []
+        buffered = 0
+        for net, sta, start, end, done in tqdm(
+                mine, disable=self.rank != 0):
+            results = {}
+            self._spectrogram_for_window(
+                net, sta, UTCDateTime(start), UTCDateTime(end), tag,
+                results, skip=done)
+            if not results:
+                continue
+            buffer.append(results)
+            buffered += _results_nbytes(results)
+            if buffered >= cap:
+                self._write_spectrogram_chunks(buffer, tag)
+                buffer = []
+                buffered = 0
+        if len(buffer):
+            self._write_spectrogram_chunks(buffer, tag)
+
+    def _compute_spectra_by_day(self, plist: list, tag: str):
+        """
+        Used if there are fewer stations than ranks. The station-days are
+        distributed over the ranks in rounds of ``psize`` tasks (one
+        station-day per rank and round). In each round, rank 0 receives the
+        result of every other rank in a separate message (point-to-point,
+        so no single MPI message gets near the 2 GiB limit at which mpi4py
+        fails with MPI_ERR_ARG) and adds it to its write buffer, which is
+        written once ``spec.write_buffer_mb`` (default 1024 MB) is reached
+        and at the end. Peak memory: rank 0 holds at most the buffer cap
+        plus one task; all other ranks hold one task.
+        """
+        cap = self._write_buffer_cap()
         buffer: List[dict] = []
         buffered = 0
         n_rounds = int(np.ceil(len(plist) / self.psize))
@@ -218,8 +284,8 @@ class Spectroscope(logfactory.LoggingMPIBaseClass):
     def _write_spectrogram_chunks(self, results: List[dict], tag: str):
         """
         Writes the buffered spectrogram chunks of :meth:`compute_spectra`
-        (a list of results dictionaries) to the hdf5 files. Only called on
-        rank 0.
+        (a list of results dictionaries) to the hdf5 files. Called only by
+        the rank that is responsible for these files.
         """
         # merge the dictionaries
         merged: dict = {}
