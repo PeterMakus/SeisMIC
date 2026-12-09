@@ -271,6 +271,12 @@ spec:
     # Number of short-time windows per taper/FFT chunk (only affects the
     # memory footprint, not the result).
     # chunk_size : 128
+    # Rank 0 collects the spectrograms of all ranks (one station-day per
+    # rank at a time) and writes them to disk once this many MB are
+    # buffered. Peak memory on rank 0 is about this cap plus one
+    # station-day, independent of the number of MPI ranks. Larger values
+    # mean fewer (but larger) writes. Default 1024.
+    # write_buffer_mb : 1024
     # Split of the spectrum into its smooth part A_s and its fluctuating
     # part A_f (A = A_s + A_f) along the frequency axis. The cut-offs are
     # quefrencies in Hz^-1 (= s), i.e., a quefrency of 1 Hz^-1 corresponds

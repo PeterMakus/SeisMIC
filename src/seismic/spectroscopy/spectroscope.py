@@ -156,19 +156,51 @@ class Spectroscope(logfactory.LoggingMPIBaseClass):
             plist = None
         plist = self.comm.bcast(plist, root=0)
 
-        # distribute tasks over ranks (same scheme as
-        # seismic.utils.raw_analysis.spct_series_welch)
-        results = {}
-        for ii in tqdm(np.arange(len(plist))[np.arange(
-                len(plist)) % self.psize == self.rank]):
-            net, sta, start, end = plist[ii]
-            self._spectrogram_for_window(net, sta, UTCDateTime(start),
-                                         UTCDateTime(end), tag, results)
+        # Distribute the tasks over the ranks in rounds of ``psize`` tasks
+        # (one task, i.e., one station-day, per rank and round). In each
+        # round, rank 0 receives the result of every other rank in a
+        # separate message (point-to-point, so no single MPI message gets
+        # near the 2 GiB limit at which mpi4py fails with MPI_ERR_ARG) and
+        # adds it to a write buffer. The buffer is written to disk once it
+        # exceeds ``spec.write_buffer_mb`` (default 1024 MB) and at the end.
+        # Peak memory: rank 0 holds at most the buffer cap plus one task;
+        # all other ranks hold one task. Neither grows with the number of
+        # ranks.
+        cap = float(self.spec_options.get('write_buffer_mb', 1024)) * 2**20
+        buffer: List[dict] = []
+        buffered = 0
+        n_rounds = int(np.ceil(len(plist) / self.psize))
+        for rr in tqdm(range(n_rounds), disable=self.rank != 0):
+            results = {}
+            ii = rr * self.psize + self.rank
+            if ii < len(plist):
+                net, sta, start, end = plist[ii]
+                self._spectrogram_for_window(
+                    net, sta, UTCDateTime(start), UTCDateTime(end), tag,
+                    results)
+            if self.rank != 0:
+                self.comm.send(results, dest=0, tag=rr)
+                continue
+            for src in range(self.psize):
+                if src:
+                    results = self.comm.recv(source=src, tag=rr)
+                if not results:
+                    continue
+                buffer.append(results)
+                buffered += _results_nbytes(results)
+                if buffered >= cap:
+                    self._write_spectrogram_chunks(buffer, tag)
+                    buffer = []
+                    buffered = 0
+        if self.rank == 0 and len(buffer):
+            self._write_spectrogram_chunks(buffer, tag)
 
-        # gather everything on rank 0 and write
-        results = self.comm.gather(results, root=0)
-        if self.rank != 0:
-            return
+    def _write_spectrogram_chunks(self, results: List[dict], tag: str):
+        """
+        Writes the buffered spectrogram chunks of :meth:`compute_spectra`
+        (a list of results dictionaries) to the hdf5 files. Only called on
+        rank 0.
+        """
         # merge the dictionaries
         merged: dict = {}
         for r in results:
@@ -184,9 +216,9 @@ class Spectroscope(logfactory.LoggingMPIBaseClass):
                     sdb.add_spectrogram(
                         A, freqs, times, network, station, location,
                         channel, tag=tag)
-            self.logger.info(
-                f'Wrote spectrogram for {network}.{station}.{location}.'
-                f'{channel} to {outf}.')
+            self.logger.debug(
+                f'Wrote spectrogram chunk for {network}.{station}.'
+                f'{location}.{channel} to {outf}.')
 
     def _make_task_list(self) -> List[Tuple[str, str, float, float]]:
         """
@@ -624,6 +656,15 @@ compute_velocity_change` several times.
         return sorted(glob(spec_FMTSTR.format(
             dir=self.specdir, network='*', station='*',
             location='*', channel='*')))
+
+
+def _results_nbytes(results: dict) -> int:
+    """
+    Memory in bytes of the spectrogram chunks in a results dictionary of
+    :meth:`Spectroscope.compute_spectra`.
+    """
+    return sum(
+        A.nbytes for chunks in results.values() for A, _, _ in chunks)
 
 
 def _common_span(

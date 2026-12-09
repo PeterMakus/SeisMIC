@@ -188,6 +188,61 @@ class TestSpectroscope(unittest.TestCase):
         spec = self._spectroscope(self.options)
         spec.compute_velocity_change_bulk()
 
+    def _emulate_two_ranks(self, name, write_buffer_mb=None):
+        # Emulate rank 0 of two ranks. The second rank returns no results.
+        options = dict(self.options)
+        options['spec'] = dict(self.options['spec'])
+        if write_buffer_mb is not None:
+            options['spec']['write_buffer_mb'] = write_buffer_mb
+        options['proj_dir'] = os.path.join(self.tmpdir, name)
+        shutil.copytree(
+            os.path.join(self.options['proj_dir'], 'mseed'),
+            os.path.join(options['proj_dir'], 'mseed'))
+        spec = self._spectroscope(options)
+        spec.psize = 2
+        spec.rank = 0
+        spec.comm = mock.MagicMock()
+        spec.comm.bcast.side_effect = lambda obj, root=0: obj
+        spec.comm.recv.return_value = {}
+        writes = []
+        orig = spec._write_spectrogram_chunks
+
+        def spy(results, tag):
+            writes.append(len(results))
+            return orig(results, tag)
+        spec._write_spectrogram_chunks = spy
+        spec.compute_spectra()
+        outf = os.path.join(
+            options['proj_dir'], 'spectrograms', 'SY.SYN.-.HHE.h5')
+        with SpectrogramDataBase(outf, mode='r') as sdb:
+            _, _, times = sdb.get_spectrogram('SY', 'SYN', '-', 'HHE')
+        days = np.unique([
+            UTCDateTime(t).julday for t in np.atleast_1d(times)])
+        return spec, writes, days
+
+    def test_point_to_point_no_gather(self):
+        # The results must never be collected with one big gather: that
+        # can exceed the 2 GiB MPI message limit (MPI_ERR_ARG). Rank 0
+        # receives each other rank's result separately, once per round.
+        spec, writes, days = self._emulate_two_ranks('proj_p2p')
+        spec.comm.gather.assert_not_called()
+        # 3 days on 2 ranks -> 2 rounds -> one recv from rank 1 per round
+        self.assertEqual(spec.comm.recv.call_count, 2)
+        for ii, call in enumerate(spec.comm.recv.call_args_list):
+            self.assertEqual(call.kwargs, {'source': 1, 'tag': ii})
+        # with the default 1 GB buffer everything is written once
+        # (rank 0's two days; rank 1 sent empty results)
+        self.assertEqual(writes, [2])
+        # rank 0 computed days 1 and 3
+        np.testing.assert_array_equal(days, [1, 3])
+
+    def test_write_buffer_cap(self):
+        # A tiny cap flushes the buffer after each received result
+        _, writes, days = self._emulate_two_ranks(
+            'proj_cap', write_buffer_mb=1e-6)
+        self.assertEqual(writes, [1, 1])
+        np.testing.assert_array_equal(days, [1, 3])
+
 
 class TestSpectroscopeOptions(unittest.TestCase):
     """
