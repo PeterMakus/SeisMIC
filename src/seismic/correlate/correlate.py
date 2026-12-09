@@ -1453,6 +1453,13 @@ def _xcorr_from_spectra(
                         * 2 * np.pi)
                     exp_mat = xp.exp(1j * phase).astype(np.complex64)
                     g[nz] = g[nz] * exp_mat
+                # pocketfft's c2r ignores the imaginary parts of the DC and
+                # Nyquist bins (irfftsize is always even), whereas cuFFT's
+                # C2R result is undefined for them (in practice, a constant
+                # offset per row). Drop them explicitly so the device path
+                # has the host semantics.
+                g[:, 0] = g[:, 0].real
+                g[:, -1] = g[:, -1].real
                 # complex64 in -> float32 out
                 tmp = cpfft.irfft(g, axis=1).real
                 # cut the center and shift zero lag to the center
