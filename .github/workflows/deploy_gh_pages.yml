@@ -25,65 +25,24 @@ jobs:
           fetch-depth: 0
           lfs: true
 
-      # Cache Conda environment installattion
-      - name: Cache conda
-        uses: actions/cache@v6
-        env:
-          # Increase this value to reset cache if etc/example-environment.yml has not changed
-          CACHE_NUMBER: 2
+      # ubuntu-latest no longer ships conda; a plain pip env is enough to
+      # build the docs. The mpich wheel provides the MPI library that
+      # mpi4py needs, so autodoc can import all modules.
+      - name: Set up Python
+        uses: actions/setup-python@v6
         with:
-          path: ~/conda_pkgs_dir
-          key:
-            ${{ runner.os }}-conda-${{ env.CACHE_NUMBER }}-${{
-            hashFiles('environment.yml') }}
-      
-      # Setting Up Cache pip installations
-      - name: Cache pip
-        uses: actions/cache@v6
-        with:
-          path: ~/.cache/pip
-          key: ${{ runner.os }}-pip-${{ hashFiles('requirements.txt') }}
-          restore-keys: |
-            ${{ runner.os }}-pip-
-            ${{ runner.os }}-
-      # ubuntu-latest no longer ships conda, so install it explicitly.
-      # This creates and activates an empty "seismic" env in login shells.
-      - name: Set up conda
-        uses: conda-incubator/setup-miniconda@v3
-        with:
-          miniforge-version: latest
-          activate-environment: seismic
-          auto-activate-base: false
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: pyproject.toml
 
       - name: Prepare Environment
-        shell: bash -l {0}
         run: |
-            set -e
-            # Parse environment.yml to extract conda dependencies
-            # (one spec per line, inner spaces removed, e.g. "numpy>2,<=2.4.2")
-            mapfile -t CONDA_DEPS < <(sed -n "/^dependencies:/,\$p" environment.yml | \
-            grep "^  - " | \
-            grep -v "pip:" | \
-            sed 's/^  - //' | \
-            tr -d ' ')
-            
-            # Install into the activated "seismic" env
-            conda install -n seismic -y -c conda-forge "${CONDA_DEPS[@]}"
-            
-            # Activate and install pip packages
-            conda activate seismic
-            pip install -q -e ".[docs]"
-      
-      # To keep Conda activated you have to use 'shell: bash -l {0}' line
-      # To specifiy the shell
-      - name: INFO using bash shell
-        shell: bash -l {0}
-        run: |
-          conda info
-          conda list
-      
+            python -m pip install --upgrade pip
+            pip install mpich
+            pip install -e ".[docs]"
+            pip list
+
       - name: Make Docs
-        shell: bash -l {0}
         run: |
           cd docs/
           make html
