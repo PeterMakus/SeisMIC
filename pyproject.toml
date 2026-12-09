@@ -54,6 +54,7 @@ docs = [
     "pydata-sphinx-theme",
     "sphinx-copybutton",
     "sphinxcontrib-mermaid",
+    "myst-nb",
     "jupyter",
 ]
 

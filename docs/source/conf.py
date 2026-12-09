@@ -10,7 +10,9 @@
 # add these directories to sys.path here. If the directory is relative to the
 # documentation root, use os.path.abspath to make it absolute, like shown here.
 #
+import glob
 import os
+import shutil
 import sys
 sys.path.insert(0, os.path.abspath('../../src'))
 
@@ -38,7 +40,24 @@ extensions = ['sphinx.ext.autodoc',
               'sphinx.ext.autosummary',
               'sphinxcontrib.mermaid',
               'sphinx_copybutton',
+              'myst_nb',
               ]
+
+# -- Tutorial notebooks ------------------------------------------------------
+# The example notebooks in ``examples/`` are the single source of truth for
+# the tutorials. They are copied into the docs source tree at build time and
+# rendered by myst-nb from their stored outputs, i.e., they are never executed
+# during the docs build (they download data and run long computations).
+# Rerun and save a notebook with its outputs to update the rendered tutorial.
+_here = os.path.dirname(os.path.abspath(__file__))
+_nb_src = os.path.abspath(os.path.join(_here, '..', '..', 'examples'))
+_nb_dst = os.path.join(_here, 'modules', 'tutorials')
+for _nb in glob.glob(os.path.join(_nb_src, '*.ipynb')):
+    shutil.copy2(_nb, _nb_dst)
+
+nb_execution_mode = 'off'
+myst_enable_extensions = ['dollarmath', 'amsmath']
+
 
 # --------------------------------
 # Sphinx Gallery config
