@@ -11,6 +11,7 @@ Tests for the spectrogram plotting functions.
 
 Created: Wednesday, 9th December 2026 04:00:00 pm
 '''
+import io
 import unittest
 
 import matplotlib
@@ -59,6 +60,19 @@ class TestPlotSpctSeries(unittest.TestCase):
             log_scale=True)
         self.assertEqual(ax.images[0].norm.vmax, 1)
         ax.figure.canvas.draw()
+
+    def test_savefig_tight(self):
+        # savefig(bbox_inches='tight') and the inline Jupyter backend need
+        # the extent of the image
+        ax = plot_spct_series(self.S, self.f, self.t, flim=(0.5, 8))
+        buf = io.BytesIO()
+        ax.figure.savefig(buf, format='png', bbox_inches='tight')
+        self.assertGreater(buf.tell(), 0)
+        fig, _ = plot_spectrogram_split(
+            self.S, self.S, self.S - 1, self.f, self.t, flim=(0.5, 8))
+        buf = io.BytesIO()
+        fig.savefig(buf, format='png', bbox_inches='tight')
+        self.assertGreater(buf.tell(), 0)
 
     def test_split(self):
         fig, axes = plot_spectrogram_split(

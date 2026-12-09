@@ -343,6 +343,10 @@ def _draw_spectrogram(
     im = NonUniformImage(
         ax, interpolation='bilinear', cmap=cmap, norm=norm)
     im.set_data(x, f, S)
+    # NonUniformImage does not set its extent in set_data, but
+    # get_window_extent (used, e.g., by savefig(bbox_inches='tight') and
+    # the inline Jupyter backend) requires it.
+    im.set_extent((x[0], x[-1], f[0], f[-1]))
     ax.add_image(im)
     ax.xaxis_date()
     return im
