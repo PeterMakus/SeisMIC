@@ -1457,9 +1457,12 @@ def _xcorr_from_spectra(
                 # Nyquist bins (irfftsize is always even), whereas cuFFT's
                 # C2R result is undefined for them (in practice, a constant
                 # offset per row). Drop them explicitly so the device path
-                # has the host semantics.
-                g[:, 0] = g[:, 0].real
-                g[:, -1] = g[:, -1].real
+                # has the host semantics. Note: in CuPy, assigning the
+                # .real view of the same array (g[:, 0] = g[:, 0].real)
+                # does not clear the imaginary part (overlapping view), so
+                # gather a copy via fancy indexing and cast it explicitly.
+                edges = g[:, [0, -1]].real.astype(g.dtype)
+                g[:, [0, -1]] = edges
                 # complex64 in -> float32 out
                 tmp = cpfft.irfft(g, axis=1).real
                 # cut the center and shift zero lag to the center
