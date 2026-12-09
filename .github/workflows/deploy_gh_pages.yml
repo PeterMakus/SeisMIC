@@ -46,6 +46,15 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-pip-
             ${{ runner.os }}-
+      # ubuntu-latest no longer ships conda, so install it explicitly.
+      # This creates and activates an empty "seismic" env in login shells.
+      - name: Set up conda
+        uses: conda-incubator/setup-miniconda@v3
+        with:
+          miniforge-version: latest
+          activate-environment: seismic
+          auto-activate-base: false
+
       - name: Prepare Environment
         shell: bash -l {0}
         run: |
@@ -55,8 +64,8 @@ jobs:
             sed 's/^  - //' | \
             tr '\n' ' ')
             
-            # Create environment, explicitly skipping gdk-pixbuf
-            conda create -n seismic --no-scripts -y -c conda-forge $CONDA_DEPS
+            # Install into the env, explicitly skipping gdk-pixbuf scripts
+            conda install -n seismic --no-scripts -y -c conda-forge $CONDA_DEPS
             
             # Activate and install pip packages
             conda activate seismic
