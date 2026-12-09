@@ -9,6 +9,7 @@ on:
   pull_request:
     branches:
       - main
+      - dev
 
 jobs:
 
@@ -84,7 +85,9 @@ jobs:
           name: DocumentationHTML
           path: docs/_build/html/
 
+      # Only deploy on pushes to main; pull requests just build the docs.
       - name: Commit documentation changes
+        if: github.event_name == 'push'
         shell: bash -l {0}
         run: |
           git clone https://github.com/PeterMakus/SeisMIC.git --branch gh-pages --single-branch gh-pages
@@ -100,6 +103,7 @@ jobs:
 
       # Push the changes
       - name: Push changes
+        if: github.event_name == 'push'
         uses: ad-m/github-push-action@master
         with:
           branch: gh-pages

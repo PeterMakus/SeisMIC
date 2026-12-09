@@ -23,6 +23,7 @@ Basic Functionalities
 Invert Velocity Changes onto a Map
 ----------------------------------
 Learn the basics about spatial inversions of dv/v.
+
 - set up your spatial grid
 - create synthetic models
 - forward modelling

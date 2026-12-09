@@ -21,5 +21,6 @@ dependencies:
     - pydata-sphinx-theme
     - sphinx-copybutton
     - sphinxcontrib-mermaid
+    - myst-nb
     - obspy==1.5.*
     - -e .

@@ -25,9 +25,6 @@ gh-pages:
 	rm -rf $(BUILDDIR) _sources _static _modules chapters
 	git checkout main $(GH_PAGES_SOURCES) .gitignore
 	git reset HEAD
-	jupyter nbconvert --to rst ../examples/*.ipynb
-	cp -Rp ../examples/*.rst $(SOURCEDIR)/modules/tutorials/
-	rm -rf ../examples/*.rst
 	cp -Rp ../examples/*files $(SOURCEDIR)/modules/tutorials/
 	rm -rf ../examples/*files
 	make html
