@@ -176,7 +176,7 @@ scalar per time step.
     **Preprocessing.** The spectroscopy works on the raw (detrended and
     resampled) data. Unlike for noise correlations, a one-bit normalisation
     is not needed and did not improve the results in our tests (see section
-    6 of the spectroscopy tutorial, ``examples/spectroscopy.ipynb``): the
+    6 of the :doc:`spectroscopy tutorial <../tutorials/spectroscopy>`): the
     median over many short-time spectra already
     suppresses transients, and the clipping of the one-bit normalisation
     adds broadband noise and partly whitens the spectrum, which weakens the
@@ -237,5 +237,6 @@ files were computed with different processing options, a
 The results are stored as :py:class:`~seismic.monitor.dv.DV` objects with
 ``method='spectral'`` in the folder defined by ``dv_subdir``. They can be
 read, plotted, and post-processed exactly like the dv/v objects of the
-time-domain method. See also the spectroscopy tutorial, the Jupyter
-notebook ``examples/spectroscopy.ipynb``.
+time-domain method. See also the
+:doc:`spectroscopy tutorial <../tutorials/spectroscopy>` (the Jupyter
+notebook ``examples/spectroscopy.ipynb``).
