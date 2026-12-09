@@ -16,6 +16,7 @@ from unittest import mock
 import shutil
 import tempfile
 import unittest
+import warnings
 
 import numpy as np
 from obspy import UTCDateTime, Trace
@@ -242,6 +243,125 @@ class TestSpectroscope(unittest.TestCase):
             'proj_cap', write_buffer_mb=1e-6)
         self.assertEqual(writes, [1, 1])
         np.testing.assert_array_equal(days, [1, 3])
+
+    def _copy_project(self, name, **spec_kw):
+        # copy of the project including the computed spectrograms
+        options = dict(self.options)
+        options['spec'] = dict(self.options['spec'], **spec_kw)
+        options['proj_dir'] = os.path.join(self.tmpdir, name)
+        shutil.copytree(self.options['proj_dir'], options['proj_dir'])
+        return options
+
+    def test_skip_existing(self):
+        # running again on a complete database computes nothing
+        options = self._copy_project('proj_skip')
+        spec = self._spectroscope(options)
+        self.assertEqual(spec._make_task_list(), [])
+        with mock.patch.object(
+                spec, '_spectrogram_for_window') as sfw:
+            spec.compute_spectra()
+        sfw.assert_not_called()
+
+    def test_skip_existing_fills_gap(self):
+        # only the missing day is computed; the result equals the full
+        # computation
+        options = self._copy_project('proj_gap')
+        outf = os.path.join(
+            options['proj_dir'], 'spectrograms', 'SY.SYN.-.HHE.h5')
+        with SpectrogramDataBase(outf, mode='r') as sdb:
+            A0, f0, t0 = sdb.get_spectrogram('SY', 'SYN', '-', 'HHE')
+            starts = sdb.get_available_starttimes('SY', 'SYN', '-', 'HHE')
+        self.assertEqual(len(starts), 3)
+        with SpectrogramDataBase(
+                outf, mode='r+', _force=True) as sdb:
+            del sdb[f'/spectrogram/SY/SYN/-/HHE/{starts[1]:.0f}']
+        spec = self._spectroscope(options)
+        day2 = UTCDateTime(2016, 1, 2).timestamp
+        self.assertEqual(
+            spec._make_task_list(), [('SY', 'SYN', day2, day2 + 86400, [])])
+        spec.compute_spectra()
+        with SpectrogramDataBase(outf, mode='r') as sdb:
+            A1, f1, t1 = sdb.get_spectrogram('SY', 'SYN', '-', 'HHE')
+        np.testing.assert_array_equal(t0, t1)
+        np.testing.assert_array_equal(f0, f1)
+        np.testing.assert_allclose(A0, A1)
+
+    def test_skip_existing_different_params(self):
+        # existing files with other options fail before any computation
+        options = self._copy_project('proj_diff', n_avg=2)
+        spec = self._spectroscope(options)
+        with mock.patch.object(
+                spec, '_spectrogram_for_window') as sfw:
+            with self.assertRaises(PermissionError):
+                spec.compute_spectra()
+        sfw.assert_not_called()
+        # allowed explicitly: existing days are still skipped
+        options['spec']['allow_different_params'] = True
+        spec = self._spectroscope(options)
+        self.assertEqual(spec._make_task_list(), [])
+
+    def test_skip_existing_other_component(self):
+        # files of components that are not requested are ignored
+        options = self._copy_project('proj_comp')
+        options['net'] = dict(options['net'], component='Z')
+        spec = self._spectroscope(options)
+        self.assertEqual(spec.find_existing_times(), {})
+        self.assertEqual(len(spec._make_task_list()), 3)
+
+    def test_skip_existing_new_component(self):
+        # a component added later is computed for the existing days, the
+        # existing component is not computed again
+        options = self._copy_project('proj_newcomp')
+        options['net'] = dict(options['net'], component='*')
+        sds_root = os.path.join(options['proj_dir'], 'mseed')
+        rng = np.random.default_rng(11)
+        for k in range(3):
+            tr = Trace(rng.standard_normal(72000).astype('float32'))
+            tr.stats.network = 'SY'
+            tr.stats.station = 'SYN'
+            tr.stats.channel = 'HHZ'
+            tr.stats.sampling_rate = 20.
+            tr.stats.starttime = UTCDateTime(2016, 1, 1) + k * 86400
+            write_sds(tr, sds_root)
+        spec = self._spectroscope(options)
+        tasks = spec._make_task_list()
+        self.assertEqual(len(tasks), 3)
+        for task in tasks:
+            self.assertEqual(task[4], ['-.HHE'])
+        specdir = os.path.join(options['proj_dir'], 'spectrograms')
+        outf = os.path.join(specdir, 'SY.SYN.-.HHE.h5')
+        mtime = os.path.getmtime(outf)
+        with warnings.catch_warnings():
+            # re-adding existing chunks would warn
+            warnings.filterwarnings('error', message='.*already in file.*')
+            spec.compute_spectra()
+        self.assertEqual(os.path.getmtime(outf), mtime)
+        with SpectrogramDataBase(
+                os.path.join(specdir, 'SY.SYN.-.HHZ.h5'), mode='r') as sdb:
+            starts = sdb.get_available_starttimes('SY', 'SYN', '-', 'HHZ')
+        self.assertEqual(len(starts), 3)
+        # now everything is there
+        self.assertEqual(self._spectroscope(options)._make_task_list(), [])
+
+    def test_skip_existing_same_station_pairs(self):
+        # with cross-spectra, only the missing pairs are computed
+        options = self._copy_project('proj_pairs')
+        options['net'] = dict(options['net'], component='*')
+        spec = self._spectroscope(options)
+        spec.spec_options['combinations'] = 'same_station'
+        sds_root = os.path.join(options['proj_dir'], 'mseed')
+        for f in ['N', 'Z']:
+            tr = Trace(np.zeros(10, dtype='float32'))
+            tr.stats.network = 'SY'
+            tr.stats.station = 'SYN'
+            tr.stats.channel = f'HH{f}'
+            tr.stats.sampling_rate = 20.
+            tr.stats.starttime = UTCDateTime(2016, 1, 1)
+            write_sds(tr, sds_root)
+        t0 = UTCDateTime(2016, 1, 1).timestamp
+        self.assertEqual(
+            spec._expected_keys('SY', 'SYN', t0, t0 + 86400),
+            {'-.HHE-HHN', '-.HHE-HHZ', '-.HHN-HHZ'})
 
 
 class TestSpectroscopeOptions(unittest.TestCase):

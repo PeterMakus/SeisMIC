@@ -120,6 +120,11 @@ class Spectroscope(logfactory.LoggingMPIBaseClass):
             self.opts_for_db['amplitude_average'] = self.spec_options.get(
                 'amplitude_average', 'power')
 
+        # As in the Correlator: by default, existing files with different
+        # processing options lead to a PermissionError
+        self._allow_different_params = bool(
+            self.spec_options.get('allow_different_params', False))
+
         # calendar time windows for the dv/v measurements
         dv_opt = options.get('dv', {})
         self.starttimes, self.endtimes = make_time_list(
@@ -147,14 +152,29 @@ class Spectroscope(logfactory.LoggingMPIBaseClass):
         to hdf5 files in the ``spec.subdir`` by rank 0.
 
         The frequency axis of the resulting spectrograms is linear.
+
+        As in :class:`~seismic.correlate.correlate.Correlator`, station-days
+        that are already in the output files are skipped, so a database can
+        be extended by running the computation again (see
+        :meth:`find_existing_times`). Existing files that were computed with
+        different processing options raise a :class:`PermissionError`
+        before any computation starts, unless
+        ``spec.allow_different_params`` is set to True.
         """
         tag = 'spectrogram'
         # build the task list: one task per (day, station)
         if self.rank == 0:
-            plist = self._make_task_list()
+            try:
+                plist = self._make_task_list(tag)
+            except Exception as e:
+                # pass the error on to the other ranks instead of leaving
+                # them waiting for the broadcast
+                plist = e
         else:
             plist = None
         plist = self.comm.bcast(plist, root=0)
+        if isinstance(plist, Exception):
+            raise plist
 
         # Distribute the tasks over the ranks in rounds of ``psize`` tasks
         # (one task, i.e., one station-day, per rank and round). In each
@@ -174,10 +194,10 @@ class Spectroscope(logfactory.LoggingMPIBaseClass):
             results = {}
             ii = rr * self.psize + self.rank
             if ii < len(plist):
-                net, sta, start, end = plist[ii]
+                net, sta, start, end, done = plist[ii]
                 self._spectrogram_for_window(
                     net, sta, UTCDateTime(start), UTCDateTime(end), tag,
-                    results)
+                    results, skip=done)
             if self.rank != 0:
                 self.comm.send(results, dest=0, tag=rr)
                 continue
@@ -211,7 +231,8 @@ class Spectroscope(logfactory.LoggingMPIBaseClass):
                 dir=self.specdir, network=network, station=station,
                 location=location, channel=channel)
             with SpectrogramDataBase(
-                    outf, options=self.opts_for_db, mode='a') as sdb:
+                    outf, options=self.opts_for_db, mode='a',
+                    _force=self._allow_different_params) as sdb:
                 for A, freqs, times in chunks:
                     sdb.add_spectrogram(
                         A, freqs, times, network, station, location,
@@ -220,10 +241,70 @@ class Spectroscope(logfactory.LoggingMPIBaseClass):
                 f'Wrote spectrogram chunk for {network}.{station}.'
                 f'{location}.{channel} to {outf}.')
 
-    def _make_task_list(self) -> List[Tuple[str, str, float, float]]:
+    def find_existing_times(
+            self, tag: str = 'spectrogram') -> dict:
         """
-        Creates the list of (network, station, starttime, endtime) tasks
-        for :meth:`compute_spectra`.
+        Returns the start times of the spectrogram chunks that are already
+        in the output directory, for every station that adheres to the
+        ``net`` block (the analogue of
+        :meth:`seismic.correlate.correlate.Correlator.find_existing_times`).
+        Files whose channel does not match ``net.component`` are ignored.
+
+        :param tag: The tag that the spectrograms are saved under, defaults
+            to 'spectrogram'.
+        :type tag: str, optional
+        :raises PermissionError: If an existing file was computed with
+            different processing options and ``spec.allow_different_params``
+            is not set.
+        :return: Dictionary ``{'NET.STA': {'LOC.CHA': start times}}`` with
+            the start times as sorted numpy arrays (UTC timestamps).
+        :rtype: dict
+        """
+        net = self.options['net']
+        comp = net.get('component', '*')
+        ex_dict = {}
+        for f in self._find_spectrograms():
+            n, s, loc, cha = os.path.basename(f)[:-3].split('.')
+            if not self._match_codes(n.split('-'), net.get('network', '*')) \
+                    or not self._match_codes(
+                        s.split('-'), net.get('station', '*')):
+                continue
+            if not all(fnmatch.fnmatch(c[-1], comp) for c in cha.split('-')):
+                continue
+            with SpectrogramDataBase(f, mode='r') as sdb:
+                try:
+                    old = sdb.get_options()
+                except KeyError:
+                    old = None
+                if old is not None and old != self.opts_for_db \
+                        and not self._allow_different_params:
+                    diff = {k: (v, old.get(k))
+                            for k, v in self.opts_for_db.items()
+                            if v != old.get(k)}
+                    diff.update({k: (None, v) for k, v in old.items()
+                                 if k not in self.opts_for_db})
+                    raise PermissionError(
+                        f'The output file {f} already exists and contains '
+                        'data with different processing parameters. Use '
+                        'another spec.subdir or set '
+                        'spec.allow_different_params. Differences are:\n'
+                        'First: New parameters; Second: Old parameters\n'
+                        f'{diff}')
+                times = sdb.get_available_starttimes(
+                    n, s, loc, cha, tag=tag)
+            ex_dict.setdefault(f'{n}.{s}', {})[f'{loc}.{cha}'] = times
+        return ex_dict
+
+    def _make_task_list(
+            self, tag: str = 'spectrogram') -> List[
+                Tuple[str, str, float, float]]:
+        """
+        Creates the list of (network, station, starttime, endtime, done)
+        tasks for :meth:`compute_spectra`. ``done`` lists the channel
+        (combination) codes ``'LOC.CHA'`` that are already in the database
+        for this station-day; they are not computed again. Station-days for
+        which every channel (combination) that the archive holds is already
+        in the database are left out.
         """
         net = self.options['net']
         # resolve wildcards against the data available in the archive
@@ -251,10 +332,69 @@ class Spectroscope(logfactory.LoggingMPIBaseClass):
         else:
             start = UTCDateTime(start)
             end = UTCDateTime(end)
-        return [(n, s, t, t + 86400)
-                for (n, s) in stations
-                for t in np.arange(
-                    start.timestamp, end.timestamp, 86400)]
+        tasks = [(n, s, t, t + 86400)
+                 for (n, s) in stations
+                 for t in np.arange(
+                     start.timestamp, end.timestamp, 86400)]
+        ex_dict = self.find_existing_times(tag)
+        if not ex_dict:
+            return [task + ([],) for task in tasks]
+        todo = []
+        n_part = 0
+        for n, s, t0, t1 in tasks:
+            files = ex_dict.get(f'{n}.{s}', {})
+            done = sorted(
+                k for k, times in files.items()
+                if np.any((times >= t0) & (times < t1)))
+            if done:
+                expected = self._expected_keys(n, s, t0, t1)
+                if expected and expected.issubset(done):
+                    continue
+                n_part += 1
+            todo.append((n, s, t0, t1, done))
+        if len(todo) < len(tasks) or n_part:
+            self.logger.info(
+                f'Skipping {len(tasks) - len(todo)} of {len(tasks)} '
+                'station-days that are already in the database; '
+                f'{n_part} station-days are only computed for the missing '
+                'channels.')
+        return todo
+
+    def _expected_keys(
+            self, network: str, station: str, start: float,
+            end: float) -> set:
+        """
+        The channel (combination) codes ``'LOC.CHA'`` that
+        :meth:`compute_spectra` writes for this station and time window,
+        derived from the file names of the SDS archive (without reading
+        the data). Empty if the archive has no data in this window.
+        """
+        comp = self.options['net'].get('component', '*')
+        sds_root = getattr(self.store_client, 'sds_root', None)
+        if sds_root is None:
+            return set()
+        locs: dict = {}
+        days = [UTCDateTime(start)]
+        if UTCDateTime(end - 1).julday != days[0].julday:
+            days.append(UTCDateTime(end - 1))
+        for day in days:
+            pattern = os.path.join(
+                sds_root, str(day.year), network, station, '*.D',
+                f'{network}.{station}.*.*.D.{day.year}.{day.julday:03d}')
+            for f in glob(pattern):
+                _, _, loc, cha = os.path.basename(f).split('.')[:4]
+                if fnmatch.fnmatch(cha[-1], comp):
+                    locs.setdefault(cha, set()).add(loc)
+        if self.spec_options.get('combinations', 'single') == 'single':
+            return {f'{self._comb(loc)}.{cha}'
+                    for cha, ll in locs.items() for loc in ll}
+        keys = set()
+        for cha0, cha1 in itertools.combinations(sorted(locs), 2):
+            for loc0 in locs[cha0]:
+                for loc1 in locs[cha1]:
+                    loc = self._comb('-'.join(sorted([loc0, loc1])))
+                    keys.add(f'{loc}.{cha0}-{cha1}')
+        return keys
 
     @staticmethod
     def _match_codes(codes: List[str], patterns) -> bool:
@@ -272,12 +412,16 @@ class Spectroscope(logfactory.LoggingMPIBaseClass):
 
     def _spectrogram_for_window(
         self, network: str, station: str, starttime: UTCDateTime,
-            endtime: UTCDateTime, tag: str, results: dict):
+            endtime: UTCDateTime, tag: str, results: dict,
+            skip: List[str] = None):
         """
         Computes the spectrogram chunks for one station and one continuous
         time window. Results are appended to the ``results`` dictionary in
-        place (keyed by the channel combination codes).
+        place (keyed by the channel combination codes). Channel
+        (combination) codes ``'LOC.CHA'`` in ``skip`` are already in the
+        database and are not computed.
         """
+        skip = set(skip or [])
         st = self.store_client._load_local(
             network, station, '*', '*', starttime, endtime,
             attach_response=True, _check_times=False)
@@ -332,6 +476,8 @@ class Spectroscope(logfactory.LoggingMPIBaseClass):
                 if cha not in per_cha:
                     continue
                 for tr in per_cha[cha]:
+                    if f'{self._comb(tr.stats.location)}.{cha}' in skip:
+                        continue
                     A, freqs, t_rel = amplitude_spectrogram(
                         tr.data, tr.stats.sampling_rate, win_len, overlap,
                         **spec_kwargs)
@@ -346,6 +492,19 @@ class Spectroscope(logfactory.LoggingMPIBaseClass):
             # same-station cross-spectra are then formed from them
             # (n_cha FFTs instead of n_pairs * 2)
             U_by_cha: dict = {}
+            if skip:
+                # only the channels of pairs that are still missing
+                locs = {c: {tr.stats.location for tr in per_cha.get(c, [])}
+                        for c in channels}
+                needed = set()
+                for cha0, cha1 in itertools.combinations(channels, 2):
+                    for loc0 in locs[cha0]:
+                        for loc1 in locs[cha1]:
+                            loc = self._comb('-'.join(sorted([loc0, loc1])))
+                            pair = '-'.join(sorted([cha0, cha1]))
+                            if f'{loc}.{pair}' not in skip:
+                                needed.update((cha0, cha1))
+                channels = [c for c in channels if c in needed]
             for cha in channels:
                 for tr in per_cha.get(cha, []):
                     U, starts, freqs = _window_spectra(
@@ -365,6 +524,8 @@ class Spectroscope(logfactory.LoggingMPIBaseClass):
                                 [tr0.stats.location,
                                  tr1.stats.location]))),
                             '-'.join(sorted([cha0, cha1])))
+                        if f'{key[2]}.{key[3]}' in skip:
+                            continue
                         if (tr0.stats.starttime == tr1.stats.starttime
                                 and len(tr0.data) == len(tr1.data)
                                 and tr0.stats.sampling_rate

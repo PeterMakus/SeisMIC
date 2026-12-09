@@ -187,6 +187,38 @@ class SpecDBHandler(h5py.File):
             # No channels available
             return []
 
+    def get_available_starttimes(
+        self, network: str, station: str, location: str, channel: str,
+            tag: str = 'spectrogram') -> np.ndarray:
+        """
+        Returns the start times of all spectrogram chunks (datasets) that
+        are stored for the given channel (combination). Only the dataset
+        names are read, not the data.
+
+        :param network: Network code (combination code)
+        :type network: str
+        :param station: Station code (combination code)
+        :type station: str
+        :param location: Location code (combination code)
+        :type location: str
+        :param channel: Channel code (combination code)
+        :type channel: str
+        :param tag: The tag that the data was saved under, defaults to
+            'spectrogram'.
+        :type tag: str, optional
+        :return: Sorted start times of the chunks (UTC timestamps in
+            seconds). Empty if there are none.
+        :rtype: np.ndarray
+        """
+        base = spec_hierarchy.format(
+            tag=tag, network=network, station=station, location=location,
+            channel=channel, time='*').split('*')[0]
+        try:
+            keys = list(self[base].keys())
+        except KeyError:
+            return np.array([], dtype=float)
+        return np.sort(np.array([float(k) for k in keys], dtype=float))
+
     def get_spectrogram(
         self, network: str, station: str, location: str, channel: str,
         tag: str = 'spectrogram', starttime: float = None,
