@@ -43,6 +43,10 @@ jobs:
             pip list
 
       - name: Make Docs
+        env:
+          # The runners have an InfiniBand-like NIC that MPICH's UCX layer
+          # fails to open at MPI_Init; stick to shared memory and TCP.
+          UCX_TLS: self,sm,tcp
         run: |
           cd docs/
           make html
