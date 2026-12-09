@@ -22,6 +22,7 @@ import numpy as np
 from matplotlib import pyplot as plt
 from matplotlib import dates as mdates
 from matplotlib import colors
+from matplotlib.image import NonUniformImage
 from obspy import UTCDateTime
 
 from seismic.plot.plot_utils import set_mpl_params
@@ -84,11 +85,7 @@ def plot_spct_series(
     S = np.ma.masked_invalid(S)
 
     # Show dates in English format
-    try:
-        locale.setlocale(locale.LC_ALL, "en_GB.utf8")
-    # for MAC-OS the name is slightly different -_-
-    except locale.Error:
-        locale.setlocale(locale.LC_ALL, "en_GB.UTF-8")
+    _set_english_locale()
     # Create UTC time series
 
     set_mpl_params()
@@ -107,7 +104,7 @@ def plot_spct_series(
     else:
         plt.ylim(.1, f.max())
 
-    t = np.array([UTCDateTime(tt).datetime for tt in t])
+    t = _to_datetime(t)
 
     if tlim is not None:
         plt.xlim(tlim)
@@ -154,9 +151,14 @@ def plot_spct_series(
         norm_ = None
     else:
         raise ValueError("colorscale has to be 'log' or 'linear'.")
-    pcm = plt.pcolormesh(
-        t, f, S, shading='gouraud', cmap=cmap,
-        norm=norm_, vmin=vmin, vmax=vmax)
+    if norm_ is None:
+        norm_ = colors.Normalize(vmin=vmin, vmax=vmax)
+    else:
+        norm_.vmin, norm_.vmax = vmin, vmax
+    ax = plt.gca()
+    pcm = _draw_spectrogram(ax, t, f, S, cmap, norm_)
+    if tlim is None:
+        ax.set_xlim(t[0], t[-1])
     plt.colorbar(
         pcm, label='Energy (normalised)', orientation='horizontal', shrink=.6,
         pad=.25)
@@ -164,7 +166,7 @@ def plot_spct_series(
     ax = plt.gca()
     ax.xaxis.set_major_locator(mdates.AutoDateLocator())
     ax.xaxis.set_major_formatter(
-        mdates.AutoDateFormatter(ax.get_axes_locator()))
+        mdates.AutoDateFormatter(ax.xaxis.get_major_locator()))
     plt.xticks(rotation=35)
     return ax
 
@@ -215,7 +217,7 @@ def _plot_spct_series_1d(
     ax = plt.gca()
     ax.xaxis.set_major_locator(mdates.AutoDateLocator())
     ax.xaxis.set_major_formatter(
-        mdates.AutoDateFormatter(ax.get_axes_locator()))
+        mdates.AutoDateFormatter(ax.xaxis.get_major_locator()))
     plt.xticks(rotation=35)
     return ax
 
@@ -262,10 +264,7 @@ def plot_spectrogram_split(
     :return: The figure and its three axes.
     :rtype: Tuple[plt.Figure, List[plt.Axes]]
     """
-    try:
-        locale.setlocale(locale.LC_ALL, "en_GB.utf8")
-    except locale.Error:
-        locale.setlocale(locale.LC_ALL, "en_GB.UTF-8")
+    _set_english_locale()
     set_mpl_params()
     if cmap == 'batlow':
         cmap_ = colors.LinearSegmentedColormap.from_list(
@@ -274,7 +273,7 @@ def plot_spectrogram_split(
     else:
         cmap_ = cmap
 
-    t = np.array([UTCDateTime(tt).datetime for tt in t])
+    t = _to_datetime(t)
     panels = [
         (A, 'log', 'Raw spectrogram'),
         (A_s, 'log', 'Smooth part $A_s$'),
@@ -300,8 +299,9 @@ def plot_spectrogram_split(
             norm_ = colors.Normalize(vmin=-vmax, vmax=vmax)
         else:
             norm_ = colors.LogNorm()
-        pcm = ax.pcolormesh(
-            t_, f_, S_, shading='gouraud', cmap=cmap_, norm=norm_)
+        pcm = _draw_spectrogram(ax, t_, f_, S_, cmap_, norm_)
+        ax.set_xlim(t_[0], t_[-1])
+        ax.set_ylim(f_[0], f_[-1])
         ax.set_title(title)
         ax.set_ylabel(r'$f$ [Hz]')
         ax.set_yscale('log')
@@ -311,3 +311,53 @@ def plot_spectrogram_split(
         mdates.AutoDateFormatter(ax.xaxis.get_major_locator()))
     plt.xticks(rotation=35)
     return fig, axes
+
+
+def _set_english_locale():
+    """
+    Shows dates in English format. Silently keeps the current locale if
+    no English locale is installed (e.g., in minimal containers).
+    """
+    # for MAC-OS the name is slightly different -_-
+    for name in ('en_GB.utf8', 'en_GB.UTF-8'):
+        try:
+            locale.setlocale(locale.LC_ALL, name)
+            return
+        except locale.Error:
+            continue
+
+
+def _to_datetime(t: np.ndarray) -> np.ndarray:
+    """
+    Converts an array of times (UTCDateTimes, datetimes, or POSIX
+    timestamps) to an array of datetimes.
+    """
+    t = np.asarray(t)
+    if t.dtype == object and len(t) and isinstance(t[0], datetime):
+        return t
+    return np.array([UTCDateTime(tt).datetime for tt in t])
+
+
+def _draw_spectrogram(
+    ax: plt.Axes, t: np.ndarray, f: np.ndarray, S: np.ndarray, cmap,
+        norm: colors.Normalize) -> NonUniformImage:
+    """
+    Draws a spectrogram as an image with bilinear interpolation between
+    the (possibly unevenly spaced) samples.
+
+    This looks like ``pcolormesh(..., shading='gouraud')`` but is rendered
+    as a single image, which is orders of magnitude faster for long
+    spectrograms with many thousands of time samples (the cost of the
+    image scales with the number of pixels of the figure, not with the
+    number of samples).
+
+    :return: The image (a ScalarMappable that can be used for colorbars).
+    """
+    x = mdates.date2num(t)
+    S = np.ma.masked_invalid(S)
+    im = NonUniformImage(
+        ax, interpolation='bilinear', cmap=cmap, norm=norm)
+    im.set_data(x, f, S)
+    ax.add_image(im)
+    ax.xaxis_date()
+    return im
