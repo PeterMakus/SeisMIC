@@ -57,10 +57,21 @@ def set_mpl_params():
     }
     mpl.rcParams.update(params)
     # Show dates in English format
-    try:
-        locale.setlocale(locale.LC_ALL, "en_GB.utf8")
-    except locale.Error:  # for MAC OS
-        locale.setlocale(locale.LC_ALL, "en_GB.utf-8")
+    set_english_locale()
+
+
+def set_english_locale():
+    """
+    Shows dates in English format. Keeps the current locale if no English
+    locale is installed (e.g., in minimal containers or CI runners).
+    """
+    # the name differs between Linux and MacOS
+    for name in ('en_GB.utf8', 'en_GB.UTF-8', 'en_GB.utf-8'):
+        try:
+            locale.setlocale(locale.LC_ALL, name)
+            return
+        except locale.Error:
+            continue
 
 
 def remove_all(

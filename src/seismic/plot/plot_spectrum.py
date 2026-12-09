@@ -16,7 +16,6 @@ Last Modified: Monday, 7th July 2025 11:43:50 am
 import os
 from datetime import datetime
 from typing import List, Tuple
-import locale
 
 import numpy as np
 from matplotlib import pyplot as plt
@@ -25,7 +24,7 @@ from matplotlib import colors
 from matplotlib.image import NonUniformImage
 from obspy import UTCDateTime
 
-from seismic.plot.plot_utils import set_mpl_params
+from seismic.plot.plot_utils import set_mpl_params, set_english_locale
 
 # Batlow colour scale
 batlow = os.path.join(
@@ -85,7 +84,7 @@ def plot_spct_series(
     S = np.ma.masked_invalid(S)
 
     # Show dates in English format
-    _set_english_locale()
+    set_english_locale()
     # Create UTC time series
 
     set_mpl_params()
@@ -264,7 +263,7 @@ def plot_spectrogram_split(
     :return: The figure and its three axes.
     :rtype: Tuple[plt.Figure, List[plt.Axes]]
     """
-    _set_english_locale()
+    set_english_locale()
     set_mpl_params()
     if cmap == 'batlow':
         cmap_ = colors.LinearSegmentedColormap.from_list(
@@ -311,20 +310,6 @@ def plot_spectrogram_split(
         mdates.AutoDateFormatter(ax.xaxis.get_major_locator()))
     plt.xticks(rotation=35)
     return fig, axes
-
-
-def _set_english_locale():
-    """
-    Shows dates in English format. Silently keeps the current locale if
-    no English locale is installed (e.g., in minimal containers).
-    """
-    # for MAC-OS the name is slightly different -_-
-    for name in ('en_GB.utf8', 'en_GB.UTF-8'):
-        try:
-            locale.setlocale(locale.LC_ALL, name)
-            return
-        except locale.Error:
-            continue
 
 
 def _to_datetime(t: np.ndarray) -> np.ndarray:
