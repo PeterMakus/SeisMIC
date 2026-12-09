@@ -58,14 +58,17 @@ jobs:
       - name: Prepare Environment
         shell: bash -l {0}
         run: |
+            set -e
             # Parse environment.yml to extract conda dependencies
-            CONDA_DEPS=$(grep "^  - " environment.yml | \
+            # (one spec per line, inner spaces removed, e.g. "numpy>2,<=2.4.2")
+            mapfile -t CONDA_DEPS < <(sed -n "/^dependencies:/,\$p" environment.yml | \
+            grep "^  - " | \
             grep -v "pip:" | \
             sed 's/^  - //' | \
-            tr '\n' ' ')
+            tr -d ' ')
             
             # Install into the env, explicitly skipping gdk-pixbuf scripts
-            conda install -n seismic --no-scripts -y -c conda-forge $CONDA_DEPS
+            conda install -n seismic --no-scripts -y -c conda-forge "${CONDA_DEPS[@]}"
             
             # Activate and install pip packages
             conda activate seismic
