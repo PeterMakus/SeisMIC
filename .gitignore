@@ -14,5 +14,4 @@ docs/source/_build
 .coverage
 build
 dist
-docs/source/modules/tutorials/*.rst
-docs/source/modules/tutorials/*_files
+docs/source/modules/tutorials/*.ipynb
