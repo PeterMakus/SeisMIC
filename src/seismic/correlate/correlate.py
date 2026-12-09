@@ -47,6 +47,18 @@ DEFAULT_LOGPARAMS = dict(
 )
 TSTR_FMT = "%Y-%m-%d-%H:%M:%S"
 
+#: Minimum number of combinations per rank for which the file-hash split of
+#: the correlation stage (each rank correlates only the combinations of the
+#: files it writes) stays well balanced. With few combinations per rank the
+#: hash puts 2-3 files on some ranks and none on others, and the correlation
+#: stage runs up to ~3x slower than the even split; below this threshold we
+#: therefore fall back to the even split and pay for it with an Allgatherv
+#: of the full correlation matrix. The factor is deliberately large: the
+#: Allgatherv only becomes expensive relative to the correlation itself once
+#: there are many combinations per rank, where the hash split is balanced
+#: and avoids the gather entirely.
+MIN_COMBS_PER_RANK_FOR_HASH_SPLIT = 8
+
 parentlogger = logfactory.create_logger()
 module_logger = logging.getLogger(parentlogger.name + ".waveform")
 
@@ -686,9 +698,32 @@ class Correlator(logfactory.LoggingMPIBaseClass):
             outf for outf in set(filelist)
             if _file_owner(outf, self.psize) == self.rank
         }
-        rows = [
-            ii for ii, outf in enumerate(pairfiles) if outf in own_files
-        ]
+        # Choose the split of the correlation stage per window. Both branches
+        # agree on (combination index, row of the returned matrix) pairs, so
+        # the CorrTrace construction below is shared and yields the same
+        # CorrTraces in the same order either way.
+        if len(self.options["combinations"]) >= (
+                MIN_COMBS_PER_RANK_FOR_HASH_SPLIT * self.psize):
+            # Many combinations per rank: the hash partition is balanced and
+            # the Allgatherv of the full correlation matrix would be
+            # expensive, so correlate only the owned combinations.
+            rows = [
+                ii for ii, outf in enumerate(pairfiles) if outf in own_files
+            ]
+            # The returned matrix holds one row per entry of rows, in order
+            pairs = [(ii, k) for k, ii in enumerate(rows)]
+        else:
+            # Few combinations per rank: the hash partition is unbalanced
+            # (see MIN_COMBS_PER_RANK_FOR_HASH_SPLIT). Fall back to the even
+            # split (rows=None): every rank correlates 1/psize of all
+            # combinations and an Allgatherv assembles the full matrix,
+            # which is cheap at this size. Row ii of the gathered matrix is
+            # combinations[ii].
+            rows = None
+            pairs = [
+                (ii, ii) for ii, outf in enumerate(pairfiles)
+                if outf in own_files
+            ]
         self.logger.debug("Processing matrix...")
         t_mat = time.perf_counter()
         A, startlags = self._pxcorr_matrix(A, rows=rows)
@@ -704,10 +739,11 @@ class Correlator(logfactory.LoggingMPIBaseClass):
             )
             return cst
         t_trc = time.perf_counter()
-        # startlags and the rows of A hold one entry per element of rows,
-        # in that order
-        for k, (ii, startlag) in enumerate(zip(rows, startlags)):
+        # startlags and the rows of A hold one entry per pair
+        # (comb_index, row_of_A), in that order
+        for ii, k in pairs:
             comb = self.options["combinations"][ii]
+            startlag = startlags[k]
             endlag = (
                 startlag + A.shape[1] / self.options["sampling_rate"]
             )

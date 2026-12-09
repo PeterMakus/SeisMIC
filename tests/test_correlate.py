@@ -628,11 +628,16 @@ class TestCorrrelator(unittest.TestCase):
             ["lala", "lili", "Z"],
         ]
         c = correlate.Correlator(options, sc_mock)
+        c.psize = 1
         st_a_mock.return_value = (np.zeros((3, 5)), self.st)
         with mock.patch.object(c, "_pxcorr_matrix") as pxcm:
             pxcm.return_value = (np.ones((3, 5)), np.arange(5))
             cst = c._pxcorr_inner(self.st, self.inv)
             pxcm.assert_called_once()
+            # 3 combinations on 1 rank: fewer than
+            # MIN_COMBS_PER_RANK_FOR_HASH_SPLIT combinations per rank, so
+            # the even split (rows=None) plus Allgatherv must be requested
+            self.assertIsNone(pxcm.call_args.kwargs["rows"])
         self.assertListEqual(
             c.options["starttime"], [tr.stats.starttime for tr in self.st]
         )
@@ -644,6 +649,56 @@ class TestCorrrelator(unittest.TestCase):
                 ctr.data,
             )
         self.assertEqual(cst.count(), 3)
+
+    @mock.patch("seismic.correlate.correlate.st_to_np_array")
+    def test_pxcorr_inner_many_combs_per_rank(
+        self, st_a_mock, makedirs_mock, logging_mock, open_mock
+    ):
+        """
+        With at least MIN_COMBS_PER_RANK_FOR_HASH_SPLIT combinations per
+        rank, _pxcorr_inner must pass the owned row indices (a list) to
+        _pxcorr_matrix instead of rows=None, and map the returned rows back
+        to their combinations.
+        """
+        options = deepcopy(self.options)
+        # 9 combinations on 1 rank: 9 >= MIN_COMBS_PER_RANK_FOR_HASH_SPLIT,
+        # so the hash split must be used. Auto-correlations of 9 traces
+        # (the 3 example traces stacked three times).
+        st9 = self.st + self.st + self.st
+        options["co"]["combinations"] = [(ii, ii) for ii in range(9)]
+        sc_mock = mock.Mock(Store_Client)
+        sc_mock.get_available_stations.return_value = [
+            ["lala", "lolo"],
+            ["lala", "lili"],
+        ]
+        sc_mock._translate_wildcards.return_value = [
+            ["lala", "lolo", "E"],
+            ["lala", "lili", "Z"],
+        ]
+        c = correlate.Correlator(options, sc_mock)
+        c.psize = 1
+        st_a_mock.return_value = (np.zeros((9, 5)), st9)
+        with mock.patch.object(c, "_pxcorr_matrix") as pxcm:
+            # rows are returned in the order of `rows`, one startlag each;
+            # nonzero lags because CorrTrace drops falsy start_lags
+            pxcm.return_value = (np.ones((9, 5)), np.arange(9.) + 1.)
+            cst = c._pxcorr_inner(st9, self.inv)
+            pxcm.assert_called_once()
+            rows = pxcm.call_args.kwargs["rows"]
+            self.assertIsInstance(rows, list)
+            # 1 rank owns every file: all 9 combinations
+            self.assertEqual(rows, list(range(9)))
+        self.assertEqual(cst.count(), 9)
+        # row k of the returned matrix belongs to combinations[rows[k]]
+        # and carries startlags[k]
+        for k, ctr in enumerate(cst):
+            np.testing.assert_array_equal(np.ones(5), ctr.data)
+            self.assertEqual(ctr.stats.start_lag, float(k) + 1.)
+            # end_lag is derived by CorrStats from the combined header
+            # (sampling_rate 100 Hz in the example data) and npts
+            self.assertEqual(
+                ctr.stats.end_lag, float(k) + 1. + 4 / ctr.stats.sampling_rate
+            )
 
     @mock.patch("seismic.correlate.correlate.CorrelationDataBase")
     def test_write_interleaved_files(
