@@ -670,6 +670,10 @@ class TestCombineStats(unittest.TestCase):
         # the cache so that the mocked geodesic function is observed fresh
         # in every test
         stream._AZBAZ_CACHE.clear()
+        # same for the inventory-based caches (keyed by id(inv), which can
+        # be recycled between test instances)
+        stream._INV_SELECT_CACHE.clear()
+        stream._INV_AZBAZ_CACHE.clear()
 
     def test_result(self):
         # We test this by using two different components
@@ -754,6 +758,28 @@ class TestCombineStats(unittest.TestCase):
         self.assertEqual(stc['baz'], 160)
         self.assertEqual(stc['dist'], 3)
         az_dist_mock.assert_called_once_with(st0, st1)
+
+    def test_inv_select_memoized(self):
+        """
+        When the stats carry no coordinates and an inventory is given, the
+        inventory subset selection (inv.select) and the geodesic pair
+        solves are memoized: a second combine_stats call with the same
+        pair returns identical stats without calling inv.select again.
+        """
+        st0 = self.st[0].stats
+        st1 = self.st[1].stats
+        with mock.patch.object(
+                self.inv, 'select', wraps=self.inv.select) as sel_mock:
+            stc1 = stream.combine_stats(st0, st1, -100, inv=self.inv)
+            # the example inventory holds a single station, so both
+            # lookups (stats1's and stats2's) share one cache entry after
+            # the first miss
+            self.assertEqual(sel_mock.call_count, 1)
+            stc2 = stream.combine_stats(st0, st1, -100, inv=self.inv)
+            # the second call is served entirely from the cache
+            self.assertEqual(sel_mock.call_count, 1)
+        for key, value in stc1.items():
+            self.assertEqual(stc2[key], value)
 
 
 class TestCompareTr(unittest.TestCase):

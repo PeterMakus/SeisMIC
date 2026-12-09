@@ -25,7 +25,7 @@ from obspy.core.inventory.inventory import read_inventory, Inventory
 import yaml
 
 from seismic.correlate import correlate
-from seismic.correlate.stream import CorrStream
+from seismic.correlate.stream import CorrStream, CorrTrace
 from seismic.trace_data.waveform import Store_Client
 
 paramfile = os.path.join(
@@ -645,10 +645,16 @@ class TestCorrrelator(unittest.TestCase):
             )
         self.assertEqual(cst.count(), 3)
 
-    @mock.patch("seismic.db.corr_hdf5.DBHandler")
-    def test_write_three_file(
-        self, dbh_mock, makedirs_mock, logging_mock, open_mock
+    @mock.patch("seismic.correlate.correlate.CorrelationDataBase")
+    def test_write_interleaved_files(
+        self, cdb_mock, makedirs_mock, logging_mock, open_mock
     ):
+        """
+        _write must group the traces of each output file in a single pass
+        and hand a CorrStream holding exactly that file's traces, in their
+        original order, to add_correlation -- also when the traces of
+        several files are interleaved in the input stream.
+        """
         options = deepcopy(self.options)
         options["co"]["combinations"] = [(0, 0), (0, 1), (0, 2)]
         options["co"]["subdivision"]["recombine_subdivision"] = True
@@ -662,41 +668,98 @@ class TestCorrrelator(unittest.TestCase):
             ["lala", "lili", "Z"],
         ]
         c = correlate.Correlator(options, sc_mock)
-        cst_mock = mock.Mock(CorrStream)
-        cst_mock2 = mock.Mock(CorrStream)
-        cst_mock.select.return_value = cst_mock2
-        # make cst_mock iterable
-        cst_mock.__iter__ = mock.Mock(return_value=iter(self.st))
-        c._write(cst_mock)
-        select_calls = [
-            mock.call(network="BW", station="RJOB", location="", channel="EHE"),
-            mock.call().stack(),
-            mock.call().count(),
-            mock.call().count(),
-            mock.call().stack().count(),
-            mock.call(network="BW", station="RJOB", location="", channel="EHN"),
-            mock.call().stack(),
-            mock.call().count(),
-            mock.call().count(),
-            mock.call().stack().count(),
-            mock.call(network="BW", station="RJOB", location="", channel="EHZ"),
-            mock.call().stack(),
-            mock.call().count(),
-            mock.call().count(),
-            mock.call().stack().count(),
+        # three different output files (channels EHE-EHN, EHE-EHZ,
+        # EHN-EHZ), built from the three example traces
+        t01 = CorrTrace(
+            np.arange(5.0), header1=self.st[0].stats,
+            header2=self.st[1].stats, inv=self.inv, start_lag=-5.,
+            end_lag=5.)
+        t02 = CorrTrace(
+            np.arange(5.0) + 10, header1=self.st[0].stats,
+            header2=self.st[2].stats, inv=self.inv, start_lag=-5.,
+            end_lag=5.)
+        t12 = CorrTrace(
+            np.arange(5.0) + 20, header1=self.st[1].stats,
+            header2=self.st[2].stats, inv=self.inv, start_lag=-5.,
+            end_lag=5.)
+        t02b = CorrTrace(
+            np.arange(5.0) + 30, header1=self.st[0].stats,
+            header2=self.st[2].stats, inv=self.inv, start_lag=-5.,
+            end_lag=5.)
+        t12b = CorrTrace(
+            np.arange(5.0) + 40, header1=self.st[1].stats,
+            header2=self.st[2].stats, inv=self.inv, start_lag=-5.,
+            end_lag=5.)
+        # the traces of the three files are interleaved
+        cst = CorrStream([t01, t02, t12, t02b, t12b])
+        c._write(cst)
+        add_calls = (
+            cdb_mock.return_value.__enter__.return_value
+            .add_correlation.call_args_list)
+        # one subdivision + one stack call per file, files in sorted order
+        self.assertEqual(
+            [call[0][1] for call in add_calls],
+            ["subdivision", "stack_86398"] * 3,
+        )
+        streams = [call[0][0] for call in add_calls[0::2]]
+        self.assertTrue(all(isinstance(s, CorrStream) for s in streams))
+        # the expected groups: the traces of cst grouped by their combined
+        # id, keeping the order in which they appear in cst; the groups
+        # are handed to add_correlation in sorted file order
+        groups = {}
+        for tr in cst:
+            groups.setdefault(tr.id, []).append(tr)
+        expected_streams = [CorrStream(groups[k]) for k in sorted(groups)]
+        for stream, ref in zip(streams, expected_streams):
+            self.assertEqual(stream.count(), ref.count())
+            self.assertListEqual(
+                [tr.id for tr in stream], [tr.id for tr in ref])
+            for tr, r in zip(stream, ref):
+                np.testing.assert_array_equal(tr.data, r.data)
+
+    @mock.patch("seismic.correlate.correlate.CorrelationDataBase")
+    def test_write_interleaved_files_no_stack(
+        self, cdb_mock, makedirs_mock, logging_mock, open_mock
+    ):
+        """
+        With recombine_subdivision disabled, only the subdivision tag is
+        written, once per file.
+        """
+        options = deepcopy(self.options)
+        options["co"]["combinations"] = [(0, 0), (0, 1), (0, 2)]
+        options["co"]["subdivision"]["recombine_subdivision"] = False
+        sc_mock = mock.Mock(Store_Client)
+        sc_mock.get_available_stations.return_value = [
+            ["lala", "lolo"],
+            ["lala", "lili"],
         ]
-        cst_mock.select.assert_has_calls(select_calls)
-        # Note that subdivision is still called because clear doesn't
-        # have a defined effect on a mock
-        add_cst_calls = [
-            mock.call(mock.ANY, "subdivision"),
-            mock.call(mock.ANY, "stack_86398"),
-            mock.call(mock.ANY, "subdivision"),
-            mock.call(mock.ANY, "stack_86398"),
-            mock.call(mock.ANY, "subdivision"),
-            mock.call(mock.ANY, "stack_86398"),
+        sc_mock._translate_wildcards.return_value = [
+            ["lala", "lolo", "E"],
+            ["lala", "lili", "Z"],
         ]
-        dbh_mock().add_correlation.assert_has_calls(add_cst_calls)
+        c = correlate.Correlator(options, sc_mock)
+        t01 = CorrTrace(
+            np.arange(5.0), header1=self.st[0].stats,
+            header2=self.st[1].stats, inv=self.inv, start_lag=-5.,
+            end_lag=5.)
+        t02 = CorrTrace(
+            np.arange(5.0) + 10, header1=self.st[0].stats,
+            header2=self.st[2].stats, inv=self.inv, start_lag=-5.,
+            end_lag=5.)
+        cst = CorrStream([t02, t01])
+        c._write(cst)
+        add_calls = (
+            cdb_mock.return_value.__enter__.return_value
+            .add_correlation.call_args_list)
+        self.assertEqual(
+            [call[0][1] for call in add_calls], ["subdivision"] * 2)
+        # files in sorted id order (alphabetical_correlation reorders the
+        # headers); the interleaved order within each file's group is
+        # preserved
+        refs = sorted([t02, t01], key=lambda tr: tr.id)
+        for call, ref in zip(add_calls, refs):
+            self.assertEqual(call[0][0].count(), 1)
+            np.testing.assert_array_equal(call[0][0][0].data, ref.data)
 
     @mock.patch("seismic.utils.miic_utils.resample_or_decimate")
     @mock.patch("seismic.correlate.correlate.calc_cross_combis")
@@ -878,6 +941,75 @@ class TestCorrrelator(unittest.TestCase):
         self.assertEqual(kwargs["device"], 0)
         np.testing.assert_array_equal(C, C_expected)
         np.testing.assert_array_equal(startlags, -np.ones(3))
+
+    @mock.patch.object(correlate.Correlator, "_get_row_index_per_core")
+    @mock.patch("seismic.correlate.correlate.pptd.zeroPadding")
+    @mock.patch("seismic.correlate.correlate.func_from_str")
+    def test_pxcorr_matrix_rows(
+        self, ffs_mock, zp_mock, ri_mock, makedirs_mock, logging_mock,
+        open_mock
+    ):
+        """
+        With rows given, _pxcorr_matrix must return exactly (bitwise) the
+        corresponding rows of the full result, in the order of rows. An
+        empty rows list must yield empty arrays.
+        """
+        options = deepcopy(self.options)
+        options["co"]["combinations"] = [(0, 0), (0, 1), (0, 2), (1, 2)]
+        sc_mock = mock.Mock(Store_Client)
+        sc_mock.get_available_stations.return_value = [
+            ["lala", "lolo"],
+            ["lala", "lili"],
+        ]
+        sc_mock._translate_wildcards.return_value = [
+            ["lala", "lolo", "E"],
+            ["lala", "lili", "Z"],
+        ]
+        sc_mock.select_inventory_or_load_remote.return_value = self.inv
+        sc_mock._load_local.return_value = self.st
+        c = correlate.Correlator(options, sc_mock)
+        c.options["corr_args"]["FDpreProcessing"] = [
+            {"function": "FDPP", "args": []}
+        ]
+        c.options["corr_args"]["TDpreProcessing"] = [
+            {"function": "TDPP", "args": []}
+        ]
+        c.options["corr_args"]["lengthToSave"] = 1
+        c.options.update(
+            {
+                "starttime": [tr.stats.starttime for tr in self.st],
+                "sampling_rate": self.st[0].stats.sampling_rate,
+            }
+        )
+        # 13 is the fft size
+        shape = (25, 101)
+        ri_mock.return_value = np.ones(shape[0], dtype=bool)
+
+        # the preprocessing functions replace their input with ones of the
+        # same shape (works for any number of _pxcorr_matrix calls)
+        def fake_func(A, args, params):
+            return np.ones(A.shape, dtype=np.float32)
+
+        ffs_mock.return_value = fake_func
+        zp_mock.return_value = np.ones(shape) * 2
+
+        A0 = np.random.default_rng(42).standard_normal(shape).astype(
+            np.float32)
+        C_full, sl_full = c._pxcorr_matrix(A0.copy())
+        self.assertEqual(C_full.shape[0], 4)
+
+        # arbitrary subset, in an order different from the combination
+        # order
+        rows = [2, 0]
+        C_sel, sl_sel = c._pxcorr_matrix(A0.copy(), rows=rows)
+        self.assertEqual(C_sel.shape, (2, C_full.shape[1]))
+        np.testing.assert_array_equal(C_sel, C_full[rows])
+        np.testing.assert_array_equal(sl_sel, sl_full[rows])
+
+        # a rank that owns no rows gets empty arrays of the right shape
+        C_empty, sl_empty = c._pxcorr_matrix(A0.copy(), rows=[])
+        self.assertEqual(C_empty.shape, (0, C_full.shape[1]))
+        self.assertEqual(sl_empty.shape, (0,))
 
     @mock.patch.object(correlate.Correlator, "__init__")
     def test_set_joint_norm_args(

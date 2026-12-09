@@ -73,9 +73,22 @@ co:
     # CPU path to within float32 round-off but are not bitwise identical.
     # The MPI ranks of one node are distributed round-robin over the visible
     # devices; use CUDA_VISIBLE_DEVICES to control the assignment.
+    # NOTE: Only the correlation kernel itself is accelerated by the GPU.
+    # Everything else (reading, preprocessing, writing) still runs on the
+    # CPU, so the job should still start one MPI rank per CPU core, with
+    # many ranks sharing each GPU (enabling CUDA MPS with
+    # 'nvidia-cuda-mps-control -d' helps here). Do NOT start only one rank
+    # per GPU.
     # type: bool
     gpu : False
-  
+
+    # Device memory budget in GiB that one rank may use for a single
+    # correlation chunk on the GPU (see 'gpu'). Lower this if several MPI
+    # ranks share one GPU and run out of device memory. Only used if
+    # gpu : True.
+    # type: float [GiB]
+    gpu_mem_gb : 2.0
+
     # If you want only specific combinations to be computed enter them here
     # In the form [Net0-Net1.Stat0-Stat1] or [Net0-Net1.Stat0-Stat1.Cha0-Cha1]
     # This option will only be consider if combination_method == 'betweenStations'

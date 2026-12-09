@@ -22,6 +22,7 @@ from datetime import datetime
 import yaml
 import glob
 import fnmatch
+import time
 
 from mpi4py import MPI
 import numpy as np
@@ -591,8 +592,19 @@ class Correlator(logfactory.LoggingMPIBaseClass):
                 "corr_arg 'write_every' must be a positive integer "
                 + "or None/absent for the default cadence.")
         nwin = 0
-        for st, write_flag in self._generate_data():
-            cst.extend(self._pxcorr_inner(st, inv))
+        # iter() so that mocked _generate_data returning a plain list of
+        # windows keeps working
+        window_gen = iter(self._generate_data())
+        while True:
+            # measure the time _generate_data spends producing the window
+            # (reading, resampling, preprocessing, allgather)
+            t0 = time.perf_counter()
+            try:
+                st, write_flag = next(window_gen)
+            except StopIteration:
+                break
+            window_time = time.perf_counter() - t0
+            cst.extend(self._pxcorr_inner(st, inv, window_time=window_time))
             nwin += 1
             if ((write_every is not None and nwin >= write_every)
                     or (write_every is None and write_flag)):
@@ -612,9 +624,17 @@ class Correlator(logfactory.LoggingMPIBaseClass):
             self._write(cst)
             cst.clear()
 
-    def _pxcorr_inner(self, st: Stream, inv: Inventory) -> CorrStream:
+    def _pxcorr_inner(
+            self, st: Stream, inv: Inventory,
+            window_time: float = 0.0) -> CorrStream:
         """
         Inner loop of pxcorr. Don't call this function!
+
+        :param st: Stream holding the time window to correlate.
+        :param inv: Inventory with the station coordinates (may be None).
+        :param window_time: Time in seconds that
+            :meth:`_generate_data` spent producing this window (only used
+            for the stage-timing log line), defaults to 0.0.
         """
 
         # We start out by moving the stream into a matrix
@@ -642,16 +662,8 @@ class Correlator(logfactory.LoggingMPIBaseClass):
         self.options.update(
             {"starttime": starttime, "sampling_rate": self.sampling_rate}
         )
-        self.logger.debug("Processing matrix...")
-        A, startlags = self._pxcorr_matrix(A)
-        self.logger.debug("Converting Matrix to CorrStream.")
-        # put trace into a stream
-        cst = CorrStream()
-        if A is None:
-            # No new data
-            return cst
-        # Each rank builds the CorrTraces for the files it will write only.
-        # File ownership is a stable function of the file path alone
+        # Each rank correlates only the combinations of the files it will
+        # write. File ownership is a stable function of the file path alone
         # (see _file_owner), so every rank derives the same partition
         # locally and a file cannot migrate between ranks when the data
         # availability changes between windows -- no broadcast of a full
@@ -674,20 +686,37 @@ class Correlator(logfactory.LoggingMPIBaseClass):
             outf for outf in set(filelist)
             if _file_owner(outf, self.psize) == self.rank
         }
-        for ii, (startlag, comb, outf) in enumerate(
-            zip(startlags, self.options["combinations"], pairfiles)
-        ):
-            if outf not in own_files:
-                continue
+        rows = [
+            ii for ii, outf in enumerate(pairfiles) if outf in own_files
+        ]
+        self.logger.debug("Processing matrix...")
+        t_mat = time.perf_counter()
+        A, startlags = self._pxcorr_matrix(A, rows=rows)
+        matrix_time = time.perf_counter() - t_mat
+        self.logger.debug("Converting Matrix to CorrStream.")
+        # put trace into a stream
+        cst = CorrStream()
+        if A is None:
+            # No new data
+            self.logger.info(
+                "Core %d timing: window %.2f s, matrix %.2f s, traces %.2f s"
+                % (self.rank, window_time, matrix_time, 0.0)
+            )
+            return cst
+        t_trc = time.perf_counter()
+        # startlags and the rows of A hold one entry per element of rows,
+        # in that order
+        for k, (ii, startlag) in enumerate(zip(rows, startlags)):
+            comb = self.options["combinations"][ii]
             endlag = (
-                startlag + len(A[ii, :]) / self.options["sampling_rate"]
+                startlag + A.shape[1] / self.options["sampling_rate"]
             )
             cst.append(
                 CorrTrace(
                     # copy the row: CorrTraces accumulate in memory until
                     # the batched write, and views would pin the whole
-                    # gathered correlation matrix
-                    A[ii].copy(),
+                    # correlation matrix
+                    A[k].copy(),
                     header1=st[comb[0]].stats,
                     header2=st[comb[1]].stats,
                     inv=inv,
@@ -695,6 +724,11 @@ class Correlator(logfactory.LoggingMPIBaseClass):
                     end_lag=endlag,
                 )
             )
+        traces_time = time.perf_counter() - t_trc
+        self.logger.info(
+            "Core %d timing: window %.2f s, matrix %.2f s, traces %.2f s"
+            % (self.rank, window_time, matrix_time, traces_time)
+        )
         self.logger.info(
             "Core %d finished processing %d correlations."
             % (self.rank, cst.count())
@@ -717,29 +751,30 @@ class Correlator(logfactory.LoggingMPIBaseClass):
             self.logger.debug("No new data written.")
             return
 
-        filelist = list(
-            set(
-                h5_FMTSTR.format(
-                    dir=self.corr_dir,
-                    network=tr.stats.network,
-                    station=tr.stats.station,
-                    location=tr.stats.location,
-                    channel=tr.stats.channel,
-                )
-                for tr in cst
+        t0 = time.perf_counter()
+        # Single pass over cst that groups the traces by output file. The
+        # former per-file cst.select(...) costs O(nfiles * ntraces) fnmatch
+        # calls, which dominated the runtime for small rank counts. The
+        # trace order inside every group is the original cst order, so the
+        # written HDF5 content is identical.
+        groups: Dict[str, list] = {}
+        for tr in cst:
+            outf = h5_FMTSTR.format(
+                dir=self.corr_dir,
+                network=tr.stats.network,
+                station=tr.stats.station,
+                location=tr.stats.location,
+                channel=tr.stats.channel,
             )
-        )
+            groups.setdefault(outf, []).append(tr)
         # Better if the same cores keep writing to the same files
         # (ensured by the deterministic file partitioning upstream)
-        filelist.sort()
+        filelist = sorted(groups)
         self.logger.info(
             "Core %d writing to %d files." % (self.rank, len(filelist)))
 
         for outf in filelist:
-            net, stat, loc, cha = os.path.basename(outf).split(".")[0:4]
-            cstselect = cst.select(
-                network=net, station=stat, location=loc, channel=cha
-            )
+            cstselect = CorrStream(groups[outf])
             if self.options["subdivision"]["recombine_subdivision"]:
                 stack = cstselect.stack()
                 stacktag = "stack_%s" % str(self.options["read_len"])
@@ -764,6 +799,10 @@ class Correlator(logfactory.LoggingMPIBaseClass):
                         outf,
                     )
                     cdb.add_correlation(stack, stacktag)
+        self.logger.info(
+            "Core %d wrote %d files in %.2f s."
+            % (self.rank, len(filelist), time.perf_counter() - t0)
+        )
 
     def _recalulate_combinations(self, win):
         """
@@ -1013,7 +1052,25 @@ class Correlator(logfactory.LoggingMPIBaseClass):
                 yield win, write_flag
                 write_flag = False
 
-    def _pxcorr_matrix(self, A: np.ndarray) -> Tuple[np.ndarray, np.ndarray]:
+    def _pxcorr_matrix(
+            self, A: np.ndarray,
+            rows: Optional[List[int]] = None) -> Tuple[np.ndarray, np.ndarray]:
+        """
+        Preprocess the trace matrix and cross-correlate it.
+
+        :param A: Matrix holding the traces of the window (one row per
+            trace).
+        :param rows: Indices of the correlation combinations to compute,
+            defaults to None. If None, every rank computes 1/psize of all
+            combinations (round robin) and an Allgatherv assembles the full
+            correlation matrix. If given, only ``combinations[ii]`` for
+            ``ii`` in ``rows`` are computed, no correlation-matrix
+            Allgatherv takes place, and the returned arrays hold exactly
+            one row per entry of ``rows``, in that order (a rank that owns
+            no rows gets empty arrays).
+        :return: The correlation matrix (ncombs x 2*sampleToSave+1,
+            float32) and the start lags (ncombs, float32).
+        """
         ntrc = A.shape[0]
         # time domain processing
         # map of traces on processes
@@ -1118,14 +1175,18 @@ class Correlator(logfactory.LoggingMPIBaseClass):
             np.ceil(corr_args["lengthToSave"] * self.sampling_rate)
         )
 
-        # Each rank allocates, fills, and holds only its own rows of the
-        # correlation matrix; an Allgatherv assembles the full matrix
-        # afterwards. This bounds the sustained memory per rank to
-        # 1/psize of the correlation matrix instead of the full size
-        # (the gathered matrix exists only transiently).
-        pmap = np.arange(csize) * self.psize / csize
-        pmap = pmap.astype(np.int32)
-        ind = np.arange(csize)[pmap == self.rank]
+        # Each rank allocates, fills, and holds only the rows it needs. In
+        # the default partition (rows=None) that is 1/psize of all
+        # combinations and an Allgatherv assembles the full matrix
+        # afterwards; with rows given, the caller preselected exactly the
+        # combinations this rank will write, so the gathered correlation
+        # matrix (and its Allgatherv) is not needed at all.
+        if rows is None:
+            pmap = np.arange(csize) * self.psize / csize
+            pmap = pmap.astype(np.int32)
+            ind = np.arange(csize)[pmap == self.rank]
+        else:
+            ind = np.asarray(rows, dtype=np.intp)
         self.logger.info(
             "Core %d correlating %d matrix rows" % (self.rank, ind.size)
         )
@@ -1150,6 +1211,8 @@ class Correlator(logfactory.LoggingMPIBaseClass):
         offsets = [starts[c[0]] - starts[c[1]] for c in owned]
         workers = max(1, (os.cpu_count() or 1) // self.psize)
         gpu = bool(self.options.get("gpu", False))
+        gpu_mem_bytes = int(
+            float(self.options.get("gpu_mem_gb", 2.0)) * 2 ** 30)
         device = 0
         if gpu:
             # Distribute the ranks of one node round-robin over the
@@ -1161,7 +1224,7 @@ class Correlator(logfactory.LoggingMPIBaseClass):
         C, startlags = _xcorr_from_spectra(
             B, owned, offsets, freqs, pw, irfftsize, sampleToSave,
             corr_args, self.sampling_rate, workers=workers, gpu=gpu,
-            device=device)
+            device=device, gpu_mem_bytes=gpu_mem_bytes)
 
         self.logger.info(
             "Core %d finished correlation for %d combinations."
@@ -1173,6 +1236,10 @@ class Correlator(logfactory.LoggingMPIBaseClass):
 
         ######################################
         # collect results
+        if rows is not None:
+            # this rank correlated exactly the combinations it will write;
+            # there is nothing to gather
+            return (C, startlags)
         if self.psize == 1:
             return (C, startlags)
         if csize:
@@ -1250,7 +1317,8 @@ def _xcorr_from_spectra(
     B: np.ndarray, combs, offsets, freqs: np.ndarray, pw: np.ndarray,
     irfftsize: int, sampleToSave: int, corr_args: dict,
     sampling_rate: float,
-        workers: int = 1, gpu: bool = False, device: int = 0
+        workers: int = 1, gpu: bool = False, device: int = 0,
+        gpu_mem_bytes: int = 2 ** 31
 ) -> Tuple[np.ndarray, np.ndarray]:
     """
     Cross-correlate the given combinations of spectral rows, batched over
@@ -1272,12 +1340,17 @@ def _xcorr_from_spectra(
     transformed independently, so threading does not alter results).
 
     With ``gpu=True``, the same operations run on a CUDA device through
-    CuPy (``cupyx.scipy.fft``). The results are *not* bitwise identical to
-    the host path (cuFFT differs from pocketfft in the last ULPs of the
-    single-precision transforms), but agree to within float32 round-off
-    (~1e-6 relative). The spectra ``B`` and the frequency vector are
-    transferred to the device once per call; the correlation matrix is
-    transferred back.
+    CuPy (``cupyx.scipy.fft``). The device computation runs entirely in
+    single precision: the spectra stay complex64 and only the phase
+    argument of the fractional-offset rotation is evaluated in float64
+    (many cluster GPUs, e.g. A40, are an order of magnitude slower in
+    float64) before being cast to complex64. The results agree with the
+    host path to within float32 round-off (~1e-6 relative; cuFFT differs
+    from pocketfft in the last ULPs of the single-precision transforms),
+    but are *not* bitwise identical. The spectra ``B`` and the frequency
+    vector are transferred to the device once per call; the correlation
+    matrix is transferred back and the CuPy memory pool is released so
+    that several MPI ranks can share one device.
 
     :param B: Spectral matrix (rows x fftsize), complex64.
     :param combs: Sequence of ``(i0, i1)`` row index pairs.
@@ -1296,6 +1369,9 @@ def _xcorr_from_spectra(
     :param gpu: Evaluate the correlations on a CUDA device (requires
         CuPy), defaults to False.
     :param device: CUDA device to use when ``gpu`` is True, defaults to 0.
+    :param gpu_mem_bytes: Device memory budget for one correlation chunk
+        when ``gpu`` is True (option ``co.gpu_mem_gb`` in bytes), defaults
+        to 2 GiB. Lower it when several MPI ranks share one GPU.
     :return: The correlation matrix (ncombs x 2*sampleToSave+1, float32)
         and the start lags (ncombs, float32). Both are host arrays.
     """
@@ -1339,7 +1415,7 @@ def _xcorr_from_spectra(
     # budget because its memory is the scarce resource during the batched
     # transforms (~70 bytes per sample and row).
     if gpu:
-        chunk_budget = 2 ** 31
+        chunk_budget = gpu_mem_bytes
     else:
         chunk_budget = 2 ** 29
     chunk = max(1, int(chunk_budget // (72 * B.shape[1])))
@@ -1364,20 +1440,29 @@ def _xcorr_from_spectra(
                 g = B_d[i0[s:e]]
                 cp.conj(g, out=g)
                 cp.multiply(g, B_d[i1[s:e]], out=g)
-                M = g.astype(np.complex128)
                 nz = fracs_d[s:e] != 0.0
                 if bool(nz.any()):
                     fracs_nz = fracs_d[s:e][nz]
-                    exp_mat = xp.exp(
-                        1j * freqs_d[np.newaxis, :] * fracs_nz[:, np.newaxis]
+                    # The phase argument is evaluated in float64 for
+                    # accuracy and cast to complex64 afterwards: many
+                    # cluster GPUs (e.g., A40) are an order of magnitude
+                    # slower in float64, and keeping the spectra complex64
+                    # halves the transform cost relative to complex128.
+                    phase = (
+                        freqs_d[np.newaxis, :] * fracs_nz[:, np.newaxis]
                         * 2 * np.pi)
-                    M[nz] = g[nz] * exp_mat
-                tmp = cpfft.irfft(M, axis=1).real
+                    exp_mat = xp.exp(1j * phase).astype(np.complex64)
+                    g[nz] = g[nz] * exp_mat
+                # complex64 in -> float32 out
+                tmp = cpfft.irfft(g, axis=1).real
                 # cut the center and shift zero lag to the center
                 C_d[s:e] = xp.concatenate(
                     (tmp[:, -sampleToSave:], tmp[:, : sampleToSave + 1]),
                     axis=1) / norm[s:e, np.newaxis]
             C = cp.asnumpy(C_d)
+            # Release the pooled device memory so that many MPI ranks can
+            # share one GPU without each holding its peak allocation.
+            cp.get_default_memory_pool().free_all_blocks()
         return C, startlags
 
     if corr_args["normalize_correlation"]:
