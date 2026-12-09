@@ -6,7 +6,7 @@
 [![codecov](https://codecov.io/gh/PeterMakus/SeisMIC/branch/main/graph/badge.svg?token=DYVHODB6LN)](https://codecov.io/gh/PeterMakus/SeisMIC)
 [![DOI](https://img.shields.io/badge/DOI-10.26443/seismica.v3i1.1099-blue)](https://doi.org/10.26443/seismica.v3i1.1099)
 [![PyPI](https://img.shields.io/pypi/v/seismic)](https://pypi.org/project/seismic/)
-[![Python 3.11](https://img.shields.io/badge/python-3.11+-blue.svg)](https://www.python.org/downloads/release/python-3110/)
+[![Python 3.10–3.14](https://img.shields.io/badge/python-3.10%E2%80%933.14-blue.svg)](https://www.python.org/downloads/)
 
 ## Monitoring Velocity Changes using Ambient Seismic Noise
 SeisMIC (**Seismological Monitoring using Interferometric Concepts**) is a python software that emerged from the miic library. **SeisMIC** provides functionality to apply some concepts of seismic interferometry to different data of elastic waves. Its main use case is the monitoring of temporal changes in a mediums Green's Function (i.e., monitoring of temporal velocity changes).
@@ -23,7 +23,21 @@ SeisMIC (**Seismological Monitoring using Interferometric Concepts**) is a pytho
 + Computation of velocity change (dv/v) time series
 + Postprocessing of dv/v time series
 + Plotting of dv/v time-series
++ Computing the waveform coherence
 + Inverting dv/v onto a spatial grid
++ **New:** Ambient noise spectroscopy: dv/v from single-station spectra, without computing correlations
+
+All heavy computations are parallelised with MPI (`mpirun -n <N> python ...`).
+
+### Ambient Noise Spectroscopy
+The `seismic.spectroscopy` module implements the method of
+[Sens-Schoenfelder (2026)](https://doi.org/10.1093/gji/ggag333). It measures
+velocity changes from the fluctuating part of amplitude spectra and
+cross-spectra of the raw noise, so no correlations are needed. Spectrograms
+are computed in parallel and stored in HDF5 databases that can be extended
+later. The method is currently only available on the `dev` branch and will be
+part of the next release (0.10.0). See the
+[spectroscopy tutorial](https://github.com/PeterMakus/SeisMIC/blob/dev/examples/spectroscopy.ipynb).
 
 **SeisMIC** handles correlations and data in an [ObsPy](https://github.com/obspy/obspy)-like manner.
 
@@ -42,7 +56,7 @@ pip install seismic
 pip install jupyter
 ```
 ### Installation from Source Code
-To obtain the lates features, you can install SeisMIC from its source code, available on GitHub.
+To obtain the latest features, you can install SeisMIC from its source code, available on GitHub.
 
 **Developers should download the ``dev`` branch**
 
@@ -71,6 +85,9 @@ conda activate seismic
 # Install the package in editable mode
 pip install -e .
 
+# Or, with the test and documentation dependencies
+pip install -e ".[tests,docs]"
+
 # If you want to execute the tutorials, you will have to install jupyter as well
 pip install jupyter
 ```
@@ -78,10 +95,19 @@ pip install jupyter
 ## Getting started
 Access SeisMIC's documentation [here](https://petermakus.github.io/SeisMIC/index.html).
 
-SeisMIC comes with a few tutorials (Jupyter notebooks). You can find those in the `examples/` directory.
+SeisMIC comes with tutorials as Jupyter notebooks in the `examples/` directory. From the next release on, they are also rendered with their outputs in the documentation.
+
++ [`tutorial.ipynb`](https://github.com/PeterMakus/SeisMIC/blob/dev/examples/tutorial.ipynb): download data, compute correlations and the waveform coherence, and get your first dv/v curves
++ [`spatial.ipynb`](https://github.com/PeterMakus/SeisMIC/blob/dev/examples/spatial.ipynb): invert dv/v onto a map
++ [`spectroscopy.ipynb`](https://github.com/PeterMakus/SeisMIC/blob/dev/examples/spectroscopy.ipynb): measure dv/v with ambient noise spectroscopy and compare it with coda stretching
+
+## What's new?
+See the [changelog](CHANGELOG.md) for the changes in each version, including what is on `dev` but not yet released.
 
 ## Acknowledging the Use of SeisMIC in your Work
 If you should use SeisMIC to create published scientific content please cite the SeisMIC paper: [Makus, P., & Sens-Schönfelder, C. (2024). SeisMIC-an Open Source Python Toolset to Compute Velocity Changes from Ambient Seismic Noise.](https://doi.org/10.26443/seismica.v3i1.1099).
+
+If you use the ambient noise spectroscopy module, please also cite [Sens-Schoenfelder, C. (2026). Ambient noise spectroscopy for efficient monitoring of unbiased seismic velocity changes. *Geophys. J. Int.*, 247, ggag333.](https://doi.org/10.1093/gji/ggag333)
 
 ## Reporting Bugs / Contact the developers
 This version is an early release. If you encounter any issues or unexpected behaviour, please [open an issue](https://github.com/PeterMakus/SeisMIC/issues/new/choose) here on GitHub.
