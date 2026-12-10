@@ -67,6 +67,12 @@ class Monitor(logfactory.LoggingMPIBaseClass):
         super().__init__()
         self.set_logger(loglvl, logdir)
         warnlog = logging.getLogger('py.warnings')
+        # Do not keep a stale (potentially closed) default file handler from
+        # a previously configured class around
+        for h in list(warnlog.handlers):
+            if isinstance(h, logging.FileHandler) \
+                    and h.name == logfactory.HANDLERNAME_FILE:
+                warnlog.removeHandler(h)
         warnlog.addHandler([h for h in self.logger.parent.handlers if
                             isinstance(h, logging.FileHandler)][0])
         self.logger.debug('Warn logger has handler: {}'.format(

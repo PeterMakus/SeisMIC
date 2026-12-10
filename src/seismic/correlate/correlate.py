@@ -118,6 +118,12 @@ class Correlator(logfactory.LoggingMPIBaseClass):
         logdir = os.path.join(self.proj_dir, options["log_subdir"])
         self.set_logger(options["log_level"], logdir)
         warnlog = logging.getLogger("py.warnings")
+        # Do not keep a stale (potentially closed) default file handler from
+        # a previously configured class around
+        for h in list(warnlog.handlers):
+            if isinstance(h, logging.FileHandler) \
+                    and h.name == logfactory.HANDLERNAME_FILE:
+                warnlog.removeHandler(h)
         warnlog.addHandler(
             [
                 h
