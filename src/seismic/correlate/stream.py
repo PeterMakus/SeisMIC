@@ -468,14 +468,14 @@ class CorrBulk(object):
         shifted versions  of reference trace stored in ``ref_trc``. The range
         of shifting to be tested is given in ``shift_range`` in seconds.
         It is used in a symmetric way from -``shift_range``
-        to +``shift_range``. Shifting ist
+        to +``shift_range``. Shifting is
         tested ``shift_steps`` times. ``shift_steps`` should be an odd number
         to test zero shifting. The best match (shifting amount and
         corresponding correlation value) is calculated in specified time
         windows. Multiple time
         windows may be specified in ``tw``.
 
-        :param ref_trc: Refernce trace for the shifting, defaults to None
+        :param ref_trc: Reference trace for the shifting, defaults to None
         :type ref_trc: Optional[np.ndarray], optional
         :param tw: Time window(s) to check the shifting in, defaults to None.
         :type tw: Optional[List[float]], optional
@@ -491,7 +491,7 @@ class CorrBulk(object):
             about
             zero lag time, e.g. [start,end] will result in time windows
             [-end:-start] and [start:end] being used simultaneousy
-        :param return_sim_mat: Return simmilarity matrix?, defaults to False
+        :param return_sim_mat: Return similarity matrix?, defaults to False
         :type return_sim_mat: bool, optional
         :return: A DV object holding a shift value.
         :rtype: DV
@@ -1242,7 +1242,7 @@ class CorrStream(Stream):
         :rtype: :class`~seismic.correlate.stream.CorrStream`
         """
 
-        # Seperate if there are different stations channel and or locations
+        # Separate if there are different stations channel and or locations
         # involved
         if stack_len == 0:
             return stack_st_by_group(
@@ -1730,7 +1730,7 @@ def stack_st_by_group(
 
     :param st: input Stream
     :type st: Stream
-    :param regard_loc: Seperate data with different location code
+    :param regard_loc: Separate data with different location code
     :type regard_loc: bool
     :param norm_traces: norm each trace by its maximum before stacking.
             Defaults to false
@@ -1759,8 +1759,8 @@ def stack_st(st: CorrStream, weight: str, norm: bool = True) -> CorrTrace:
 
     :param st: input Stream
     :type st: CorrStream
-    :param weight: type of weigthing to use. Either `mean` or `by_length`
-    :type weigth: str
+    :param weight: type of weighting to use. Either `mean` or `by_length`
+    :type weight: str
     :param norm: Should the traces be normalised by their absolute maximum
         prior to stacking?
     :type norm: bool

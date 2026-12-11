@@ -125,7 +125,7 @@ def plot_spct_series(
         elif norm_method == 'max':
             S = np.divide(S, np.nanmax(S, axis=1)[:, np.newaxis])
         else:
-            raise ValueError('Normalisation method %s unkown.' % norm_method)
+            raise ValueError('Normalisation method %s unknown.' % norm_method)
     elif norm == 't':
         if norm_method == 'linalg':
             S = np.divide(S, np.linalg.norm(S, axis=0))
@@ -136,9 +136,9 @@ def plot_spct_series(
         elif norm_method == 'max':
             S = np.divide(S, np.nanmax(S, axis=0))
         else:
-            raise ValueError('Normalisation method %s unkown.' % norm_method)
+            raise ValueError('Normalisation method %s unknown.' % norm_method)
     else:
-        raise ValueError('Normalisation %s unkown.' % norm)
+        raise ValueError('Normalisation %s unknown.' % norm)
     if cmap == 'batlow':
         cmap = colors.LinearSegmentedColormap.from_list(
             'batlow', np.loadtxt(batlow))

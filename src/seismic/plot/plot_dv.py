@@ -164,14 +164,14 @@ def plot_technical_dv(
     if (value_type == 'stretch') and (method == 'single_ref'):
 
         tit = "Single reference dv/v"
-        # Find order of magnitude of max strech
+        # Find order of magnitude of max stretch
         oom = -int(np.floor(np.log10(stretch_vect.max()/5)))
         dv_tick_delta = round(stretch_vect.max()/5, oom)
         dv_y_label = "dv/v"
         # plotting velocity requires to flip the stretching axis
     elif (value_type == 'stretch') and (method == 'multi_ref'):
 
-        # Find order of magnitude of max strech
+        # Find order of magnitude of max stretch
         oom = -int(np.floor(np.log10(stretch_vect.max()/5)))
         tit = "Multi reference dv/v"
         dv_tick_delta = round(stretch_vect.max()/5, oom)

@@ -55,7 +55,7 @@ def probability(
     if np.any(t < -atol/vel):
         raise ValueError('t has to be >= 0')
     # if t is an array and dist is a 2D array, create a 3D output
-    # by broacasting t onto a 3D array of shape (dist.shape[0], dist.shape[1],
+    # by broadcasting t onto a 3D array of shape (dist.shape[0], dist.shape[1],
     # t.shape[0])
     if isinstance(t, np.ndarray):
         t = t[:, np.newaxis, np.newaxis]
@@ -85,7 +85,7 @@ def compute_grid_dist(
 
     :param x: X coordinate axis
     :type x: np.ndarray
-    :param y: y coordiante axis
+    :param y: y coordinate axis
     :type y: np.ndarray
     :param x0: x-position of point
     :type x0: float
@@ -199,7 +199,7 @@ def data_variance(
     if bandwidth <= 0:
         raise ValueError('The bandwidth has to be > 0 Hz.')
     if freq_c <= 0:
-        raise ValueError('The centre frequeny has to be > 0 Hz.')
+        raise ValueError('The centre frequency has to be > 0 Hz.')
     T = 1/bandwidth
     p1 = np.sqrt(1-corr**2)/(2*corr)
     nom = 6*np.sqrt(np.pi/2)*T
@@ -728,7 +728,7 @@ class DVGrid(object):
             np.ndarray, np.ndarray, np.ndarray, np.ndarray,
             Tuple[float, float], float, float]:
         """
-        Extract the reqired infos from a iterator over dv.
+        Extract the required infos from a iterator over dv.
 
         :param dvs: station-specific dvs to be used for the inversion
         :type dvs: Iterable[DV]
@@ -1004,7 +1004,7 @@ class DVGrid(object):
         :return: List of dv/v curves that have been aligned
         :rtype: List[DV]
         """
-        # identifiy the dvs that have already been shifted earlier
+        # identify the dvs that have already been shifted earlier
         # and remove them from the list
         dvs = [
             dv for dv in dvs if dv.dv_processing.get('aligned', False)
@@ -1013,7 +1013,7 @@ class DVGrid(object):
         dvs = [dv for dv in dvs if dv_starts(dv, utc, corr_thres)]
         if not len(dvs):
             return dvs
-        # Compute the foward value at each of the remaining dvs
+        # Compute the forward value at each of the remaining dvs
         if hasattr(self, 'vel_change'):
             shifts = self.forward_model(self.vel_change, dvs, utc)
             if np.any(np.isnan(shifts)):

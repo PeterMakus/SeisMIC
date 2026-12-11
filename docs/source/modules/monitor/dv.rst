@@ -16,13 +16,13 @@
 Reading and Handling of DV objects
 ----------------------------------
 
-**SeisMIC** uses :py:class:`~seismic.monitor.dv.DV` objects to handle velocity changes. Those can for example saved, loaded, and plotted.
+**SeisMIC** uses :py:class:`~seismic.monitor.dv.DV` objects to handle velocity changes. These can, for example, be saved, loaded, and plotted.
 There are also a number of processing functions and methods that use :py:class:`~seismic.monitor.dv.DV` objects.
 
 Read a DV Object from Disk
 ++++++++++++++++++++++++++
 
-Most likely, you will want to read the velocity changes that were computed in the previous step. **SeisMIC** uses binary ``npz`` format to
+Most likely, you will want to read the velocity changes that were computed in the previous step. **SeisMIC** uses the binary ``npz`` format to
 store those. You will find the files in the folder that you have defined earlier (i.e., in the yaml file).
 Load the object with :py:func:`seismic.monitor.dv.read_dv`. It only takes one argument: the path to the dv object.
 
@@ -49,7 +49,7 @@ You can create a plot of the dv object with :py:meth:`seismic.monitor.dv.DV.plot
 .. image:: ../../figures/vchange.png
 
 
-Stacking/Averaging Results from several stretching estimations
+Stacking/Averaging Results from Several Stretching Estimations
 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 
 As shown by `Illien et al. (2023) <https://doi.org/10.1093/gji/ggad038>`_
@@ -59,14 +59,14 @@ component combinations or stations can be averaged to create more robust velocit
 This is implemented in the function :py:func:`seismic.monitor.monitor.average_components`.
 
 
-Inverting Velocity Changes onto a spatial grid
+Inverting Velocity Changes onto a Spatial Grid
 ++++++++++++++++++++++++++++++++++++++++++++++
 
 The module `seismic.monitor.spatial` implements the surface wave spatial inversion as proposed by
 `Obermann et al. (2013) <https://agupubs.onlinelibrary.wiley.com/doi/full/10.1002/2013JB010399>`_.
 
-In pratice, you will create one :py:class:`~seismic.monitor.spatial.DVGrid` and invert for each time t that you will want to
-have a separate map of. 
+In practice, you will create one :py:class:`~seismic.monitor.spatial.DVGrid` and invert for each time t for which you want
+a separate map.
 
 If you want to commit an inverse crime, the forward solution is also implemented in
 :py:meth:`~seismic.monitor.spatial.DVGrid.forward_model`. Equally, you can compute the
@@ -76,5 +76,5 @@ For further details and a more thorough how-to, refer to the `spatial tutorial <
 
 .. note::
 
-    :py:class:`~seismic.monitor.spatial.DVGrid` can access many of the required arguments from the :py:class:`~seismic.monitor.dv.DV` object.
+    :py:class:`~seismic.monitor.spatial.DVGrid` can access many of the required arguments from the :py:class:`~seismic.monitor.dv.DV` object,
     such as the used frequency band or the coda lapse times. In some cases, you might want to overwrite those values though.

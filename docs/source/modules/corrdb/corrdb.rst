@@ -20,7 +20,7 @@ In **SeisMIC**, correlations are stored in `HDF5 <https://www.hdfgroup.org/downl
 This has the advantage of avoiding potential overhead caused by large amounts of correlation files.
 SeisMIC's implementation relies on modified `h5py <https://www.h5py.org/>`_ classes. After computing your
 correlations as shown in the earlier steps, they will be saved in one file *per component-combination*
-(default since **SeisMIC 0.5.0**) or one file *per station combination* (for older databanks). You can
+(default since **SeisMIC 0.5.0**) or one file *per station combination* (for older databases). You can
 alter this setting in your *params.yaml*.
 
 **Example for one file per component-combination:**
@@ -39,7 +39,7 @@ of the station ``IU.HRV``.
     correlation for ``TA-IU.M58A-HRV`` but only for ``IU-TA.HRV-M58A``.
 
 As a user, you will only ever be calling the :py:class:`~seismic.db.corr_hdf5.CorrelationDataBase` class.
-The only function of this class is to return a :py:class:`~seismic.db.corr_hdf5.DBHandler`, which hold all the
+The only function of this class is to return a :py:class:`~seismic.db.corr_hdf5.DBHandler`, which holds all the
 "useful" functions. To call :py:class:`~seismic.db.corr_hdf5.CorrelationDataBase`, use a context manager like so:
 
 >>> from seismic.db.corr_hdf5 import CorrelationDataBase
@@ -50,17 +50,17 @@ The only function of this class is to return a :py:class:`~seismic.db.corr_hdf5.
 .. warning::
 
     Do not call :py:class:`~seismic.db.corr_hdf5.DBHandler` directly! This might lead to unexpected behaviour or
-    even dataloss due to corrupted hdf5 files.
+    even data loss due to corrupted hdf5 files.
 
 .. warning::
 
-    If you should for some reason decide to not use the context manager, you will have to close the hdf5 file
+    If, for some reason, you decide not to use the context manager, you will have to close the hdf5 file
     with :py:meth:`seismic.db.corr_hdf5.DBHandler._close` to avoid corrupting your files!
 
 Reading Correlations
 ++++++++++++++++++++
 
-The most common usecase is probably that you will want to access correlations that **SeisMIC** computed
+The most common use case is probably that you will want to access correlations that **SeisMIC** computed
 for you (as shown earlier). To do so, you can use the :py:meth:`~seismic.db.corr_hdf5.DBHandler.get_data`
 method:
 
@@ -68,10 +68,10 @@ method:
 >>> with CorrelationDataBase('/path/to/myfile.h5', mode='r') as cdb:
 >>>     cst = cdb.get_data(
 >>>         tag='subdivision', network='IU-IU', station='*', channel='??Z-??Z', location='00-00', corr_start=None, corr_end=None)
->>> # cst is a CorrStream object on that we can use our known methods
+>>> # cst is a CorrStream object on which we can use our known methods
 >>> print(type(cst))
-<class 'seismic.correltea.stream.CorrStream'>
->>> #cst.count()
+<class 'seismic.correlate.stream.CorrStream'>
+>>> cst.count()
 289
 
 As you can see, we use station combination codes (described in the *note* box above) to identify data. All arguments accept wildcards.
@@ -83,27 +83,27 @@ Tags
 
 **SeisMIC** uses the following standard tags:
 
-1. ``subdivision``: Are the unstacked correlations with the the correlation length of ``corr_len`` as defined in our `yaml file <../correlate/get_started.html#setting-the-parameters>`_.
-2. ``stack_$stacklen$`` : Is the standard tag for correlation stacks, where $stacklen$ should be replaced by the stack length in seconds.
+1. ``subdivision``: The unstacked correlations with the correlation length of ``corr_len`` as defined in our `yaml file <../correlate/get_started.html#setting-the-parameters>`_.
+2. ``stack_$stacklen$``: The standard tag for correlation stacks, where $stacklen$ should be replaced by the stack length in seconds.
 
 
 Obtain correlation parameters
 #############################
 
 You might want to get the dictionary that you used to produce the correlations in the file. You can do that by using
-:py:meth:`seismic.corr_hdf5.corrdb.DBHandler.get_corr_options`.
+:py:meth:`seismic.db.corr_hdf5.DBHandler.get_corr_options`.
 
-Getting an overview over available data
+Getting an overview of available data
 #######################################
 
 Once you have a sufficiently large dataset, you might be confused about which data you have already produced.
 In this case, **SeisMIC** offers several methods to make your life a little easier:
 
-1. :py:meth:`seismic.corr_hdf5.corrdb.DBHandler.get_available_starttimes`: Returns a dictionary
+1. :py:meth:`seismic.db.corr_hdf5.DBHandler.get_available_starttimes`: Returns a dictionary
    of available starttimes for your chosen network, station, and channel combinations (wildcards are allowed).
-2. :py:meth:`seismic.corr_hdf5.corrdb.DBHandler.get_available_channels`:
+2. :py:meth:`seismic.db.corr_hdf5.DBHandler.get_available_channels`:
    Returns the available channel combinations for a given station combination.
-3. **Access the DBHandler like a dictionary**: Just like in h5py, it is possible to access the :py:class:`~seismic.db.corr_hdf5.corrdb.DBHandler` like a dictionary. The logic works as follows:
+3. **Access the DBHandler like a dictionary**: Just like in h5py, it is possible to access the :py:class:`~seismic.db.corr_hdf5.DBHandler` like a dictionary. The logic works as follows:
    dbh[tag][netcomb][statcomb][chacomb][corr_start][corr_end]
 
 Following the logic of the structure above, we can get a list of all available tags as follows:
@@ -131,7 +131,7 @@ you will have to pay attention to a couple of particularities:
     from seismic.db.corr_hdf5 import CorrelationDataBase
     from seismic.correlate.stream import CorrStream
 
-    # For this example, we are just gonna create an empty CorrStream
+    # For this example, we will just create an empty CorrStream
     # Of course, this will not really add any data to the file
     cst = CorrStream()
 
@@ -148,7 +148,7 @@ Why won't SeisMIC allow me to write into an old file again?
 ###########################################################
 
 Sometimes when re-executing your correlation workflow, you might encounter a ``PermissionError``. This happens whenever you change your processing
-parameters in your *params.yaml* file under *corr*. Essentially, SeisMIC prevents you from mixing correlations that have been processed in different
+parameters in your *params.yaml* file under *co*. Essentially, SeisMIC prevents you from mixing correlations that have been processed in different
 ways. **So if you want to recompute your correlations with a new set of processing parameters, you need to write them to a different folder!**
     
     
