@@ -1246,12 +1246,12 @@ class Correlator(logfactory.LoggingMPIBaseClass):
         # inverse transforms run batched and (if more than one core is
         # available to this rank) in parallel. Bitwise identical to the
         # former per-combination loop. The worker count shares the cores
-        # of the node between the MPI ranks.
+        # allocated to this job between the MPI ranks.
         combinations = self.options["combinations"]
         starts = self.options["starttime"]
         owned = [combinations[ii] for ii in ind]
         offsets = [starts[c[0]] - starts[c[1]] for c in owned]
-        workers = max(1, (os.cpu_count() or 1) // self.psize)
+        workers = max(1, _available_cpus() // self.psize)
         gpu = bool(self.options.get("gpu", False))
         gpu_mem_bytes = int(
             float(self.options.get("gpu_mem_gb", 2.0)) * 2 ** 30)
@@ -1616,6 +1616,32 @@ def _file_owner(outf: str, psize: int) -> int:
             hashlib.md5(outf.encode()).digest()[:8], 'big') % psize
         _FILE_OWNER_CACHE[(outf, psize)] = owner
         return owner
+
+
+def _available_cpus() -> int:
+    """
+    The number of CPUs this process may actually run on.
+
+    On a batch system such as SLURM, :func:`os.cpu_count` returns the
+    number of cores of the *whole node*, not the cores allocated to the
+    job. Using it to size thread pools makes every MPI rank spawn
+    workers for cores it was never granted, so the ranks together
+    oversubscribe the allocation and slow each other down.
+    :func:`os.sched_getaffinity` instead reports the cores in this
+    process' CPU affinity mask, i.e. the cores the job scheduler
+    actually assigned (Linux only; macOS does not provide it). If a
+    rank is bound to a single core, its affinity set has size 1 and the
+    rank runs its transforms single-threaded; unbound ranks see all
+    allocated cores and share them between the ranks via the division
+    by ``psize``.
+
+    :return: Number of usable CPUs (at least 1)
+    """
+    try:
+        return max(1, len(os.sched_getaffinity(0)))
+    except AttributeError:
+        # macOS and other platforms without sched_getaffinity
+        return os.cpu_count() or 1
 
 
 def _combined_net_stat_loc_cha(

@@ -12,6 +12,7 @@ Last Modified: Thursday, 26th February 2026 12:18:44 pm
 
 from copy import deepcopy
 from math import e
+from types import SimpleNamespace
 import unittest
 import warnings
 from unittest import mock
@@ -2310,6 +2311,37 @@ class TestFileOwner(unittest.TestCase):
         first = correlate._file_owner(f, 4)
         correlate._FILE_OWNER_CACHE.clear()
         self.assertEqual(first, correlate._file_owner(f, 4))
+
+
+class TestAvailableCpus(unittest.TestCase):
+    """
+    Tests the CPU count used to size the FFT thread pools: on a batch
+    system the process' CPU affinity mask (the cores the scheduler
+    actually allocated) must be used, not ``os.cpu_count``, which
+    reports all cores of the node and makes the ranks oversubscribe
+    their allocation.
+    """
+    def test_uses_sched_getaffinity(self):
+        # sched_getaffinity exists on Linux; create=True lets the patch
+        # also apply on macOS, where the attribute does not exist.
+        with mock.patch.object(
+                correlate.os, 'sched_getaffinity', create=True,
+                return_value=set(range(5))):
+            self.assertEqual(correlate._available_cpus(), 5)
+
+    def test_falls_back_to_cpu_count(self):
+        # Platforms without sched_getaffinity (macOS): replace the os
+        # module reference in the correlate module entirely so that the
+        # attribute is genuinely absent there.
+        fake_os = SimpleNamespace(cpu_count=lambda: 7)
+        with mock.patch.object(correlate, 'os', fake_os):
+            self.assertEqual(correlate._available_cpus(), 7)
+
+    def test_cpu_count_none_yields_one(self):
+        # os.cpu_count() may return None on some platforms
+        fake_os = SimpleNamespace(cpu_count=lambda: None)
+        with mock.patch.object(correlate, 'os', fake_os):
+            self.assertEqual(correlate._available_cpus(), 1)
 
 
 if __name__ == "__main__":
