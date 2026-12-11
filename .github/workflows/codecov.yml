@@ -1,5 +1,10 @@
 name: CodeCov
 on: [push, pull_request]
+# id-token lets the Codecov action authenticate with GitHub OIDC, so no
+# CODECOV_TOKEN secret is needed.
+permissions:
+  contents: read
+  id-token: write
 jobs:
   run:
     runs-on: ubuntu-latest
@@ -32,5 +37,7 @@ jobs:
     - name: Upload Coverage to Codecov
       uses: codecov/codecov-action@v7
       with:
-        token: ${{ secrets.CODECOV_TOKEN }}
+        use_oidc: true
+        files: ./coverage.xml
+        disable_search: true
         fail_ci_if_error: false
