@@ -1034,7 +1034,7 @@ def _adjacent_filepattern(
                                                      starttime.microsecond)
                 elif tpart in ['%y', '%Y']:
                     thistime = datetime.datetime(
-                        starttime.year - inc, starttime.month, starttime.day,
+                        starttime.year + inc, starttime.month, starttime.day,
                         starttime.hour, starttime.minute, starttime.second,
                         starttime.microsecond)
     fname = _current_filepattern(ID, thistime, fs)
@@ -1062,7 +1062,7 @@ def _fs_translate(part: str, ID: str, starttime: datetime.datetime) -> str:
     """
     IDlist = ID.split('.')
     if ('(' in part) and (')' in part):
-        trans = re.search('(.*?)', part).group(0)
+        trans = re.search(r'\(.*?\)', part).group(0)
     else:
         trans = None
     # in case there is something to translate remove from the filepart

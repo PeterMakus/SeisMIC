@@ -7,6 +7,24 @@ Versions before 1.0.0 are summarised from the
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-11
+
+### Fixed
+- `Monitor.compute_components_average('AutoComponents')`, the default, always
+  raised a `TypeError`.
+- `Monitor.compute_velocity_change` raised an `UnboundLocalError` instead of
+  the intended `ValueError` when the lapse time window was longer than
+  `lengthToSave` and `compute_tt` was `False`.
+- Replacements in file structure descriptors of `read_from_filesystem`
+  (e.g., `%CHA('BH','')`) were never applied.
+- `read_from_filesystem` stepped in the wrong direction for file structures
+  whose finest time unit is the year (`%Y`).
+
+### Changed
+- Test coverage raised from 77% to 87%, with new tests for `Monitor`, the
+  local file system readers, and the waveform coherence and stretching
+  helpers.
+
 ## [1.0.0] - 2026-12-11
 
 The first stable release. The version numbers 0.8.x, 0.9.x, 0.10.0 and 0.11.0
@@ -185,7 +203,9 @@ First official release: data download from FDSN or local SDS archives,
 cross-, self- and autocorrelations, HDF5 correlation databases, dv/v
 estimation, plotting tools, and pre- and postprocessing functions.
 
-[Unreleased]: https://github.com/PeterMakus/SeisMIC/compare/v0.7.2-beta...dev
+[Unreleased]: https://github.com/PeterMakus/SeisMIC/compare/v1.0.1...dev
+[1.0.1]: https://github.com/PeterMakus/SeisMIC/compare/v1.0.0...v1.0.1
+[1.0.0]: https://github.com/PeterMakus/SeisMIC/compare/v0.7.2-beta...v1.0.0
 [0.7.2]: https://github.com/PeterMakus/SeisMIC/compare/v0.6.192-beta...v0.7.2-beta
 [0.6.192]: https://github.com/PeterMakus/SeisMIC/compare/v0.6.5-beta...v0.6.192-beta
 [0.6.5]: https://github.com/PeterMakus/SeisMIC/compare/v0.5.23-beta...v0.6.5-beta

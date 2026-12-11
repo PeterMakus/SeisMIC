@@ -403,5 +403,147 @@ class TestEstimateReftrShifts(unittest.TestCase):
             self.assertNotIn('sim_mat', v)
 
 
+class TestTimeWindowsCreationScalar(unittest.TestCase):
+    def test_scalar_start_scalar_width(self):
+        out = sm.time_windows_creation(5, 10)
+        self.assertEqual(len(out), 1)
+        np.testing.assert_array_equal(out[0], np.arange(5, 15))
+
+    def test_scalar_start_list_width(self):
+        out = sm.time_windows_creation(5, [3, 7])
+        np.testing.assert_array_equal(out[0], np.arange(5, 8))
+
+    def test_list_start_list_width(self):
+        out = sm.time_windows_creation([0, 10], [3, 5])
+        np.testing.assert_array_equal(out[0], np.arange(0, 3))
+        np.testing.assert_array_equal(out[1], np.arange(10, 15))
+
+
+class TestComputeWFC(unittest.TestCase):
+    def setUp(self):
+        rng = np.random.default_rng(42)
+        self.ref = rng.standard_normal(101)
+        # rows: identical, inverted, scaled copy of the reference
+        self.mat = np.vstack((self.ref, -self.ref, 3*self.ref))
+        self.tw = sm.time_windows_creation([0, 10], 20)
+
+    def test_identical_rows(self):
+        for sides in ('both', 'left', 'right', 'single'):
+            with self.subTest(sides=sides):
+                corr = sm.compute_wfc(self.mat, self.tw, self.ref, sides)
+                self.assertEqual(corr.shape, (2, 3))
+                np.testing.assert_allclose(corr[:, 0], 1)
+                np.testing.assert_allclose(corr[:, 1], -1)
+                # normalised, so amplitude does not matter
+                np.testing.assert_allclose(corr[:, 2], 1)
+
+    def test_window_only_uses_selected_samples(self):
+        mat = self.ref.copy()
+        center = 50
+        # destroy everything outside the right-hand window 10..29
+        mat[:center + 10] = 0
+        mat[center + 30:] = 0
+        corr = sm.compute_wfc(mat, [np.arange(10, 30)], self.ref, 'right')
+        np.testing.assert_allclose(corr, 1)
+        with np.errstate(invalid='ignore'):
+            corr = sm.compute_wfc(
+                mat, [np.arange(10, 30)], self.ref, 'left')
+        self.assertTrue(np.all(np.isnan(corr)))
+
+    def test_1d_mat(self):
+        corr = sm.compute_wfc(self.ref, self.tw, self.ref, 'both')
+        self.assertEqual(corr.shape, (2, 1))
+        np.testing.assert_allclose(corr, 1)
+
+    def test_nans_removed(self):
+        mat = self.mat.copy()
+        mat[0, 0] = np.nan
+        corr = sm.compute_wfc(mat, self.tw, self.ref, 'right')
+        self.assertFalse(np.any(np.isnan(corr)))
+
+    def test_wrong_sides(self):
+        with self.assertRaises(ValueError):
+            sm.compute_wfc(self.mat, self.tw, self.ref, 'middle')
+
+    def test_wrong_ref_length(self):
+        with self.assertRaises(AssertionError):
+            sm.compute_wfc(self.mat, self.tw, self.ref[:-1], 'both')
+
+
+class TestWFCMultiReftr(unittest.TestCase):
+    def setUp(self):
+        rng = np.random.default_rng(3)
+        self.mat = rng.standard_normal((4, 61))
+        self.tw = sm.time_windows_creation([0], 20)
+
+    def test_single_reference(self):
+        ref = self.mat[1]
+        out = sm.wfc_multi_reftr(self.mat, ref, self.tw, 'both')
+        self.assertEqual(list(out.keys()), ['reftr_0'])
+        np.testing.assert_allclose(
+            out['reftr_0'], sm.compute_wfc(self.mat, self.tw, ref, 'both'))
+        np.testing.assert_allclose(out['reftr_0'][0, 1], 1)
+
+    def test_single_reference_2d(self):
+        ref = self.mat[1:2]
+        out = sm.wfc_multi_reftr(self.mat, ref, self.tw, 'both')
+        self.assertEqual(list(out.keys()), ['reftr_0'])
+
+    def test_several_references(self):
+        refs = self.mat[[0, 2, 3]]
+        out = sm.wfc_multi_reftr(self.mat, refs, self.tw, 'right')
+        self.assertEqual(sorted(out.keys()), ['reftr_0', 'reftr_1', 'reftr_2'])
+        for ii, row in enumerate([0, 2, 3]):
+            np.testing.assert_allclose(out['reftr_%d' % ii][0, row], 1)
+
+    def test_nan_in_reference(self):
+        ref = self.mat[0].copy()
+        ref[5] = np.nan
+        out = sm.wfc_multi_reftr(self.mat, ref, self.tw, 'both')
+        self.assertFalse(np.any(np.isnan(out['reftr_0'])))
+
+
+class TestTimeStretchApply(unittest.TestCase):
+    def setUp(self):
+        t = np.arange(201) - 100.
+        self.mat = np.vstack([np.exp(-(t/20)**2)*np.cos(t/4)]*3)
+
+    def test_zero_stretch_is_taper_only(self):
+        out = sm.time_stretch_apply(self.mat, np.zeros(3))
+        self.assertEqual(out.shape, self.mat.shape)
+        taper = sm.cosine_taper(self.mat.shape[1], 0.05)
+        np.testing.assert_allclose(out, self.mat*taper, atol=1e-12)
+
+    def test_2d_stretch_multiple_columns(self):
+        stretch = np.array([[0.01, 5.], [0.01, 5.], [0.01, 5.]])
+        out = sm.time_stretch_apply(self.mat, stretch)
+        out_1d = sm.time_stretch_apply(self.mat, np.full(3, .01))
+        np.testing.assert_allclose(out, out_1d)
+
+    def test_wrong_stretch_shape(self):
+        with self.assertRaises(ValueError):
+            sm.time_stretch_apply(self.mat, np.zeros((2, 1)))
+
+    def test_stretch_and_estimate_roundtrip(self):
+        # stretch the first trace and recover the stretch with the
+        # estimator (opposite sign conventions, see docstring: the estimate
+        # is the value that has to be applied to correct the stretch)
+        stretch = 0.02
+        out = sm.time_stretch_apply(self.mat[:1], np.array([stretch]))
+        dv = sm.time_stretch_estimate(
+            out, ref_trc=self.mat[0], stretch_range=0.05, stretch_steps=1001)
+        np.testing.assert_allclose(
+            np.squeeze(dv['value']), -stretch, atol=1e-3)
+
+    def test_single_sided(self):
+        mat = self.mat[:, 100:]
+        out = sm.time_stretch_apply(mat, np.array([0.]*3), single_sided=True)
+        taper = sm.cosine_taper(mat.shape[1], 0.05)
+        np.testing.assert_allclose(out, mat*taper, atol=1e-12)
+        out = sm.time_stretch_apply(mat, np.array([0.1]*3), single_sided=True)
+        # first sample (t=0) is not affected by stretching
+        self.assertAlmostEqual(out[0, 0], (mat*taper)[0, 0])
+
+
 if __name__ == "__main__":
     unittest.main()
