@@ -41,6 +41,9 @@ never released, so their changes are listed here.
   took 43 min instead of 4 h 38 min on the CPU.
 
 ### Changed
+- New SeisMIC logo (light and dark variants, icon and favicon in
+  `docs/source/figures/logo/`), used in the README, the docs header and the
+  tutorials. The docs now have a favicon.
 - **Breaking (header convention, 0.8.0):** in the mseed-style headers of
   `CorrTrace`, `evla`, `evlo` and `evel` now hold the coordinates of the
   virtual source (the first station in the trace name) and `stla`, `stlo`,
