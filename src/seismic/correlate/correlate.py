@@ -747,7 +747,14 @@ class Correlator(logfactory.LoggingMPIBaseClass):
         t_trc = time.perf_counter()
         # startlags and the rows of A hold one entry per pair
         # (comb_index, row_of_A), in that order
+        n_nonfinite = 0
         for ii, k in pairs:
+            # Windows where a trace is all zeros after gap filling produce
+            # normalisations that divide by 0, i.e. correlations that are
+            # NaN/inf throughout. They must neither be written nor stacked.
+            if not np.isfinite(A[k]).all():
+                n_nonfinite += 1
+                continue
             comb = self.options["combinations"][ii]
             startlag = startlags[k]
             endlag = (
@@ -767,6 +774,23 @@ class Correlator(logfactory.LoggingMPIBaseClass):
                 )
             )
         traces_time = time.perf_counter() - t_trc
+        if n_nonfinite:
+            # One warning per window and rank
+            self.logger.warning(
+                "Core %d skipped %d non-finite correlations in window %s"
+                % (
+                    self.rank,
+                    n_nonfinite,
+                    "%s-%s"
+                    % (
+                        min(starttime).strftime(TSTR_FMT),
+                        (
+                            min(starttime)
+                            + self.options["subdivision"]["corr_len"]
+                        ).strftime(TSTR_FMT),
+                    ),
+                )
+            )
         self.logger.info(
             "Core %d timing: window %.2f s, matrix %.2f s, traces %.2f s"
             % (self.rank, window_time, matrix_time, traces_time)
@@ -1374,12 +1398,16 @@ def _xcorr_from_spectra(
     the identity). The transforms are evaluated in batches and, if
     ``workers > 1``, in parallel.
 
-    Bitwise identical to a per-combination loop of the same operations: the
-    elementwise arithmetic keeps the very same operand order and dtypes
-    (complex64 products, complex128 phase rotation and spectra), and
-    ``scipy.fft`` and ``numpy.fft`` share the same pocketfft implementation
-    (verified bitwise for batched and threaded execution; each row is
-    transformed independently, so threading does not alter results).
+    Equal to a per-combination loop of the same operations: the elementwise
+    arithmetic keeps the very same operand order and dtypes (complex64
+    products, complex128 phase rotation and spectra), and ``scipy.fft`` and
+    ``numpy.fft`` share the same pocketfft implementation. The results are
+    bitwise identical on platforms where pocketfft does not vectorise the
+    batched transforms across rows (e.g. macOS/ARM); where it does (x86
+    SIMD), the batched irfft differs from row-by-row transforms in the last
+    float64 ULPs, so the cast to float32 agrees only to float32 round-off.
+    Each row is transformed independently, so threading does not alter
+    results.
 
     With ``gpu=True``, the same operations run on a CUDA device through
     CuPy (``cupyx.scipy.fft``). The device computation runs entirely in

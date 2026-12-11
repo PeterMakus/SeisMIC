@@ -652,6 +652,53 @@ class TestCorrrelator(unittest.TestCase):
         self.assertEqual(cst.count(), 3)
 
     @mock.patch("seismic.correlate.correlate.st_to_np_array")
+    def test_pxcorr_inner_skips_nonfinite(
+        self, st_a_mock, makedirs_mock, logging_mock, open_mock
+    ):
+        """
+        Correlations whose row is not entirely finite (e.g. NaN from a
+        zero-division after gap filling) must not end up in the returned
+        CorrStream; the finite ones keep their original order.
+        """
+        options = deepcopy(self.options)
+        options["co"]["combinations"] = [(0, 0), (0, 1), (0, 2)]
+        sc_mock = mock.Mock(Store_Client)
+        sc_mock.get_available_stations.return_value = [
+            ["lala", "lolo"],
+            ["lala", "lili"],
+        ]
+        sc_mock._translate_wildcards.return_value = [
+            ["lala", "lolo", "E"],
+            ["lala", "lili", "Z"],
+        ]
+        c = correlate.Correlator(options, sc_mock)
+        c.psize = 1
+        st_a_mock.return_value = (np.zeros((3, 5)), self.st)
+        A = np.ones((3, 5))
+        A[1] = np.nan
+        with mock.patch.object(c, "_pxcorr_matrix") as pxcm, \
+                mock.patch.object(c.logger, "warning") as warn_mock:
+            pxcm.return_value = (A, np.arange(3.) + 1.)
+            cst = c._pxcorr_inner(self.st, self.inv)
+        # combination (0, 1) is skipped, the others keep their order.
+        # self.st holds 3 channels of the same station, so the combined
+        # channel ids identify the combinations (combine_stats sorts the
+        # channel pair).
+        self.assertEqual(cst.count(), 2)
+        self.assertEqual(
+            cst[0].stats.channel,
+            "-".join(sorted(
+                [self.st[0].stats.channel, self.st[0].stats.channel])))
+        np.testing.assert_array_equal(np.ones(5), cst[0].data)
+        self.assertEqual(
+            cst[1].stats.channel,
+            "-".join(sorted(
+                [self.st[0].stats.channel, self.st[2].stats.channel])))
+        np.testing.assert_array_equal(np.ones(5), cst[1].data)
+        # one warning per window and rank
+        warn_mock.assert_called_once()
+
+    @mock.patch("seismic.correlate.correlate.st_to_np_array")
     def test_pxcorr_inner_many_combs_per_rank(
         self, st_a_mock, makedirs_mock, logging_mock, open_mock
     ):
@@ -1274,8 +1321,12 @@ class TestCorrrelator(unittest.TestCase):
 
 class TestXcorrFromSpectra(unittest.TestCase):
     """
-    The batched cross correlation must be bitwise identical to the former
-    per-combination loop (which is replicated in _reference below).
+    The batched cross correlation must match the former per-combination
+    loop (which is replicated in _reference below) to float32 round-off:
+    the results are bitwise identical on platforms where pocketfft does
+    not vectorise the batched transforms across rows (e.g. macOS/ARM),
+    but differ in the last ULPs where it does (x86 SIMD), so the
+    comparisons below tolerate float32 round-off.
     """
     def setUp(self):
         self.rng = np.random.default_rng(42)
@@ -1340,7 +1391,12 @@ class TestXcorrFromSpectra(unittest.TestCase):
             startlags[k] = -self.sampleToSave / fs - roffset
         return C, startlags
 
-    def test_bitwise_mixed_offsets(self):
+    def test_matches_reference_mixed_offsets(self):
+        """
+        The batched result equals the per-combination loop to float32
+        round-off (bitwise identity holds on some platforms only, where
+        pocketfft does not vectorise across rows).
+        """
         corr_args = {"center_correlation": False,
                      "normalize_correlation": True}
         C_ref, sl_ref = self._reference(corr_args)
@@ -1348,10 +1404,15 @@ class TestXcorrFromSpectra(unittest.TestCase):
             self.B, self.combs, self.offsets, self.freqs, self.pw,
             self.irfftsize, self.sampleToSave, corr_args, self.fs,
             workers=2)
-        np.testing.assert_array_equal(C, C_ref)
+        np.testing.assert_allclose(C, C_ref, rtol=1e-6, atol=1e-7)
         np.testing.assert_array_equal(sl, sl_ref)
 
-    def test_bitwise_no_norm_center(self):
+    def test_matches_reference_no_norm_center(self):
+        """
+        The batched result equals the per-combination loop to float32
+        round-off (bitwise identity holds on some platforms only, where
+        pocketfft does not vectorise across rows).
+        """
         corr_args = {"center_correlation": True,
                      "normalize_correlation": False}
         C_ref, sl_ref = self._reference(corr_args)
@@ -1359,10 +1420,15 @@ class TestXcorrFromSpectra(unittest.TestCase):
             self.B, self.combs, self.offsets, self.freqs, self.pw,
             self.irfftsize, self.sampleToSave, corr_args, self.fs,
             workers=1)
-        np.testing.assert_array_equal(C, C_ref)
+        np.testing.assert_allclose(C, C_ref, rtol=1e-6, atol=1e-7)
         np.testing.assert_array_equal(sl, sl_ref)
 
-    def test_bitwise_all_zero_offsets(self):
+    def test_matches_reference_all_zero_offsets(self):
+        """
+        The batched result equals the per-combination loop to float32
+        round-off (bitwise identity holds on some platforms only, where
+        pocketfft does not vectorise across rows).
+        """
         corr_args = {"center_correlation": False,
                      "normalize_correlation": True}
         offsets = [0.] * 300
@@ -1371,7 +1437,7 @@ class TestXcorrFromSpectra(unittest.TestCase):
             self.B, self.combs[:300], offsets, self.freqs, self.pw,
             self.irfftsize, self.sampleToSave, corr_args, self.fs,
             workers=2)
-        np.testing.assert_array_equal(C, C_ref)
+        np.testing.assert_allclose(C, C_ref, rtol=1e-6, atol=1e-7)
         np.testing.assert_array_equal(sl, sl_ref)
 
     def test_empty(self):
