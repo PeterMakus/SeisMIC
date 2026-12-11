@@ -1,6 +1,15 @@
 Ambient Noise Spectroscopy
 --------------------------
 
+.. warning::
+
+    The spectroscopy module is new in SeisMIC 1.0.0 and is still in **beta**.
+    Its interface, parameters and defaults may change in minor releases.
+    It has been validated against coda-wave stretching on single-station
+    data, but please check your results carefully (e.g., against
+    correlation-based dv/v) and report problems on
+    `GitHub <https://github.com/PeterMakus/SeisMIC/issues>`_.
+
 **SeisMIC** implements the ambient noise spectroscopy method of
 `Sens-Schoenfelder (2026, GJI 247, ggag333)
 <https://doi.org/10.1093/gji/ggag333>`_.
@@ -176,6 +185,12 @@ Further options of the spectrogram computation:
 
 Inter-station cross-spectra
 +++++++++++++++++++++++++++
+
+.. warning::
+
+    Inter-station cross-spectra are experimental. So far they have only been
+    tested on synthetic data and on the channels of a single station.
+    Results for real station pairs have not been validated yet.
 
 With ``combinations: 'between_stations'``, the Spectroscope computes the
 cross-spectrogram (eq. 16) of every pair of channels that belong to two

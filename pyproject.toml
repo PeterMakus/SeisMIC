@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "seismic"
-version = "0.11.0"
+version = "1.0.0"
 description = "Seismological Monitoring using Interferometric Concepts"
 readme = "README.md"
 license = "EUPL-1.2"
@@ -30,7 +30,7 @@ keywords = [
 classifiers = [
     "Programming Language :: Python :: 3",
     "Operating System :: OS Independent",
-    "Development Status :: 4 - Beta",
+    "Development Status :: 5 - Production/Stable",
     "Topic :: Utilities",
 ]
 requires-python = ">=3.10,<3.15"

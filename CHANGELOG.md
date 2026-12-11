@@ -2,16 +2,22 @@
 
 All notable changes to SeisMIC are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
-Versions before 0.11.0 are summarised from the
+Versions before 1.0.0 are summarised from the
 [GitHub release notes](https://github.com/PeterMakus/SeisMIC/releases).
 
-## [Unreleased] - 0.11.0 (on `dev`)
+## [Unreleased]
 
-The version numbers 0.8.x, 0.9.x and 0.10.0 were only used on `dev` and were
-never released, so their changes are listed here.
+## [1.0.0] - 2026-12-11
+
+The first stable release. The version numbers 0.8.x, 0.9.x, 0.10.0 and 0.11.0
+were only used on `dev` and were never released, so their changes are listed
+here. The new ambient noise spectroscopy module is still in **beta**: its
+interface and defaults may change in minor releases, and the inter-station
+cross-spectra have so far only been tested on synthetic data and one station
+of a single network.
 
 ### Added
-- **Ambient noise spectroscopy** (new module `seismic.spectroscopy`, #120):
+- **Ambient noise spectroscopy (beta)** (new module `seismic.spectroscopy`, #120):
   measure dv/v from the fluctuating part of single-station amplitude spectra
   and cross-spectra, without computing correlations, following
   [Sens-Schoenfelder (2026, GJI 247, ggag333)](https://doi.org/10.1093/gji/ggag333).
@@ -121,8 +127,10 @@ never released, so their changes are listed here.
 ### Removed
 - `CorrelationBulk.find_clock_shift` (deprecated since 0.7; use
   `measure_shift`).
-- The dead code behind `preprocess_subdiv`. The option is still forced to
-  `False` and will be removed in 1.0.0.
+- The deprecated `co.preprocess_subdiv` option (it was already forced to
+  `False`). Streams are always preprocessed before they are cut
+  into correlation windows. Parameter files that still contain the option
+  keep working, but issue a `DeprecationWarning`.
 
 ## [0.7.2] - 2026-09-08
 ### Changed
