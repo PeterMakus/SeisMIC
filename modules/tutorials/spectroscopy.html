@@ -1,0 +1,1204 @@
+<!DOCTYPE html>
+
+
+<html lang="en" data-content_root="../../" >
+
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>SeisMIC Tutorial: Ambient Noise Spectroscopy</title>
+  
+  
+  
+  <script data-cfasync="false">
+    document.documentElement.dataset.mode = localStorage.getItem("mode") || "";
+    document.documentElement.dataset.theme = localStorage.getItem("theme") || "";
+  </script>
+  <!--
+    this give us a css class that will be invisible only if js is disabled
+  -->
+  <noscript>
+    <style>
+      .pst-js-only { display: none !important; }
+
+    </style>
+  </noscript>
+  
+  <!-- Loaded before other Sphinx assets -->
+  <link href="../../_static/styles/theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+<link href="../../_static/styles/pydata-sphinx-theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+
+    <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=8f2a1f02" />
+    <link rel="stylesheet" type="text/css" href="../../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../../_static/mystnb.11b39860a7a0cbfd473a3ad8a317855267ff0bd372690045ca344a6b62be495e.css" />
+  
+  <!-- So that users can add custom icons -->
+  <script defer src="../../_static/scripts/fontawesome.js?digest=635c5482e65e7b04ff08"></script>
+  <!-- Pre-loaded scripts that we'll load fully later -->
+  <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
+<link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
+
+    <script src="../../_static/documentation_options.js?v=8d563738"></script>
+    <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
+    <script src="../../_static/copybutton.js?v=f281be69"></script>
+    <script>window.MathJax = {"options": {"processHtmlClass": "tex2jax_process|mathjax_process|math|output_area"}}</script>
+    <script defer="defer" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-mml-chtml.js"></script>
+    <script>DOCUMENTATION_OPTIONS.pagename = 'modules/tutorials/spectroscopy';</script>
+    <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
+    <link rel="icon" href="../../_static/favicon.ico"/>
+    <link rel="index" title="Index" href="../../genindex.html" />
+    <link rel="search" title="Search" href="../../search.html" />
+    <link rel="prev" title="Spatial Inversion of dv/v" href="spatial.html" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="color-scheme" content="light dark"/>
+  <meta name="docsearch:language" content="en"/>
+  <meta name="docsearch:version" content="" />
+  
+    
+    <script src="../../_static/searchtools.js"></script>
+    <script src="../../_static/language_data.js"></script>
+    <script src="../../searchindex.js"></script>
+  
+  </head>
+  <body data-default-mode="">
+  
+  
+  <div id="pst-skip-link" class="skip-link d-print-none"><a href="#main-content">Skip to main content</a></div>
+
+  
+  <div id="pst-scroll-pixel-helper"></div>
+  
+  <button type="button" class="btn rounded-pill" id="pst-back-to-top">
+    <i class="fa-solid fa-arrow-up"></i>Back to top</button>
+  
+  
+  
+  
+  <dialog id="pst-search-dialog">
+    
+<form class="bd-search d-flex align-items-center"
+      action="../../search.html"
+      method="get">
+  <i class="fa-solid fa-magnifying-glass"></i>
+  <input type="search"
+         class="form-control"
+         name="q"
+         placeholder="Search the docs ..."
+         aria-label="Search the docs ..."
+         autocomplete="off"
+         autocorrect="off"
+         autocapitalize="off"
+         spellcheck="false"/>
+  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+</form>
+  </dialog>
+
+  <div class="pst-async-banner-revealer d-none">
+  <aside id="bd-header-version-warning" class="d-none d-print-none" aria-label="Version warning"></aside>
+</div>
+
+  
+    <header id="pst-header" class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
+<div class="bd-header__inner bd-page-width">
+  <button type="button" class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="Site navigation" aria-expanded="false" aria-controls="pst-primary-sidebar-modal">
+    <span class="fa-solid fa-bars"></span>
+  </button>
+  
+  
+  <div class="col-lg-3 navbar-header-items__start">
+    
+      <div class="navbar-item">
+
+  
+    
+  
+
+<a class="navbar-brand logo" href="../../index.html">
+  
+  
+  
+  
+  
+    
+    
+      
+    
+    
+    <img src="../../_static/seismic_logo.svg" class="logo__image only-light" alt="SeisMIC"/>
+    <img src="../../_static/seismic_logo_dark.svg" class="logo__image only-dark pst-js-only" alt="SeisMIC"/>
+  
+  
+</a></div>
+    
+  </div>
+  
+  <div class="col-lg-9 navbar-header-items">
+    
+    <div class="me-auto navbar-header-items__center">
+      
+        <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../intro.html">
+    Introduction: Noise Interferometry with (Partial) Green’s Function Retrieval
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../get_started.html">
+    Getting Started with SeisMIC
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../trace_data.html">
+    Trace data
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../correlate.html">
+    Compute and Handle Correlations
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../corrdb.html">
+    Save and Load Correlations
+  </a>
+</li>
+
+            <li class="nav-item dropdown">
+                <button class="btn dropdown-toggle nav-item" type="button"
+                data-bs-toggle="dropdown" aria-expanded="false"
+                aria-controls="pst-nav-more-links">
+                    More
+                </button>
+                <ul id="pst-nav-more-links" class="dropdown-menu">
+                    
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../monitor.html">
+    Monitor Velocity Changes
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../spectroscopy.html">
+    Ambient Noise Spectroscopy
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../API.html">
+    SeisMIC API
+  </a>
+</li>
+
+
+<li class=" current active">
+  <a class="nav-link dropdown-item nav-internal" href="../tutorials.html">
+    Our tutorials: From Zero to Noise-Hero
+  </a>
+</li>
+
+                </ul>
+            </li>
+            
+  </ul>
+</nav></div>
+      
+    </div>
+    
+    
+    <div class="navbar-header-items__end">
+      
+        <div class="navbar-item navbar-persistent--container">
+          
+
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+        </div>
+      
+      
+        <div class="navbar-item">
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg me-1"></i>Dark</button></li>
+  </ul>
+</div></div>
+      
+        <div class="navbar-item"><ul class="navbar-icon-links"
+    aria-label="Icon Links">
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://github.com/PeterMakus/SeisMIC" title="GitHub" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-brands fa-square-github fa-lg" aria-hidden="true"></i><span class="visually-hidden">GitHub</span></a>
+        </li>
+</ul></div>
+      
+    </div>
+    
+  </div>
+  
+  
+    <div class="navbar-persistent--mobile">
+
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+    </div>
+  
+
+  
+    <button type="button" class="pst-navbar-icon sidebar-toggle secondary-toggle" aria-label="On this page" aria-expanded="false" aria-controls="pst-secondary-sidebar-modal">
+      <span class="fa-solid fa-outdent"></span>
+    </button>
+  
+</div>
+
+    </header>
+  
+
+  <div class="bd-container">
+    <div class="bd-container__inner bd-page-width">
+      
+      
+      
+      <dialog id="pst-primary-sidebar-modal" tabindex="-1"></dialog>
+      <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar">
+        
+
+  
+  <div class="sidebar-header-items sidebar-primary__section">
+    
+    
+      <div class="sidebar-header-items__center">
+        
+          
+          
+            <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../intro.html">
+    Introduction: Noise Interferometry with (Partial) Green’s Function Retrieval
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../get_started.html">
+    Getting Started with SeisMIC
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../trace_data.html">
+    Trace data
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../correlate.html">
+    Compute and Handle Correlations
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../corrdb.html">
+    Save and Load Correlations
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../monitor.html">
+    Monitor Velocity Changes
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../spectroscopy.html">
+    Ambient Noise Spectroscopy
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../API.html">
+    SeisMIC API
+  </a>
+</li>
+
+
+<li class="nav-item current active">
+  <a class="nav-link nav-internal" href="../tutorials.html">
+    Our tutorials: From Zero to Noise-Hero
+  </a>
+</li>
+
+  </ul>
+</nav></div>
+          
+        
+      </div>
+    
+    
+    
+      <div class="sidebar-header-items__end">
+        
+          <div class="navbar-item">
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg me-1"></i>Dark</button></li>
+  </ul>
+</div></div>
+        
+          <div class="navbar-item"><ul class="navbar-icon-links"
+    aria-label="Icon Links">
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://github.com/PeterMakus/SeisMIC" title="GitHub" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-brands fa-square-github fa-lg" aria-hidden="true"></i><span class="visually-hidden">GitHub</span></a>
+        </li>
+</ul></div>
+        
+      </div>
+    
+  </div>
+  
+    <div class="sidebar-primary-items__start sidebar-primary__section">
+        <div class="sidebar-primary-item pst-sidebar-collapse"><button type="button" id="pst-collapse-sidebar-button" aria-expanded="true" aria-controls="pst-primary-sidebar">
+  <svg class="pst-icon" role="img" aria-hidden="true" focusable="false" viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg">
+    <path fill="currentColor" d="M3 15.5C2.36232 15.5 1.74874 15.2564 1.28478 14.8189C0.820828 14.3815 0.541576 13.7832 0.504167 13.1467L0.5 13L0.5 3C0.499965 2.36232 0.743605 1.74874 1.18107 1.28478C1.61854 0.820828 2.21676 0.541576 2.85333 0.504167L3 0.5L13 0.5C13.6377 0.499965 14.2513 0.743605 14.7152 1.18107C15.1792 1.61854 15.4584 2.21676 15.4958 2.85333L15.5 3L15.5 13C15.5 13.6377 15.2564 14.2513 14.8189 14.7152C14.3815 15.1792 13.7832 15.4584 13.1467 15.4958L13 15.5L3 15.5ZM3 13.8333L10.5 13.8333L10.5 2.16667L3 2.16667C2.79589 2.16669 2.59889 2.24163 2.44636 2.37726C2.29383 2.5129 2.19638 2.69979 2.1725 2.9025L2.16667 3L2.16667 13C2.16669 13.2041 2.24163 13.4011 2.37726 13.5536C2.5129 13.7062 2.69979 13.8036 2.9025 13.8275L3 13.8333ZM6.65583 10.325L6.5775 10.2558L4.91083 8.58917C4.76735 8.44567 4.68116 8.25476 4.66843 8.05223C4.65569 7.84971 4.71729 7.6495 4.84167 7.48917L4.91083 7.41083L6.5775 5.74417C6.72747 5.59471 6.9287 5.50794 7.14032 5.50148C7.35194 5.49502 7.55809 5.56935 7.7169 5.70937C7.8757 5.8494 7.97525 6.04463 7.99533 6.25539C8.01541 6.46616 7.95451 6.67667 7.825 6.84417L7.75583 6.9225L6.67917 8L7.75583 9.0775C7.89931 9.22099 7.98551 9.41191 7.99824 9.61443C8.01097 9.81695 7.94938 10.0172 7.825 10.1775L7.75583 10.2558C7.61234 10.3993 7.42142 10.4855 7.2189 10.4982C7.01638 10.511 6.81617 10.4494 6.65583 10.325Z"/>
+  </svg>
+  <span class="pst-collapse-sidebar-label">Collapse Sidebar</span>
+  <span class="pst-expand-sidebar-label">Expand Sidebar</span>
+</button></div>
+        <div class="sidebar-primary-item">
+
+<nav class="bd-docs-nav bd-links"
+     aria-label="Section Navigation">
+  <p class="bd-links__title" role="heading" aria-level="1">Section Navigation</p>
+  <div class="bd-toc-item navbar-nav"><ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="tutorial.html"><strong>SeisMIC</strong> Tutorial</a></li>
+
+
+</ul>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="spatial.html">Spatial Inversion of dv/v</a></li>
+
+</ul>
+<ul class="current nav bd-sidenav">
+<li class="toctree-l1 current active"><a aria-current="page" class="current reference internal" href="#"><strong>SeisMIC</strong> Tutorial: Ambient Noise Spectroscopy</a></li>
+</ul>
+</div>
+</nav></div>
+    </div>
+  
+  
+  <div class="sidebar-primary-items__end sidebar-primary__section">
+      <div class="sidebar-primary-item">
+<div id="ethical-ad-placement"
+      class="flat"
+      data-ea-publisher="readthedocs"
+      data-ea-type="readthedocs-sidebar"
+      data-ea-manual="true">
+</div></div>
+  </div>
+
+
+      </div>
+      
+      <main id="main-content" class="bd-main" role="main">
+        
+        
+          <div class="bd-content">
+            <div class="bd-article-container">
+              
+              <div class="bd-header-article d-print-none">
+<div class="header-article-items header-article__inner">
+  
+    <div class="header-article-items__start">
+      
+        <div class="header-article-item">
+
+<nav aria-label="Breadcrumb" class="d-print-none">
+  <ul class="bd-breadcrumbs">
+    
+    <li class="breadcrumb-item breadcrumb-home">
+      <a href="../../index.html" class="nav-link" aria-label="Home">
+        <i class="fa-solid fa-house"></i>
+      </a>
+    </li>
+    
+    <li class="breadcrumb-item"><a href="../tutorials.html" class="nav-link">Our tutorials: From Zero to Noise-Hero</a></li>
+    
+    <li class="breadcrumb-item active" aria-current="page"><span class="ellipsis"><strong>SeisMIC</strong> Tutorial: Ambient Noise Spectroscopy</span></li>
+  </ul>
+</nav>
+</div>
+      
+    </div>
+  
+  
+</div>
+</div>
+              
+              
+              
+                
+<div id="searchbox"></div>
+                <article class="bd-article">
+                  
+  <section class="tex2jax_ignore mathjax_ignore" id="seismic-tutorial-ambient-noise-spectroscopy">
+<h1><strong>SeisMIC</strong> Tutorial: Ambient Noise Spectroscopy<a class="headerlink" href="#seismic-tutorial-ambient-noise-spectroscopy" title="Link to this heading">#</a></h1>
+<p><img alt="SeisMIC logo" src="../../_images/seismic_logo_header.png" /></p>
+<p>In the following, we will go through a simple example to compute a velocity change from ambient noise <em>spectra</em> using <strong>SeisMIC</strong>, following the ambient noise spectroscopy method of
+<a class="reference external" href="https://doi.org/10.1093/gji/ggag333">Sens-Schoenfelder (2026, GJI 247, ggag333)</a>.</p>
+<p>The source code is hosted here: <a class="reference external" href="https://github.com/PeterMakus/SeisMIC">SeisMIC</a>.</p>
+<p>The documentation, which this notebook is based upon is located here:
+<a class="reference external" href="https://petermakus.github.io/SeisMIC/">SeisMIC Documentation</a>.</p>
+<p>As an exercise, we will use data from one channel of the station <code class="docutils literal notranslate"><span class="pre">X9.IR1</span></code> to investigate the coseismic velocity change caused by the M7.2 2016 Zhupanov earthquake
+(see <a class="reference external" href="https://doi.org/10.1029/2022JB025738">Makus et. al., 2023</a>) - the same data set as in the <a class="reference internal" href="tutorial.html"><span class="std std-doc">correlation-based tutorial</span></a>.</p>
+<p>The idea of ambient noise spectroscopy is simple: instead of stretching the coda of the correlation functions, we measure the stretching of the <strong>fluctuating part of the amplitude spectrum</strong> of the continuous noise. Each spectrum is split into a smooth part <span class="math notranslate nohighlight">\(A_s\)</span> (dominated by the noise source) and a fluctuating part <span class="math notranslate nohighlight">\(A_f\)</span> (the medium’s spectral fingerprint). Only the latter is sensitive to velocity changes, while changes of the source spectrum are captured by <span class="math notranslate nohighlight">\(A_s\)</span> and removed by a normalisation. Since no correlations have to be computed, the method is computationally efficient.</p>
+<p>Without further ado, we’ll dive right into it starting with the data.</p>
+<section id="get-the-data">
+<h2>1. Get the data<a class="headerlink" href="#get-the-data" title="Link to this heading">#</a></h2>
+<p>We reuse the data of the first tutorial: one month… well, eleven days of continuous data recorded by the East-West component of station <code class="docutils literal notranslate"><span class="pre">X9.IR1</span></code> (Kamchatka) around the Zhupanov earthquake (2016-01-30 03:25 UTC).</p>
+<p>If you have already executed the <a class="reference internal" href="tutorial.html"><span class="std std-doc">tutorial</span></a>, the data are already in <code class="docutils literal notranslate"><span class="pre">./data</span></code> and this cell will skip the download.</p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">obspy.clients.fdsn</span><span class="w"> </span><span class="kn">import</span> <span class="n">Client</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">obspy</span><span class="w"> </span><span class="kn">import</span> <span class="n">UTCDateTime</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">seismic.trace_data.waveform</span><span class="w"> </span><span class="kn">import</span> <span class="n">Store_Client</span>
+
+<span class="c1"># Get notebook path for future reference of the database:</span>
+<span class="k">try</span><span class="p">:</span> <span class="n">ipynb_path</span>
+<span class="k">except</span> <span class="ne">NameError</span><span class="p">:</span> <span class="n">ipynb_path</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">getcwd</span><span class="p">()</span>
+
+<span class="n">os</span><span class="o">.</span><span class="n">chdir</span><span class="p">(</span><span class="n">ipynb_path</span><span class="p">)</span>
+
+<span class="n">root</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">ipynb_path</span><span class="p">,</span> <span class="s1">'data'</span><span class="p">)</span>
+<span class="n">os</span><span class="o">.</span><span class="n">makedirs</span><span class="p">(</span><span class="n">root</span><span class="p">,</span> <span class="n">exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+
+<span class="n">starttime</span> <span class="o">=</span> <span class="n">UTCDateTime</span><span class="p">(</span><span class="mi">2016</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">25</span><span class="p">)</span>
+<span class="n">endtime</span> <span class="o">=</span> <span class="n">UTCDateTime</span><span class="p">(</span><span class="mi">2016</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">5</span><span class="p">)</span>
+<span class="n">network</span> <span class="o">=</span> <span class="s1">'X9'</span>
+<span class="n">station</span> <span class="o">=</span> <span class="s1">'IR1'</span>
+
+
+<span class="n">c</span> <span class="o">=</span> <span class="n">Client</span><span class="p">(</span><span class="s1">'GEOFON'</span><span class="p">)</span>
+<span class="n">sc</span> <span class="o">=</span> <span class="n">Store_Client</span><span class="p">(</span><span class="n">c</span><span class="p">,</span> <span class="n">root</span><span class="p">,</span> <span class="n">read_only</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+<span class="n">sc</span><span class="o">.</span><span class="n">download_waveforms_mdl</span><span class="p">(</span>
+    <span class="n">starttime</span><span class="p">,</span> <span class="n">endtime</span><span class="p">,</span> <span class="n">clients</span><span class="o">=</span><span class="p">[</span><span class="n">c</span><span class="p">],</span> <span class="n">network</span><span class="o">=</span><span class="n">network</span><span class="p">,</span>
+    <span class="n">station</span><span class="o">=</span><span class="n">station</span><span class="p">,</span> <span class="n">location</span><span class="o">=</span><span class="s1">'*'</span><span class="p">,</span> <span class="n">channel</span><span class="o">=</span><span class="s1">'HHE'</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<div class="output stderr highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>[2026-12-09 17:58:41,585] - obspy.clients.fdsn.mass_downloader - INFO: Initializing FDSN client(s) for https://geofon.gfz.de.
+[2026-12-09 17:58:41,598] - obspy.clients.fdsn.mass_downloader - INFO: Successfully initialized 1 client(s): https://geofon.gfz.de.
+[2026-12-09 17:58:41,599] - obspy.clients.fdsn.mass_downloader - INFO: Total acquired or preexisting stations: 0
+[2026-12-09 17:58:41,600] - obspy.clients.fdsn.mass_downloader - INFO: Client 'https://geofon.gfz.de' - Requesting unreliable availability.
+[2026-12-09 17:58:42,900] - obspy.clients.fdsn.mass_downloader - INFO: Client 'https://geofon.gfz.de' - Successfully requested availability (1.30 seconds)
+[2026-12-09 17:58:42,901] - obspy.clients.fdsn.mass_downloader - INFO: Client 'https://geofon.gfz.de' - Found 1 stations (1 channels).
+[2026-12-09 17:58:42,901] - obspy.clients.fdsn.mass_downloader - INFO: Client 'https://geofon.gfz.de' - Will attempt to download data from 1 stations.
+[2026-12-09 17:58:42,902] - obspy.clients.fdsn.mass_downloader - INFO: Client 'https://geofon.gfz.de' - Status for 11 time intervals/channels before downloading: IGNORE
+[2026-12-09 17:58:42,903] - obspy.clients.fdsn.mass_downloader - INFO: Client 'https://geofon.gfz.de' - No station information to download.
+[2026-12-09 17:58:42,903] - obspy.clients.fdsn.mass_downloader - INFO: ============================== Final report
+[2026-12-09 17:58:42,903] - obspy.clients.fdsn.mass_downloader - INFO: 0 MiniSEED files [0.0 MB] already existed.
+[2026-12-09 17:58:42,904] - obspy.clients.fdsn.mass_downloader - INFO: 0 StationXML files [0.0 MB] already existed.
+[2026-12-09 17:58:42,904] - obspy.clients.fdsn.mass_downloader - INFO: Client 'https://geofon.gfz.de' - Acquired 0 MiniSEED files [0.0 MB].
+[2026-12-09 17:58:42,904] - obspy.clients.fdsn.mass_downloader - INFO: Client 'https://geofon.gfz.de' - Acquired 0 StationXML files [0.0 MB].
+[2026-12-09 17:58:42,904] - obspy.clients.fdsn.mass_downloader - INFO: Downloaded 0.0 MB in total.
+</pre></div>
+</div>
+</div>
+</div>
+</section>
+<section id="compute-the-spectrogram">
+<h2>2. Compute the spectrogram<a class="headerlink" href="#compute-the-spectrogram" title="Link to this heading">#</a></h2>
+<p>The :class:<code class="docutils literal notranslate"><span class="pre">~seismic.spectroscopy.spectroscope.Spectroscope</span></code> object reads the continuous waveform data from the archive (here: the local SDS structure in <code class="docutils literal notranslate"><span class="pre">data/mseed</span></code>), cuts it into short windows (default: 2048 samples at 20 Hz, i.e., 102.4 s, with 50 % overlap), tapers them, and computes their spectra on a <strong>linear</strong> frequency axis. For single channels, the power spectrum is averaged over <code class="docutils literal notranslate"><span class="pre">n_avg</span></code> consecutive windows and the amplitude is defined as the square root of that average; for channel pairs of the same station (<code class="docutils literal notranslate"><span class="pre">combinations:</span> <span class="pre">'same_station'</span></code>), the complex cross-spectrum is averaged over <code class="docutils literal notranslate"><span class="pre">n_avg</span></code> windows before the modulus is taken (eq. 16 of the paper).</p>
+<p>The spectrograms are stored in hdf5 files (one per channel) in <code class="docutils literal notranslate"><span class="pre">spec['subdir']</span></code>.</p>
+<p>The calendar time windows for the later dv/v measurements are taken from the <code class="docutils literal notranslate"><span class="pre">dv</span></code> block of the parameters (here: one value per day).</p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">obspy.clients.fdsn</span><span class="w"> </span><span class="kn">import</span> <span class="n">Client</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">seismic.spectroscopy.spectroscope</span><span class="w"> </span><span class="kn">import</span> <span class="n">Spectroscope</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">seismic.trace_data.waveform</span><span class="w"> </span><span class="kn">import</span> <span class="n">Store_Client</span>
+
+<span class="n">params</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="s1">'proj_dir'</span><span class="p">:</span> <span class="n">root</span><span class="p">,</span>
+    <span class="s1">'log_subdir'</span><span class="p">:</span> <span class="s1">'log'</span><span class="p">,</span>
+    <span class="s1">'log_level'</span><span class="p">:</span> <span class="s1">'WARNING'</span><span class="p">,</span>
+    <span class="s1">'fig_subdir'</span><span class="p">:</span> <span class="s1">'figures'</span><span class="p">,</span>
+    <span class="s1">'net'</span><span class="p">:</span> <span class="p">{</span><span class="s1">'network'</span><span class="p">:</span> <span class="s1">'X9'</span><span class="p">,</span> <span class="s1">'station'</span><span class="p">:</span> <span class="s1">'IR1'</span><span class="p">,</span> <span class="s1">'component'</span><span class="p">:</span> <span class="s1">'E'</span><span class="p">},</span>
+    <span class="s1">'spec'</span><span class="p">:</span> <span class="p">{</span>
+        <span class="s1">'subdir'</span><span class="p">:</span> <span class="s1">'spectrograms'</span><span class="p">,</span>
+        <span class="s1">'dv_subdir'</span><span class="p">:</span> <span class="s1">'vel_change_spec'</span><span class="p">,</span>
+        <span class="s1">'plot_vel_change'</span><span class="p">:</span> <span class="kc">True</span><span class="p">,</span>
+        <span class="s1">'sampling_rate'</span><span class="p">:</span> <span class="mi">20</span><span class="p">,</span>          <span class="c1"># Hz - data are downsampled</span>
+        <span class="s1">'win_len'</span><span class="p">:</span> <span class="mf">102.4</span><span class="p">,</span>             <span class="c1"># s - 2048 samples at 20 Hz</span>
+        <span class="s1">'overlap'</span><span class="p">:</span> <span class="mf">0.5</span><span class="p">,</span>
+        <span class="s1">'n_avg'</span><span class="p">:</span> <span class="mi">1</span><span class="p">,</span>
+        <span class="s1">'combinations'</span><span class="p">:</span> <span class="s1">'single'</span><span class="p">,</span>     <span class="c1"># or 'same_station'</span>
+        <span class="s1">'averaging'</span><span class="p">:</span> <span class="s1">'median'</span><span class="p">,</span>        <span class="c1"># averaging within a time step</span>
+        <span class="s1">'remove_response'</span><span class="p">:</span> <span class="kc">False</span><span class="p">,</span>
+        <span class="s1">'split'</span><span class="p">:</span> <span class="p">{</span>
+            <span class="s1">'method'</span><span class="p">:</span> <span class="s1">'gaussian'</span><span class="p">,</span>
+            <span class="s1">'args'</span><span class="p">:</span> <span class="p">{</span><span class="s1">'smooth'</span><span class="p">:</span> <span class="mf">1.0</span><span class="p">}},</span>  <span class="c1"># quefrency cut-off in Hz^-1</span>
+        <span class="s1">'freq_min'</span><span class="p">:</span> <span class="mf">1.5</span><span class="p">,</span>
+        <span class="s1">'freq_max'</span><span class="p">:</span> <span class="mf">5.0</span><span class="p">,</span>
+        <span class="s1">'stretch_range'</span><span class="p">:</span> <span class="mf">0.03</span><span class="p">,</span>
+        <span class="s1">'stretch_steps'</span><span class="p">:</span> <span class="mi">1001</span><span class="p">,</span>
+        <span class="s1">'dt_ref'</span><span class="p">:</span> <span class="p">{</span><span class="s1">'win_inc'</span><span class="p">:</span> <span class="mi">0</span><span class="p">,</span> <span class="s1">'method'</span><span class="p">:</span> <span class="s1">'mean'</span><span class="p">,</span> <span class="s1">'percentile'</span><span class="p">:</span> <span class="mi">50</span><span class="p">}},</span>
+    <span class="s1">'dv'</span><span class="p">:</span> <span class="p">{</span><span class="s1">'start_date'</span><span class="p">:</span> <span class="s1">'2016-01-25'</span><span class="p">,</span> <span class="s1">'end_date'</span><span class="p">:</span> <span class="s1">'2016-02-05'</span><span class="p">,</span>
+           <span class="c1"># 6-hour windows, moved in steps of one hour</span>
+           <span class="s1">'win_len'</span><span class="p">:</span> <span class="mi">21600</span><span class="p">,</span> <span class="s1">'date_inc'</span><span class="p">:</span> <span class="mi">3600</span><span class="p">}}</span>
+
+<span class="c1"># read from the local archive (download if necessary)</span>
+<span class="n">sc</span> <span class="o">=</span> <span class="n">Store_Client</span><span class="p">(</span><span class="n">Client</span><span class="p">(</span><span class="s1">'GEOFON'</span><span class="p">),</span> <span class="n">root</span><span class="p">,</span> <span class="n">read_only</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+
+<span class="n">s</span> <span class="o">=</span> <span class="n">Spectroscope</span><span class="p">(</span><span class="n">params</span><span class="p">,</span> <span class="n">store_client</span><span class="o">=</span><span class="n">sc</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">s</span><span class="o">.</span><span class="n">compute_spectra</span><span class="p">()</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<div class="output stderr highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>100%|██████████| 12/12 [00:08&lt;00:00,  1.37it/s]
+</pre></div>
+</div>
+</div>
+</div>
+<section id="the-raw-spectrogram">
+<h3>2.1 The raw spectrogram<a class="headerlink" href="#the-raw-spectrogram" title="Link to this heading">#</a></h3>
+<p>Let’s have a look at the spectrogram that was just computed and stored.</p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">seismic.spectroscopy.db</span><span class="w"> </span><span class="kn">import</span> <span class="n">SpectrogramDataBase</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">seismic.plot.plot_spectrum</span><span class="w"> </span><span class="kn">import</span> <span class="n">plot_spct_series</span>
+
+<span class="n">specfile</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span>
+    <span class="n">root</span><span class="p">,</span> <span class="n">params</span><span class="p">[</span><span class="s1">'spec'</span><span class="p">][</span><span class="s1">'subdir'</span><span class="p">],</span> <span class="s1">'X9.IR1.-.HHE.h5'</span><span class="p">)</span>
+<span class="k">with</span> <span class="n">SpectrogramDataBase</span><span class="p">(</span><span class="n">specfile</span><span class="p">,</span> <span class="n">mode</span><span class="o">=</span><span class="s1">'r'</span><span class="p">)</span> <span class="k">as</span> <span class="n">sdb</span><span class="p">:</span>
+    <span class="n">A</span><span class="p">,</span> <span class="n">freqs</span><span class="p">,</span> <span class="n">times</span> <span class="o">=</span> <span class="n">sdb</span><span class="o">.</span><span class="n">get_spectrogram</span><span class="p">(</span><span class="s1">'X9'</span><span class="p">,</span> <span class="s1">'IR1'</span><span class="p">,</span> <span class="s1">'-'</span><span class="p">,</span> <span class="s1">'HHE'</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s1">'Spectrogram shape (nf, n_times):'</span><span class="p">,</span> <span class="n">A</span><span class="o">.</span><span class="n">shape</span><span class="p">)</span>
+
+<span class="n">ax</span> <span class="o">=</span> <span class="n">plot_spct_series</span><span class="p">(</span><span class="n">A</span><span class="p">,</span> <span class="n">freqs</span><span class="p">,</span> <span class="n">times</span><span class="p">,</span> <span class="n">flim</span><span class="o">=</span><span class="p">(</span><span class="mf">0.2</span><span class="p">,</span> <span class="mi">10</span><span class="p">))</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Spectrogram shape (nf, n_times): (1025, 18546)
+</pre></div>
+</div>
+<img alt="../../_images/e8d0c142e927946f2be88df1ddd04de5a368b28f2bf5e9b32cbc6ed9541953ee.png" src="../../_images/e8d0c142e927946f2be88df1ddd04de5a368b28f2bf5e9b32cbc6ed9541953ee.png" />
+</div>
+</div>
+</section>
+</section>
+<section id="smooth-and-fluctuating-part-of-the-spectrum">
+<h2>3. Smooth and fluctuating part of the spectrum<a class="headerlink" href="#smooth-and-fluctuating-part-of-the-spectrum" title="Link to this heading">#</a></h2>
+<p>Every spectrum <span class="math notranslate nohighlight">\(A(f)\)</span> is now split along the <strong>frequency axis</strong> into a smooth part <span class="math notranslate nohighlight">\(A_s\)</span> and a fluctuating part <span class="math notranslate nohighlight">\(A_f\)</span> with <span class="math notranslate nohighlight">\(A = A_s + A_f\)</span>:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">A_s</span><span class="p">,</span> <span class="n">A_f</span> <span class="o">=</span> <span class="n">split_spectrum</span><span class="p">(</span><span class="n">A</span><span class="p">,</span> <span class="n">freqs</span><span class="p">,</span> <span class="n">method</span><span class="o">=</span><span class="s1">'gaussian'</span><span class="p">,</span> <span class="n">smooth</span><span class="o">=</span><span class="mf">1.0</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>The cut-offs are <strong>quefrencies</strong> in Hz<span class="math notranslate nohighlight">\(^{-1}\)</span> (= s): we treat the frequency spacing of the spectrogram as the sample interval of a “signal” <span class="math notranslate nohighlight">\(A(f)\)</span>. A quefrency of <span class="math notranslate nohighlight">\(q\)</span> Hz<span class="math notranslate nohighlight">\(^{-1}\)</span> therefore corresponds to spectral features that repeat every <span class="math notranslate nohighlight">\(1/q\)</span> Hz. The smooth part <span class="math notranslate nohighlight">\(A_s\)</span> contains the spectral variations slower than the quefrency cut-off <code class="docutils literal notranslate"><span class="pre">smooth</span></code>, the fluctuating part <span class="math notranslate nohighlight">\(A_f\)</span> is the remainder.</p>
+<p>Three methods are available:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">gaussian</span></code> (default): <span class="math notranslate nohighlight">\(A_s\)</span> is <span class="math notranslate nohighlight">\(A\)</span> smoothed with a Gaussian kernel of the standard deviation <code class="docutils literal notranslate"><span class="pre">width</span></code> in Hz.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">butterworth</span></code>: zero-phase Butterworth filters (<code class="docutils literal notranslate"><span class="pre">scipy.signal.sosfiltfilt</span></code>); <span class="math notranslate nohighlight">\(A_s\)</span> is low-passed at the quefrency <code class="docutils literal notranslate"><span class="pre">smooth</span></code>, <span class="math notranslate nohighlight">\(A_f = A - A_s\)</span>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">moving_average</span></code>: <span class="math notranslate nohighlight">\(A_s\)</span> is the moving average of <span class="math notranslate nohighlight">\(A\)</span> over <code class="docutils literal notranslate"><span class="pre">width</span></code> in Hz.</p></li>
+</ul>
+<p>If <code class="docutils literal notranslate"><span class="pre">width</span></code> is not given, it is derived from <code class="docutils literal notranslate"><span class="pre">smooth</span></code> such that the kernel attenuates a spectral ripple at the quefrency <code class="docutils literal notranslate"><span class="pre">smooth</span></code> to half of its amplitude, as the zero-phase Butterworth filter does. For the Gaussian this is <span class="math notranslate nohighlight">\(\sigma = \sqrt{\ln 2/2}/(\pi q) \approx 0.19\)</span> Hz for <span class="math notranslate nohighlight">\(q = 1\)</span> Hz<span class="math notranslate nohighlight">\(^{-1}\)</span>.</p>
+<p>We use the Gaussian here: on spectra with a large dynamic range (like the microseism peak in this data set), the Butterworth filter rings and the smooth part becomes negative in places, which the normalisation below cannot handle.</p>
+<p>Let’s plot all three parts:</p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">seismic.spectroscopy.spectra</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">split_spectrum</span><span class="p">,</span> <span class="n">normalise_fluctuations</span><span class="p">)</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">seismic.plot.plot_spectrum</span><span class="w"> </span><span class="kn">import</span> <span class="n">plot_spectrogram_split</span>
+
+<span class="n">split</span> <span class="o">=</span> <span class="n">params</span><span class="p">[</span><span class="s1">'spec'</span><span class="p">][</span><span class="s1">'split'</span><span class="p">]</span>
+<span class="n">A_s</span><span class="p">,</span> <span class="n">A_f</span> <span class="o">=</span> <span class="n">split_spectrum</span><span class="p">(</span>
+    <span class="n">A</span><span class="p">,</span> <span class="n">freqs</span><span class="p">,</span> <span class="n">method</span><span class="o">=</span><span class="n">split</span><span class="p">[</span><span class="s1">'method'</span><span class="p">],</span> <span class="o">**</span><span class="n">split</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'args'</span><span class="p">,</span> <span class="p">{}))</span>
+<span class="n">A_f_norm</span> <span class="o">=</span> <span class="n">normalise_fluctuations</span><span class="p">(</span><span class="n">A_f</span><span class="p">,</span> <span class="n">A_s</span><span class="p">)</span>
+
+<span class="n">fig</span><span class="p">,</span> <span class="n">axes</span> <span class="o">=</span> <span class="n">plot_spectrogram_split</span><span class="p">(</span><span class="n">A</span><span class="p">,</span> <span class="n">A_s</span><span class="p">,</span> <span class="n">A_f_norm</span><span class="p">,</span> <span class="n">freqs</span><span class="p">,</span> <span class="n">times</span><span class="p">,</span>
+                                   <span class="n">flim</span><span class="o">=</span><span class="p">(</span><span class="mf">0.5</span><span class="p">,</span> <span class="mi">10</span><span class="p">))</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<img alt="../../_images/9cd924a3004f2427de172b6c173d1adfc43436ec1cf6008926b6dd28dfed9d6f.png" src="../../_images/9cd924a3004f2427de172b6c173d1adfc43436ec1cf6008926b6dd28dfed9d6f.png" />
+</div>
+</div>
+<p>The smooth part carries most of the (source-dominated) energy and follows its changes in time. The normalised fluctuating part <span class="math notranslate nohighlight">\(A_{f,norm}\)</span> fluctuates around zero; it is this “fingerprint” of the medium whose stretching we measure.</p>
+<p>For comparison, here is the smooth part of one single spectrum for all three split methods:</p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">matplotlib.pyplot</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">plt</span>
+
+<span class="n">k</span> <span class="o">=</span> <span class="n">A</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">//</span> <span class="mi">2</span>  <span class="c1"># one arbitrary spectrum</span>
+<span class="n">fig</span><span class="p">,</span> <span class="n">ax</span> <span class="o">=</span> <span class="n">plt</span><span class="o">.</span><span class="n">subplots</span><span class="p">(</span><span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">8</span><span class="p">,</span> <span class="mi">4</span><span class="p">))</span>
+<span class="n">ax</span><span class="o">.</span><span class="n">semilogy</span><span class="p">(</span><span class="n">freqs</span><span class="p">,</span> <span class="n">A</span><span class="p">[:,</span> <span class="n">k</span><span class="p">],</span> <span class="n">color</span><span class="o">=</span><span class="s1">'k'</span><span class="p">,</span> <span class="n">alpha</span><span class="o">=</span><span class="mf">.4</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="s1">'raw'</span><span class="p">)</span>
+<span class="c1"># all three with the same quefrency cut-off of 1 Hz^-1</span>
+<span class="k">for</span> <span class="n">method</span><span class="p">,</span> <span class="n">args</span> <span class="ow">in</span> <span class="p">[(</span><span class="s1">'gaussian'</span><span class="p">,</span> <span class="p">{</span><span class="s1">'smooth'</span><span class="p">:</span> <span class="mf">1.0</span><span class="p">}),</span>
+                     <span class="p">(</span><span class="s1">'butterworth'</span><span class="p">,</span> <span class="p">{</span><span class="s1">'smooth'</span><span class="p">:</span> <span class="mf">1.0</span><span class="p">}),</span>
+                     <span class="p">(</span><span class="s1">'moving_average'</span><span class="p">,</span> <span class="p">{</span><span class="s1">'smooth'</span><span class="p">:</span> <span class="mf">1.0</span><span class="p">})]:</span>
+    <span class="n">A_s_m</span><span class="p">,</span> <span class="n">A_f_m</span> <span class="o">=</span> <span class="n">split_spectrum</span><span class="p">(</span><span class="n">A</span><span class="p">[:,</span> <span class="n">k</span><span class="p">],</span> <span class="n">freqs</span><span class="p">,</span> <span class="n">method</span><span class="p">,</span> <span class="o">**</span><span class="n">args</span><span class="p">)</span>
+    <span class="n">ax</span><span class="o">.</span><span class="n">semilogy</span><span class="p">(</span><span class="n">freqs</span><span class="p">,</span> <span class="n">A_s_m</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="sa">f</span><span class="s1">'$A_s$ (</span><span class="si">{</span><span class="n">method</span><span class="si">}</span><span class="s1">)'</span><span class="p">)</span>
+<span class="n">ax</span><span class="o">.</span><span class="n">set_xlim</span><span class="p">(</span><span class="mf">0.5</span><span class="p">,</span> <span class="mi">10</span><span class="p">)</span>
+<span class="n">ax</span><span class="o">.</span><span class="n">set_ylim</span><span class="p">(</span><span class="n">A</span><span class="p">[:,</span> <span class="n">k</span><span class="p">][</span><span class="n">freqs</span> <span class="o">&lt;</span> <span class="mi">10</span><span class="p">]</span><span class="o">.</span><span class="n">min</span><span class="p">(),</span> <span class="kc">None</span><span class="p">)</span>
+<span class="n">ax</span><span class="o">.</span><span class="n">set_xlabel</span><span class="p">(</span><span class="s1">'$f$ [Hz]'</span><span class="p">)</span>
+<span class="n">ax</span><span class="o">.</span><span class="n">set_ylabel</span><span class="p">(</span><span class="s1">'Amplitude'</span><span class="p">)</span>
+<span class="n">ax</span><span class="o">.</span><span class="n">legend</span><span class="p">()</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<div class="output text_plain highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>&lt;matplotlib.legend.Legend at 0x7017f32f90&gt;
+</pre></div>
+</div>
+<img alt="../../_images/cdb7d55f8cbd9f9cce4be615e1e196a1acf27262279a29ce78b85d9fb47d33a8.png" src="../../_images/cdb7d55f8cbd9f9cce4be615e1e196a1acf27262279a29ce78b85d9fb47d33a8.png" />
+</div>
+</div>
+</section>
+<section id="velocity-change-from-the-fluctuating-spectrum">
+<h2>4. Velocity change from the fluctuating spectrum<a class="headerlink" href="#velocity-change-from-the-fluctuating-spectrum" title="Link to this heading">#</a></h2>
+<p>The normalisation (eq. 12 of the paper) removes the smooth part from the fluctuating one:</p>
+<div class="math notranslate nohighlight">
+\[A_{f,norm} = A_f \cdot \sqrt{A_s \cdot A_{s,ref}}\,/\,A_s\]</div>
+<p>where <span class="math notranslate nohighlight">\(A_{s,ref}\)</span> defaults to the temporal mean of <span class="math notranslate nohighlight">\(A_s\)</span>. If the medium does not change, <span class="math notranslate nohighlight">\(A_{f,norm}\)</span> is stationary in time - even if the noise source changes. A velocity change, however, shifts all spectral features: <span class="math notranslate nohighlight">\(f \rightarrow f\cdot(1 + \mathrm{dv/v})\)</span>.</p>
+<p>The velocity change is measured by stretching <span class="math notranslate nohighlight">\(A_{f,norm}\)</span> of a reference spectrum and comparing it to all other spectra - exactly like the time-domain stretching method of SeisMIC, just on the frequency axis (which starts at 0 Hz) and restricted to the band [<code class="docutils literal notranslate"><span class="pre">freq_min</span></code>, <code class="docutils literal notranslate"><span class="pre">freq_max</span></code>] = 1.5 - 5 Hz.</p>
+<p><strong>Note that a velocity increase shifts spectral features towards higher frequencies (df/f = dv/v). The stored values follow the same convention as the time-domain dv/v of SeisMIC: a velocity drop shows as a drop in the plot.</strong></p>
+<p>The reference is extracted with the same semantics as <code class="docutils literal notranslate"><span class="pre">dv.dt_ref</span></code> in the correlation-based workflow (<code class="docutils literal notranslate"><span class="pre">win_inc=0</span></code>: a single reference averaged over the whole period; <code class="docutils literal notranslate"><span class="pre">win_inc&gt;0</span></code>: several references that are combined with the multi-reference alignment).</p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">dv</span> <span class="o">=</span> <span class="n">s</span><span class="o">.</span><span class="n">compute_velocity_change</span><span class="p">(</span><span class="s1">'X9'</span><span class="p">,</span> <span class="s1">'IR1'</span><span class="p">,</span> <span class="s1">'-'</span><span class="p">,</span> <span class="s1">'HHE'</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">dv</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>saving to X9_IR1_-_HHE_spectral
+spectral stretch velocity change estimate of X9.IR1.-.HHE.
+starttdate: Mon Jan 25 00:00:00 2016
+enddate: Fri Feb  5 05:00:00 2016
+
+processed with the following parameters: {'freq_min': 1.5, 'freq_max': 5.0, 'tw_start': 0.0, 'tw_len': 0.0, 'method': 'spectral', 'split': {'method': 'gaussian', 'args': {'smooth': 1.0}}, 'normalisation': 'eq12', 'sampling_rate': 20}
+</pre></div>
+</div>
+<img alt="../../_images/f78309905f44f75ae36a2b72a08fd495b6637dd27947b6db0bba1d76bb016875.png" src="../../_images/f78309905f44f75ae36a2b72a08fd495b6637dd27947b6db0bba1d76bb016875.png" />
+</div>
+</div>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">obspy</span><span class="w"> </span><span class="kn">import</span> <span class="n">UTCDateTime</span>
+
+<span class="n">eq_time</span> <span class="o">=</span> <span class="n">UTCDateTime</span><span class="p">(</span><span class="mi">2016</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">30</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="mi">25</span><span class="p">)</span><span class="o">.</span><span class="n">datetime</span>
+<span class="n">fig</span><span class="p">,</span> <span class="n">ax</span> <span class="o">=</span> <span class="n">dv</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span>
+    <span class="n">return_ax</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">normalize_simmat</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">sim_mat_Clim</span><span class="o">=</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">],</span>
+    <span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">9</span><span class="p">,</span> <span class="mi">11</span><span class="p">),</span> <span class="n">mark_time</span><span class="o">=</span><span class="n">eq_time</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<img alt="../../_images/d23c522c7381960a87386ae00ab59f6b6d4ac253b584e1864e1e7b93f0e0bde2.png" src="../../_images/d23c522c7381960a87386ae00ab59f6b6d4ac253b584e1864e1e7b93f0e0bde2.png" />
+</div>
+</div>
+</section>
+<section id="comparison-with-the-correlation-based-dv-v">
+<h2>5. Comparison with the correlation-based dv/v<a class="headerlink" href="#comparison-with-the-correlation-based-dv-v" title="Link to this heading">#</a></h2>
+<p>Let’s compare the spectral dv/v with the dv/v that was computed from the coda of the noise correlations in the <a class="reference internal" href="tutorial.html"><span class="std std-doc">tutorial</span></a> (if it is available in <code class="docutils literal notranslate"><span class="pre">data/vel_change</span></code>).</p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">glob</span><span class="w"> </span><span class="kn">import</span> <span class="n">glob</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">matplotlib.dates</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">mdates</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">seismic.monitor.dv</span><span class="w"> </span><span class="kn">import</span> <span class="n">read_dv</span>
+
+<span class="n">files</span> <span class="o">=</span> <span class="n">glob</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">root</span><span class="p">,</span> <span class="s1">'vel_change'</span><span class="p">,</span> <span class="s1">'DV-*.npz'</span><span class="p">))</span>
+<span class="n">dvs</span> <span class="o">=</span> <span class="p">[(</span><span class="n">dv</span><span class="p">,</span> <span class="s1">'spectroscopy'</span><span class="p">)]</span>
+<span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">files</span><span class="p">):</span>
+    <span class="n">dvs</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">read_dv</span><span class="p">(</span><span class="n">files</span><span class="p">[</span><span class="mi">0</span><span class="p">]),</span> <span class="s1">'coda stretching'</span><span class="p">))</span>
+
+<span class="n">fig</span><span class="p">,</span> <span class="n">ax</span> <span class="o">=</span> <span class="n">plt</span><span class="o">.</span><span class="n">subplots</span><span class="p">(</span><span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">9</span><span class="p">,</span> <span class="mi">4</span><span class="p">))</span>
+<span class="k">for</span> <span class="n">dvx</span><span class="p">,</span> <span class="n">label</span> <span class="ow">in</span> <span class="n">dvs</span><span class="p">:</span>
+    <span class="n">tt</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">t</span><span class="o">.</span><span class="n">datetime</span> <span class="k">for</span> <span class="n">t</span> <span class="ow">in</span> <span class="n">dvx</span><span class="o">.</span><span class="n">stats</span><span class="o">.</span><span class="n">corr_start</span><span class="p">])</span>
+    <span class="n">ax</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">tt</span><span class="p">,</span> <span class="o">-</span><span class="n">dvx</span><span class="o">.</span><span class="n">value</span> <span class="o">*</span> <span class="mi">100</span><span class="p">,</span> <span class="s1">'.'</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="n">label</span><span class="p">)</span>
+<span class="n">ax</span><span class="o">.</span><span class="n">axvline</span><span class="p">(</span><span class="n">eq_time</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s1">'r'</span><span class="p">,</span> <span class="n">ls</span><span class="o">=</span><span class="s1">'--'</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="s1">'Zhupanov earthquake'</span><span class="p">)</span>
+<span class="n">ax</span><span class="o">.</span><span class="n">set_ylabel</span><span class="p">(</span><span class="s1">'dv/v [%]'</span><span class="p">)</span>
+<span class="n">ax</span><span class="o">.</span><span class="n">legend</span><span class="p">()</span>
+<span class="n">ax</span><span class="o">.</span><span class="n">xaxis</span><span class="o">.</span><span class="n">set_major_formatter</span><span class="p">(</span><span class="n">mdates</span><span class="o">.</span><span class="n">DateFormatter</span><span class="p">(</span><span class="s1">'</span><span class="si">%d</span><span class="s1"> %b'</span><span class="p">))</span>
+<span class="n">fig</span><span class="o">.</span><span class="n">autofmt_xdate</span><span class="p">()</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<img alt="../../_images/4af18b726de878f6e217d2a3bd63b788602d840b4ec8a66f4405a46f4e032898.png" src="../../_images/4af18b726de878f6e217d2a3bd63b788602d840b4ec8a66f4405a46f4e032898.png" />
+</div>
+</div>
+<p>With these parameters (Gaussian split, 1.5 - 5 Hz, 6-hour windows moved by one hour, median averaging), the spectral dv/v is about +0.04 % in the three days before the Zhupanov earthquake and about -0.07 % in the 24 hours after it, i.e., a drop of roughly 0.1 %. The coda-stretching dv/v of the first tutorial drops by about 0.13 % at the same time, so the two methods agree in sign and order of magnitude.</p>
+<p>The <code class="docutils literal notranslate"><span class="pre">averaging</span></code> option matters here: with <code class="docutils literal notranslate"><span class="pre">'mean'</span></code>, the earthquake and other transients dominate the linear average of the amplitudes in their time window, which gives spurious values around the earthquake and outliers of up to -1.6 %. The median is robust against such transients.</p>
+<p>Note, however, that this is not a like-for-like comparison: the spectroscopy averages over 6 hours, a wider frequency band and a longer range of lapse times (quefrencies), and it uses the median. The next section compares both methods with matched settings.</p>
+</section>
+<section id="fair-comparison-with-coda-stretching">
+<h2>6. Fair comparison with coda stretching<a class="headerlink" href="#fair-comparison-with-coda-stretching" title="Link to this heading">#</a></h2>
+<p>The comparison in section 5 favours the spectroscopy. The two results differ in almost every processing choice:</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p></p></th>
+<th class="head"><p>coda stretching (tutorial)</p></th>
+<th class="head"><p>spectroscopy (section 4)</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>data</p></td>
+<td><p>one-bit normalised, 2 - 4 Hz bandpass, 25 Hz</p></td>
+<td><p>raw data (detrended), 20 Hz</p></td>
+</tr>
+<tr class="row-odd"><td><p>time windows</p></td>
+<td><p>1 h, smoothed with a Hanning window of 4 samples (about 2 h effective)</p></td>
+<td><p>6 h</p></td>
+</tr>
+<tr class="row-even"><td><p>averaging within a window</p></td>
+<td><p>mean</p></td>
+<td><p>median</p></td>
+</tr>
+<tr class="row-odd"><td><p>frequency band of the measurement</p></td>
+<td><p>2 - 4 Hz</p></td>
+<td><p>1.5 - 5 Hz</p></td>
+</tr>
+<tr class="row-even"><td><p>lapse time / quefrency</p></td>
+<td><p>3.5 - 12 s</p></td>
+<td><p>about 1 - 51 s</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>To compare the two methods fairly, we run both with matched</p>
+<ul class="simple">
+<li><p><strong>time windows</strong>: 1 h or 6 h, moved in steps of 1 h, without additional smoothing,</p></li>
+<li><p><strong>frequency band</strong>: 2 - 4 Hz,</p></li>
+<li><p><strong>lapse time</strong>: the coda is measured between 3.5 and 25 s lapse time (the correlations are saved up to 25 s). The quefrency of the spectral fluctuations corresponds to the lapse time of the coda, so the Gaussian split removes quefrencies below 3.5 s (<code class="docutils literal notranslate"><span class="pre">smooth=3.5</span></code>), and short-time windows of 51.2 s limit the quefrencies to below 25.6 s,</p></li>
+<li><p><strong>averaging</strong> within a window: the mean or the median for both. SeisMIC stacks correlations with the mean only, so the median stack of the correlations is implemented in the helper script by temporarily replacing <code class="docutils literal notranslate"><span class="pre">seismic.monitor.post_corr_process.corr_mat_resample</span></code>; the library itself is unchanged,</p></li>
+<li><p><strong>preprocessing</strong>: both methods are computed from the <em>same</em> preprocessed data. The helper class <code class="docutils literal notranslate"><span class="pre">SharedCorrelator</span></code> is a <code class="docutils literal notranslate"><span class="pre">Correlator</span></code> that, for every hourly window, applies the Correlator’s own time-domain preprocessing (2 % taper, linear detrend, 2 - 4 Hz bandpass and one-bit normalisation) to a copy of the data and computes the short-time spectra from it, before it correlates the window as usual. Reading, stream filter, resampling to 25 Hz, gap handling and the hourly segmentation are therefore identical for both methods.</p></li>
+</ul>
+<p>Some differences are inherent to the methods and remain: the coda is measured on the autocorrelation, i.e., on the power spectrum of the full hour, after a frequency-domain cosine filter (1.33 - 2 - 4 - 6 Hz), with each correlation normalised to its maximum before stacking. The spectroscopy uses the amplitude spectra of Hann-tapered 51.2 s windows (50 % overlap) within each hour and the normalisation of eq. 12.</p>
+<p>All variants are defined in <a class="reference external" href="https://github.com/PeterMakus/SeisMIC/blob/main/examples/fair_comparison.py">fair_comparison.py</a>, next to this notebook. Results are saved to <code class="docutils literal notranslate"><span class="pre">data/fair/&lt;variant&gt;</span></code> and loaded from there if they exist. The shared preprocessing runs the correlation once with and once without one-bit normalisation (a few minutes each, in a single process - do not use <code class="docutils literal notranslate"><span class="pre">mpirun</span></code> for this cell). For each variant, the table gives</p>
+<ul class="simple">
+<li><p>the median correlation coefficient,</p></li>
+<li><p>the standard deviation of dv/v in the three days before the earthquake (pre-quake std),</p></li>
+<li><p>the step: the mean dv/v of the 24 h after the earthquake minus the mean of the three days before,</p></li>
+<li><p>and the dv/v of the windows that contain the earthquake.</p></li>
+</ul>
+<section id="true-comparison-identical-preprocessing-with-one-bit-normalisation">
+<h3>6.1 True comparison: identical preprocessing (with one-bit normalisation)<a class="headerlink" href="#true-comparison-identical-preprocessing-with-one-bit-normalisation" title="Link to this heading">#</a></h3>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">IPython.display</span><span class="w"> </span><span class="kn">import</span> <span class="n">Markdown</span><span class="p">,</span> <span class="n">display</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">fair_comparison</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">fc</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">variants</span><span class="p">(</span><span class="n">suffix</span><span class="o">=</span><span class="s1">''</span><span class="p">):</span>
+    <span class="k">return</span> <span class="p">[</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">m</span><span class="si">}</span><span class="s1">_</span><span class="si">{</span><span class="n">w</span><span class="si">}</span><span class="s1">h_</span><span class="si">{</span><span class="n">avg</span><span class="si">}{</span><span class="n">suffix</span><span class="si">}</span><span class="s1">'</span> <span class="k">for</span> <span class="n">w</span> <span class="ow">in</span> <span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">6</span><span class="p">)</span>
+            <span class="k">for</span> <span class="n">avg</span> <span class="ow">in</span> <span class="p">(</span><span class="s1">'mean'</span><span class="p">,</span> <span class="s1">'median'</span><span class="p">)</span> <span class="k">for</span> <span class="n">m</span> <span class="ow">in</span> <span class="p">(</span><span class="s1">'coda'</span><span class="p">,</span> <span class="s1">'spec'</span><span class="p">)]</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">plot_pairs</span><span class="p">(</span><span class="n">suffix</span><span class="o">=</span><span class="s1">''</span><span class="p">,</span> <span class="n">averaging</span><span class="o">=</span><span class="s1">'median'</span><span class="p">,</span> <span class="n">title</span><span class="o">=</span><span class="s1">''</span><span class="p">):</span>
+    <span class="n">fig</span><span class="p">,</span> <span class="n">axes</span> <span class="o">=</span> <span class="n">plt</span><span class="o">.</span><span class="n">subplots</span><span class="p">(</span>
+        <span class="mi">2</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">9</span><span class="p">,</span> <span class="mi">7</span><span class="p">),</span> <span class="n">sharex</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">sharey</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">ax</span><span class="p">,</span> <span class="n">w</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">axes</span><span class="p">,</span> <span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">6</span><span class="p">)):</span>
+        <span class="k">for</span> <span class="n">m</span><span class="p">,</span> <span class="n">label</span> <span class="ow">in</span> <span class="p">((</span><span class="s1">'coda'</span><span class="p">,</span> <span class="s1">'coda stretching'</span><span class="p">),</span>
+                         <span class="p">(</span><span class="s1">'spec'</span><span class="p">,</span> <span class="s1">'spectroscopy'</span><span class="p">)):</span>
+            <span class="n">dvx</span> <span class="o">=</span> <span class="n">fc</span><span class="o">.</span><span class="n">compute</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">m</span><span class="si">}</span><span class="s1">_</span><span class="si">{</span><span class="n">w</span><span class="si">}</span><span class="s1">h_</span><span class="si">{</span><span class="n">averaging</span><span class="si">}{</span><span class="n">suffix</span><span class="si">}</span><span class="s1">'</span><span class="p">)</span>
+            <span class="n">tt</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">t</span><span class="o">.</span><span class="n">datetime</span> <span class="k">for</span> <span class="n">t</span> <span class="ow">in</span> <span class="n">dvx</span><span class="o">.</span><span class="n">stats</span><span class="o">.</span><span class="n">corr_start</span><span class="p">])</span>
+            <span class="n">ax</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">tt</span><span class="p">,</span> <span class="o">-</span><span class="n">dvx</span><span class="o">.</span><span class="n">value</span> <span class="o">*</span> <span class="mi">100</span><span class="p">,</span> <span class="s1">'.'</span><span class="p">,</span> <span class="n">ms</span><span class="o">=</span><span class="mi">4</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="n">label</span><span class="p">)</span>
+        <span class="n">ax</span><span class="o">.</span><span class="n">axvline</span><span class="p">(</span><span class="n">eq_time</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s1">'r'</span><span class="p">,</span> <span class="n">ls</span><span class="o">=</span><span class="s1">'--'</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="s1">'Zhupanov earthquake'</span><span class="p">)</span>
+        <span class="n">ax</span><span class="o">.</span><span class="n">set_title</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">w</span><span class="si">}</span><span class="s1"> h windows, </span><span class="si">{</span><span class="n">averaging</span><span class="si">}</span><span class="s1"> - </span><span class="si">{</span><span class="n">title</span><span class="si">}</span><span class="s1">'</span><span class="p">)</span>
+        <span class="n">ax</span><span class="o">.</span><span class="n">set_ylabel</span><span class="p">(</span><span class="s1">'dv/v [%]'</span><span class="p">)</span>
+    <span class="n">axes</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">legend</span><span class="p">()</span>
+    <span class="n">axes</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">xaxis</span><span class="o">.</span><span class="n">set_major_formatter</span><span class="p">(</span><span class="n">mdates</span><span class="o">.</span><span class="n">DateFormatter</span><span class="p">(</span><span class="s1">'</span><span class="si">%d</span><span class="s1"> %b'</span><span class="p">))</span>
+    <span class="n">fig</span><span class="o">.</span><span class="n">autofmt_xdate</span><span class="p">()</span>
+    <span class="k">return</span> <span class="n">fig</span><span class="p">,</span> <span class="n">axes</span>
+
+
+<span class="n">display</span><span class="p">(</span><span class="n">Markdown</span><span class="p">(</span><span class="n">fc</span><span class="o">.</span><span class="n">table</span><span class="p">(</span><span class="n">variants</span><span class="p">(</span><span class="s1">'_shared_onebit'</span><span class="p">))))</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<div class="output stderr highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>100%|██████████| 11/11 [00:05&lt;00:00,  2.00it/s]
+</pre></div>
+</div>
+<p>| variant | median corr | pre-quake std [%] | step [%] | step / std | windows with the earthquake [%] |
+|—|—|—|—|—|—|
+| coda_1h_mean_shared_onebit | 0.95 | 0.030 | -0.129 | 4.4 | +0.10 |
+| spec_1h_mean_shared_onebit | 0.94 | 0.039 | -0.136 | 3.5 | +0.08 |
+| coda_1h_median_shared_onebit | 0.95 | 0.030 | -0.129 | 4.4 | +0.10 |
+| spec_1h_median_shared_onebit | 0.92 | 0.049 | -0.136 | 2.8 | +0.00 |
+| coda_6h_mean_shared_onebit | 0.97 | 0.012 | -0.120 | 10.4 | +0.05, +0.05, +0.01, -0.03, -0.08, -0.13 |
+| spec_6h_mean_shared_onebit | 0.97 | 0.015 | -0.122 | 8.0 | +0.06, +0.04, -0.01, -0.05, -0.10, -0.14 |
+| coda_6h_median_shared_onebit | 0.97 | 0.012 | -0.118 | 9.5 | +0.05, +0.04, -0.00, -0.05, -0.10, -0.13 |
+| spec_6h_median_shared_onebit | 0.97 | 0.018 | -0.117 | 6.4 | +0.04, +0.00, -0.06, -0.08, -0.11, -0.17 |</p>
+</div>
+</div>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">fig</span><span class="p">,</span> <span class="n">axes</span> <span class="o">=</span> <span class="n">plot_pairs</span><span class="p">(</span>
+    <span class="s1">'_shared_onebit'</span><span class="p">,</span> <span class="s1">'median'</span><span class="p">,</span> <span class="s1">'identical preprocessing with one-bit'</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<img alt="../../_images/46eaa69f432abf67fe9506a003352bb0bc1fa8368767d443cb09e890f98bf128.png" src="../../_images/46eaa69f432abf67fe9506a003352bb0bc1fa8368767d443cb09e890f98bf128.png" />
+</div>
+</div>
+<p><strong>Results:</strong> With identical preprocessing (including one-bit normalisation), the two methods give very similar results:</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p></p></th>
+<th class="head"><p>pre-quake std [%], coda</p></th>
+<th class="head"><p>spectroscopy</p></th>
+<th class="head"><p>step [%], coda</p></th>
+<th class="head"><p>spectroscopy</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>1-hour windows, mean</p></td>
+<td><p>0.030</p></td>
+<td><p>0.039</p></td>
+<td><p>-0.129</p></td>
+<td><p>-0.136</p></td>
+</tr>
+<tr class="row-odd"><td><p>1-hour windows, median</p></td>
+<td><p>0.030</p></td>
+<td><p>0.049</p></td>
+<td><p>-0.129</p></td>
+<td><p>-0.136</p></td>
+</tr>
+<tr class="row-even"><td><p>6-hour windows, mean</p></td>
+<td><p>0.012</p></td>
+<td><p>0.015</p></td>
+<td><p>-0.120</p></td>
+<td><p>-0.122</p></td>
+</tr>
+<tr class="row-odd"><td><p>6-hour windows, median</p></td>
+<td><p>0.012</p></td>
+<td><p>0.018</p></td>
+<td><p>-0.118</p></td>
+<td><p>-0.117</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<ul class="simple">
+<li><p>Both methods find the same drop of about 0.12 - 0.14 % at the earthquake, and the median correlation coefficients are similar (0.92 - 0.97).</p></li>
+<li><p>The scatter before the earthquake is somewhat smaller for the coda stretching, most clearly with 1-hour windows (0.030 % against 0.039 - 0.049 %). With 6-hour windows, the difference is small (0.012 % against 0.015 - 0.018 %).</p></li>
+<li><p>On one-bit normalised data, the mean is slightly more stable than the median for the spectroscopy (0.039 % against 0.049 % with 1-hour windows). After the one-bit normalisation, transients are already suppressed, so the median has little left to remove and, being a less efficient estimator than the mean, adds some scatter. For the coda, mean and median are the same with 1-hour windows (one correlation per window) and nearly the same with 6-hour windows.</p></li>
+</ul>
+<p>As in the rest of this section, these numbers come from a single station over eleven days and are an illustration rather than a general benchmark.</p>
+</section>
+<section id="sensitivity-identical-preprocessing-without-one-bit-normalisation">
+<h3>6.2 Sensitivity: identical preprocessing without one-bit normalisation<a class="headerlink" href="#sensitivity-identical-preprocessing-without-one-bit-normalisation" title="Link to this heading">#</a></h3>
+<p>The same as in 6.1, but the one-bit normalisation is removed from the preprocessing of both methods (all other steps unchanged). Without it, strong transients such as the earthquake are no longer damped by the preprocessing, so the averaging (mean or median) should matter more.</p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">display</span><span class="p">(</span><span class="n">Markdown</span><span class="p">(</span><span class="n">fc</span><span class="o">.</span><span class="n">table</span><span class="p">(</span><span class="n">variants</span><span class="p">(</span><span class="s1">'_shared_noonebit'</span><span class="p">))))</span>
+<span class="n">fig</span><span class="p">,</span> <span class="n">axes</span> <span class="o">=</span> <span class="n">plot_pairs</span><span class="p">(</span>
+    <span class="s1">'_shared_noonebit'</span><span class="p">,</span> <span class="s1">'median'</span><span class="p">,</span> <span class="s1">'identical preprocessing without one-bit'</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<div class="output stderr highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>100%|██████████| 11/11 [00:05&lt;00:00,  2.13it/s]
+</pre></div>
+</div>
+<p>| variant | median corr | pre-quake std [%] | step [%] | step / std | windows with the earthquake [%] |
+|—|—|—|—|—|—|
+| coda_1h_mean_shared_noonebit | 0.89 | 0.697 | -0.058 | 0.1 | -1.79 |
+| spec_1h_mean_shared_noonebit | 0.92 | 0.119 | -0.145 | 1.2 | -0.22 |
+| coda_1h_median_shared_noonebit | 0.89 | 0.697 | -0.058 | 0.1 | -1.79 |
+| spec_1h_median_shared_noonebit | 0.93 | 0.045 | -0.135 | 3.0 | +0.06 |
+| coda_6h_mean_shared_noonebit | 0.94 | 0.021 | -0.099 | 4.7 | +0.06, +0.10, +0.11, +0.16, -0.01, -0.07 |
+| spec_6h_mean_shared_noonebit | 0.89 | 0.047 | -0.163 | 3.5 | -0.09, -0.09, -0.10, -0.10, -0.10, -0.10 |
+| coda_6h_median_shared_noonebit | 0.95 | 0.018 | -0.109 | 6.1 | +0.06, +0.10, +0.02, +0.05, -0.05, -0.08 |
+| spec_6h_median_shared_noonebit | 0.97 | 0.019 | -0.123 | 6.4 | +0.05, +0.01, -0.04, -0.06, -0.09, -0.14 |</p>
+<img alt="../../_images/d499be56693b6c23ccad29b7f19b1ff974668f2e839d331d95c735710c5abc82.png" src="../../_images/d499be56693b6c23ccad29b7f19b1ff974668f2e839d331d95c735710c5abc82.png" />
+</div>
+</div>
+<p><strong>Results:</strong> For the spectroscopy, the one-bit normalisation brings no improvement in this example. With the median (the Spectroscope default), the results with (6.1) and without (6.2) one-bit normalisation are practically the same:</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>spectroscopy, median</p></th>
+<th class="head"><p>pre-quake std [%] with one-bit</p></th>
+<th class="head"><p>without one-bit</p></th>
+<th class="head"><p>step [%] with one-bit</p></th>
+<th class="head"><p>without one-bit</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>1-hour windows</p></td>
+<td><p>0.049</p></td>
+<td><p>0.045</p></td>
+<td><p>-0.136</p></td>
+<td><p>-0.135</p></td>
+</tr>
+<tr class="row-odd"><td><p>6-hour windows</p></td>
+<td><p>0.018</p></td>
+<td><p>0.019</p></td>
+<td><p>-0.117</p></td>
+<td><p>-0.123</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>The coda stretching, in contrast, depends on it: without one-bit normalisation its pre-quake scatter grows from 0.030 to 0.70 % with 1-hour windows (from 0.012 to 0.018 % with 6-hour windows and the median), and the earthquake window is far off (-1.8 %). The spectroscopy with the <em>mean</em> also suffers without one-bit normalisation (0.039 -&gt; 0.119 % with 1-hour windows, 0.015 -&gt; 0.047 % with 6-hour windows): here, the one-bit normalisation does the job of the median.</p>
+<p>Likely reasons:</p>
+<ul class="simple">
+<li><p>The main purpose of the one-bit normalisation for the correlations is to suppress transients such as earthquakes. For the spectroscopy, the median over many short spectra (about 140 windows of 51.2 s in one hour) already does this.</p></li>
+<li><p>One-bit normalisation is a strong nonlinearity. It adds broadband clipping noise and partly whitens the spectrum, i.e., it weakens the spectral fluctuations that the spectroscopy measures (Sens-Schoenfelder, 2026, notes that spectral whitening removes them).</p></li>
+</ul>
+<p>For the spectroscopy, we therefore recommend to use the raw (detrended, filtered and resampled) data with median averaging, as the Spectroscope does by default. For coda stretching of noise correlations, the one-bit normalisation remains useful. As above, this is a single station over eleven days, so take these numbers as an illustration rather than a general result.</p>
+</section>
+<section id="matched-settings-but-different-preprocessing">
+<h3>6.3 Matched settings, but different preprocessing<a class="headerlink" href="#matched-settings-but-different-preprocessing" title="Link to this heading">#</a></h3>
+<p>For reference: the same matched windows, band, lapse time and averaging as above, but each method with its own preprocessing - the coda from the correlations of the first tutorial (one-bit normalised), the spectroscopy from the raw data at 20 Hz. The variants <code class="docutils literal notranslate"><span class="pre">_q51</span></code> let the spectroscopy use the full quefrency range of 102.4 s windows (3.5 - 51 s); <code class="docutils literal notranslate"><span class="pre">coda_baseline</span></code> and <code class="docutils literal notranslate"><span class="pre">spec_baseline</span></code> are the settings of the first tutorial and of section 4.</p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">names</span> <span class="o">=</span> <span class="n">variants</span><span class="p">()</span> <span class="o">+</span> <span class="p">[</span><span class="s1">'spec_1h_median_q51'</span><span class="p">,</span> <span class="s1">'spec_6h_median_q51'</span><span class="p">,</span>
+                      <span class="s1">'coda_baseline'</span><span class="p">,</span> <span class="s1">'spec_baseline'</span><span class="p">]</span>
+<span class="n">display</span><span class="p">(</span><span class="n">Markdown</span><span class="p">(</span><span class="n">fc</span><span class="o">.</span><span class="n">table</span><span class="p">(</span><span class="n">names</span><span class="p">)))</span>
+<span class="n">fig</span><span class="p">,</span> <span class="n">axes</span> <span class="o">=</span> <span class="n">plot_pairs</span><span class="p">(</span><span class="s1">''</span><span class="p">,</span> <span class="s1">'median'</span><span class="p">,</span> <span class="s1">'own preprocessing'</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<div class="output stderr highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>100%|██████████| 11/11 [00:07&lt;00:00,  1.54it/s]
+100%|██████████| 11/11 [00:07&lt;00:00,  1.43it/s]
+</pre></div>
+</div>
+<p>| variant | median corr | pre-quake std [%] | step [%] | step / std | windows with the earthquake [%] |
+|—|—|—|—|—|—|
+| coda_1h_mean | 0.95 | 0.030 | -0.129 | 4.4 | +0.10 |
+| spec_1h_mean | 0.93 | 0.067 | -0.149 | 2.2 | -0.22 |
+| coda_1h_median | 0.95 | 0.030 | -0.129 | 4.4 | +0.10 |
+| spec_1h_median | 0.93 | 0.047 | -0.139 | 3.0 | +0.07 |
+| coda_6h_mean | 0.97 | 0.012 | -0.120 | 10.4 | +0.05, +0.05, +0.01, -0.03, -0.08, -0.13 |
+| spec_6h_mean | 0.90 | 0.036 | -0.158 | 4.3 | -0.10, -0.10, -0.10, -0.10, -0.10, -0.10 |
+| coda_6h_median | 0.97 | 0.012 | -0.118 | 9.5 | +0.05, +0.04, -0.00, -0.05, -0.10, -0.13 |
+| spec_6h_median | 0.97 | 0.015 | -0.128 | 8.8 | +0.04, +0.01, -0.06, -0.08, -0.13, -0.17 |
+| spec_1h_median_q51 | 0.91 | 0.029 | -0.126 | 4.4 | +0.05 |
+| spec_6h_median_q51 | 0.97 | 0.013 | -0.119 | 9.0 | +0.03, +0.01, -0.04, -0.05, -0.09, -0.13 |
+| coda_baseline | 0.97 | 0.044 | -0.133 | 3.1 | +0.05 |
+| spec_baseline | 0.94 | 0.016 | -0.114 | 7.1 | +0.04, +0.02, -0.01, -0.02, -0.04, -0.08 |</p>
+<img alt="../../_images/a5ad1ae205c61b451ab0ab95527c1ebc4dfc3aaa4338f64f5d203289745fc2af.png" src="../../_images/a5ad1ae205c61b451ab0ab95527c1ebc4dfc3aaa4338f64f5d203289745fc2af.png" />
+</div>
+</div>
+<p>With matched settings but different preprocessing, the two methods perform similarly on this data set:</p>
+<ul class="simple">
+<li><p>With <strong>6-hour windows</strong>, both find a drop of about 0.12 - 0.13 % at the earthquake, and the scatter before the earthquake is similar (0.012 % for the coda, 0.015 % for the spectroscopy, with the median).</p></li>
+<li><p>With <strong>1-hour windows</strong>, the coda stretching is somewhat more stable (pre-quake std 0.030 % against 0.047 % for the spectroscopy).</p></li>
+<li><p>If the spectroscopy may use the full quefrency range of the 102.4 s windows (3.5 - 51 s, variants <code class="docutils literal notranslate"><span class="pre">_q51</span></code>), its scatter matches that of the coda (0.029 % with 1-hour windows, 0.013 % with 6-hour windows).</p></li>
+<li><p>The <strong>median</strong> makes no difference for the coda with 1-hour windows (each window holds a single hourly correlation) and little with 6-hour windows. For the spectroscopy, it matters more: with the mean, the earthquake dominates the spectra of its time windows.</p></li>
+</ul>
+<p>So the higher stability of the spectroscopy in section 5 is mostly due to the longer averaging, the median and the longer range of lapse times. Whether the different preprocessing (one-bit normalisation for the coda, raw data for the spectroscopy) matters as well is tested in sections 6.1 and 6.2. It does for the coda, but not for the spectroscopy: section 6.2 shows that the spectroscopy with median averaging gains nothing from one-bit normalisation, so the raw data are the better input for it. Note that the pre-quake scatter also contains real fluctuations of dv/v, and that this is a single station over eleven days: these numbers are an illustration, not a general benchmark.</p>
+</section>
+</section>
+<section id="references">
+<h2>References<a class="headerlink" href="#references" title="Link to this heading">#</a></h2>
+<ul class="simple">
+<li><p>Sens-Schoenfelder, C. (2026), Ambient noise spectroscopy for efficient monitoring of unbiased seismic velocity changes, <em>Geophys. J. Int.</em>, 247, ggag333, <a class="reference external" href="https://doi.org/10.1093/gji/ggag333">doi:10.1093/gji/ggag333</a>.</p></li>
+<li><p>Makus, P., Sens-Schönfelder, C., Illien, L., Walter, T. R., Yates, A., &amp; Tilmann, F. (2023). Deciphering the whisper of volcanoes: Monitoring velocity changes at Kamchatka’s Klyuchevskoy group with fluctuating noise fields. <em>Journal of Geophysical Research: Solid Earth</em>, 128, e2022JB025738, <a class="reference external" href="https://doi.org/10.1029/2022JB025738">doi:10.1029/2022JB025738</a>.</p></li>
+<li><p>Makus, P., &amp; Sens-Schönfelder, C. (2024). SeisMIC - an Open Source Python Toolset to Compute Velocity Changes from Ambient Seismic Noise. <em>Seismica</em>, 3(1), <a class="reference external" href="https://doi.org/10.26443/seismica.v3i1.1099">doi:10.26443/seismica.v3i1.1099</a>.</p></li>
+</ul>
+</section>
+</section>
+
+
+                </article>
+              
+              
+              
+              
+              
+                <footer class="prev-next-footer d-print-none">
+                  
+<div class="prev-next-area">
+    <a class="left-prev"
+       href="spatial.html"
+       title="previous page">
+      <i class="fa-solid fa-angle-left"></i>
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">previous</p>
+        <p class="prev-next-title">Spatial Inversion of dv/v</p>
+      </div>
+    </a>
+</div>
+                </footer>
+              
+            </div>
+            
+            
+              
+                <dialog id="pst-secondary-sidebar-modal" tabindex="-1"></dialog>
+                <div id="pst-secondary-sidebar" class="bd-sidebar-secondary bd-toc"><div class="sidebar-secondary-items sidebar-secondary__inner">
+
+
+  <div class="sidebar-secondary-item">
+<div
+    id="pst-page-navigation-heading-2"
+    class="page-toc tocsection onthispage">
+    <i class="fa-solid fa-list"></i> On this page
+  </div>
+  <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
+    <ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#get-the-data">1. Get the data</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#compute-the-spectrogram">2. Compute the spectrogram</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#the-raw-spectrogram">2.1 The raw spectrogram</a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#smooth-and-fluctuating-part-of-the-spectrum">3. Smooth and fluctuating part of the spectrum</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#velocity-change-from-the-fluctuating-spectrum">4. Velocity change from the fluctuating spectrum</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#comparison-with-the-correlation-based-dv-v">5. Comparison with the correlation-based dv/v</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#fair-comparison-with-coda-stretching">6. Fair comparison with coda stretching</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#true-comparison-identical-preprocessing-with-one-bit-normalisation">6.1 True comparison: identical preprocessing (with one-bit normalisation)</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#sensitivity-identical-preprocessing-without-one-bit-normalisation">6.2 Sensitivity: identical preprocessing without one-bit normalisation</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#matched-settings-but-different-preprocessing">6.3 Matched settings, but different preprocessing</a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#references">References</a></li>
+</ul>
+  </nav></div>
+
+  <div class="sidebar-secondary-item">
+
+  <div class="tocsection sourcelink">
+    <a href="../../_sources/modules/tutorials/spectroscopy.ipynb.txt">
+      <i class="fa-solid fa-file-lines"></i> Show Source
+    </a>
+  </div>
+</div>
+
+</div></div>
+              
+            
+          </div>
+          <footer class="bd-footer-content">
+            
+          </footer>
+        
+      </main>
+    </div>
+  </div>
+  
+  <!-- Scripts loaded after <body> so the DOM is not blocked -->
+  <script defer src="../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08"></script>
+<script defer src="../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08"></script>
+
+  <footer class="bd-footer">
+<div class="bd-footer__inner bd-page-width">
+  
+    <div class="footer-items__start">
+      
+        <div class="footer-item">
+
+  <p class="copyright">
+    
+      © Copyright 2026, The SeisMIC development team..
+      <br/>
+    
+  </p>
+</div>
+      
+        <div class="footer-item">
+
+  <p class="sphinx-version">
+    Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> 9.1.1.
+  </p>
+</div>
+      
+    </div>
+  
+  
+  
+    <div class="footer-items__end">
+      
+        <div class="footer-item">
+<p class="theme-version">
+  <!-- # L10n: Setting the PST URL as an argument as this does not need to be localized -->
+  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.25.0.
+</p></div>
+      
+    </div>
+  
+</div>
+
+  </footer>
+  </body>
+</html>

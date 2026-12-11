@@ -1,9 +1,7 @@
-
-
 <!DOCTYPE html>
 
 
-<html lang="en" data-content_root="" >
+<html lang="en" data-content_root="../../../" >
 
   <head>
     <meta charset="utf-8" />
@@ -16,213 +14,74 @@
     document.documentElement.dataset.mode = localStorage.getItem("mode") || "";
     document.documentElement.dataset.theme = localStorage.getItem("theme") || "";
   </script>
+  <!--
+    this give us a css class that will be invisible only if js is disabled
+  -->
+  <noscript>
+    <style>
+      .pst-js-only { display: none !important; }
+
+    </style>
+  </noscript>
   
   <!-- Loaded before other Sphinx assets -->
-  <link href="../../../_static/styles/theme.css?digest=dfe6caa3a7d634c4db9b" rel="stylesheet" />
-<link href="../../../_static/styles/bootstrap.css?digest=dfe6caa3a7d634c4db9b" rel="stylesheet" />
-<link href="../../../_static/styles/pydata-sphinx-theme.css?digest=dfe6caa3a7d634c4db9b" rel="stylesheet" />
+  <link href="../../../_static/styles/theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+<link href="../../../_static/styles/pydata-sphinx-theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
 
+    <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=8f2a1f02" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/mystnb.11b39860a7a0cbfd473a3ad8a317855267ff0bd372690045ca344a6b62be495e.css" />
   
-  <link href="../../../_static/vendor/fontawesome/6.5.2/css/all.min.css?digest=dfe6caa3a7d634c4db9b" rel="stylesheet" />
-  <link rel="preload" as="font" type="font/woff2" crossorigin href="../../../_static/vendor/fontawesome/6.5.2/webfonts/fa-solid-900.woff2" />
-<link rel="preload" as="font" type="font/woff2" crossorigin href="../../../_static/vendor/fontawesome/6.5.2/webfonts/fa-brands-400.woff2" />
-<link rel="preload" as="font" type="font/woff2" crossorigin href="../../../_static/vendor/fontawesome/6.5.2/webfonts/fa-regular-400.woff2" />
-
-    <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css" />
-    <link rel="stylesheet" type="text/css" href="../../../_static/copybutton.css" />
-  
+  <!-- So that users can add custom icons -->
+  <script defer src="../../../_static/scripts/fontawesome.js?digest=635c5482e65e7b04ff08"></script>
   <!-- Pre-loaded scripts that we'll load fully later -->
-  <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=dfe6caa3a7d634c4db9b" />
-<link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=dfe6caa3a7d634c4db9b" />
-  <script src="../../../_static/vendor/fontawesome/6.5.2/js/all.min.js?digest=dfe6caa3a7d634c4db9b"></script>
+  <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
+<link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script data-url_root="../../../" id="documentation_options" src="../../../_static/documentation_options.js"></script>
-    <script src="../../../_static/jquery.js"></script>
-    <script src="../../../_static/underscore.js"></script>
-    <script src="../../../_static/_sphinx_javascript_frameworks_compat.js"></script>
-    <script src="../../../_static/doctools.js"></script>
-    <script src="../../../_static/sphinx_highlight.js"></script>
-    <script src="../../../_static/clipboard.min.js"></script>
-    <script src="../../../_static/copybutton.js"></script>
-    <script type="module" src="https://cdn.jsdelivr.net/npm/mermaid@11.12.1/dist/mermaid.esm.min.mjs"></script>
-    <script type="module" src="https://cdn.jsdelivr.net/npm/@mermaid-js/layout-elk@0.2.0/dist/mermaid-layout-elk.esm.min.mjs"></script>
-    <script type="module">import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11.12.1/dist/mermaid.esm.min.mjs";import elkLayouts from "https://cdn.jsdelivr.net/npm/@mermaid-js/layout-elk@0.2.0/dist/mermaid-layout-elk.esm.min.mjs";mermaid.registerLayoutLoaders(elkLayouts);mermaid.initialize({startOnLoad:false});</script>
-    <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
+    <script src="../../../_static/documentation_options.js?v=8d563738"></script>
+    <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../../../_static/clipboard.min.js?v=a7894cd8"></script>
+    <script src="../../../_static/copybutton.js?v=f281be69"></script>
     <script type="module">import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11.12.1/dist/mermaid.esm.min.mjs";
 
-const defaultStyle = document.createElement('style');
-defaultStyle.textContent = `pre.mermaid {
-    /* Same as .mermaid-container > pre */
-    display: block;
-    width: 100%;
-}
 
-pre.mermaid > svg {
-    /* Same as .mermaid-container > pre > svg */
-    height: 500px;
-    width: 100%;
-    max-width: 100% !important;
-}
-`;
-document.head.appendChild(defaultStyle);
 
-const fullscreenStyle = document.createElement('style');
-fullscreenStyle.textContent = `.mermaid-container {
-    display: flex;
-    flex-direction: row;
-    width: 100%;
-}
 
-.mermaid-container > pre {
-    display: block;
-    width: 100%;
-}
 
-.mermaid-container > pre > svg {
-    height: 500px;
-    width: 100%;
-    max-width: 100% !important;
-}
+const initStyles = () => {
+    const defaultStyle = document.createElement('style');
+    defaultStyle.textContent = "pre.mermaid {\n    /* Same as .mermaid-container > pre */\n    display: block;\n    width: 100%;\n}\n\npre.mermaid > svg {\n    /* Same as .mermaid-container > pre > svg */\n    height: 500px;\n    width: 100%;\n    max-width: 100% !important;\n}";
+    document.head.appendChild(defaultStyle);
 
-.mermaid-fullscreen-btn {
-    width: 28px;
-    height: 28px;
-    background: rgba(255, 255, 255, 0.95);
-    border: 1px solid rgba(0, 0, 0, 0.3);
-    border-radius: 4px;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    transition: all 0.2s;
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
-    font-size: 14px;
-    line-height: 1;
-    padding: 0;
-    color: #333;
+    const fullscreenStyle = document.createElement('style');
+    fullscreenStyle.textContent = ".mermaid-container {\n    position: relative;\n    display: flex;\n    flex-direction: row;\n    width: 100%;\n}\n\n.mermaid-container > pre {\n    display: block;\n    width: 100%;\n}\n\n.mermaid-container > pre > svg {\n    height: 500px;\n    width: 100%;\n    max-width: 100% !important;\n}\n\n.mermaid-fullscreen-btn {\n    position: absolute;\n    width: 28px;\n    height: 28px;\n    background: rgba(255, 255, 255, 0.95);\n    border: 1px solid rgba(0, 0, 0, 0.3);\n    border-radius: 4px;\n    cursor: pointer;\n    display: flex;\n    align-items: center;\n    justify-content: center;\n    transition: all 0.2s;\n    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);\n    font-size: 14px;\n    line-height: 1;\n    padding: 0;\n    color: #333;\n}\n\n.mermaid-fullscreen-btn:hover {\n    opacity: 100% !important;\n    background: rgba(255, 255, 255, 1);\n    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.3);\n    transform: scale(1.1);\n}\n\n.mermaid-fullscreen-btn.dark-theme {\n    background: rgba(50, 50, 50, 0.95);\n    border: 1px solid rgba(255, 255, 255, 0.3);\n    color: #e0e0e0;\n}\n\n.mermaid-fullscreen-btn.dark-theme:hover {\n    background: rgba(60, 60, 60, 1);\n    box-shadow: 0 3px 10px rgba(255, 255, 255, 0.2);\n}\n\n.mermaid-fullscreen-modal {\n    display: none;\n    position: fixed !important;\n    top: 0 !important;\n    left: 0 !important;\n    width: 95vw;\n    height: 100vh;\n    background: rgba(255, 255, 255, 0.98);\n    z-index: 9999;\n    padding: 20px;\n    overflow: auto;\n}\n\n.mermaid-fullscreen-modal.dark-theme {\n    background: rgba(0, 0, 0, 0.98);\n}\n\n.mermaid-fullscreen-modal.active {\n    display: flex;\n    align-items: center;\n    justify-content: center;\n}\n\n.mermaid-container-fullscreen {\n    position: relative;\n    width: 95vw;\n    height: 90vh;\n    max-width: 95vw;\n    max-height: 90vh;\n    background: white;\n    border-radius: 8px;\n    padding: 20px;\n    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);\n    overflow: auto;\n    display: flex;\n    align-items: center;\n    justify-content: center;\n}\n\n.mermaid-container-fullscreen.dark-theme {\n    background: #1a1a1a;\n    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.8);\n}\n\n.mermaid-container-fullscreen pre.mermaid {\n    width: 100%;\n    height: 100%;\n    display: flex;\n    align-items: center;\n    justify-content: center;\n}\n\n.mermaid-container-fullscreen .mermaid svg {\n    height: 100% !important;\n    width: 100% !important;\n    cursor: grab;\n}\n\n.mermaid-fullscreen-close {\n    position: fixed !important;\n    top: 20px !important;\n    right: 20px !important;\n    width: 40px;\n    height: 40px;\n    background: rgba(255, 255, 255, 0.95);\n    border: 1px solid rgba(0, 0, 0, 0.2);\n    border-radius: 50%;\n    cursor: pointer;\n    z-index: 10000;\n    display: flex;\n    align-items: center;\n    justify-content: center;\n    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);\n    transition: all 0.2s;\n    font-size: 24px;\n    line-height: 1;\n    color: #333;\n}\n\n.mermaid-fullscreen-close:hover {\n    background: white;\n    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4);\n    transform: scale(1.1);\n}\n\n.mermaid-fullscreen-close.dark-theme {\n    background: rgba(50, 50, 50, 0.95);\n    border: 1px solid rgba(255, 255, 255, 0.2);\n    color: #e0e0e0;\n}\n\n.mermaid-fullscreen-close.dark-theme:hover {\n    background: rgba(60, 60, 60, 1);\n    box-shadow: 0 6px 16px rgba(255, 255, 255, 0.2);\n}\n\n.mermaid-fullscreen-modal .mermaid-fullscreen-btn {\n    display: none !important;\n}";
+    document.head.appendChild(fullscreenStyle);
 }
-
-.mermaid-fullscreen-btn:hover {
-    opacity: 100% !important;
-    background: rgba(255, 255, 255, 1);
-    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.3);
-    transform: scale(1.1);
-}
-
-.mermaid-fullscreen-btn.dark-theme {
-    background: rgba(50, 50, 50, 0.95);
-    border: 1px solid rgba(255, 255, 255, 0.3);
-    color: #e0e0e0;
-}
-
-.mermaid-fullscreen-btn.dark-theme:hover {
-    background: rgba(60, 60, 60, 1);
-    box-shadow: 0 3px 10px rgba(255, 255, 255, 0.2);
-}
-
-.mermaid-fullscreen-modal {
-    display: none;
-    position: fixed !important;
-    top: 0 !important;
-    left: 0 !important;
-    width: 95vw;
-    height: 100vh;
-    background: rgba(255, 255, 255, 0.98);
-    z-index: 9999;
-    padding: 20px;
-    overflow: auto;
-}
-
-.mermaid-fullscreen-modal.dark-theme {
-    background: rgba(0, 0, 0, 0.98);
-}
-
-.mermaid-fullscreen-modal.active {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-}
-
-.mermaid-container-fullscreen {
-    position: relative;
-    width: 95vw;
-    height: 90vh;
-    max-width: 95vw;
-    max-height: 90vh;
-    background: white;
-    border-radius: 8px;
-    padding: 20px;
-    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
-    overflow: auto;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-}
-
-.mermaid-container-fullscreen.dark-theme {
-    background: #1a1a1a;
-    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.8);
-}
-
-.mermaid-container-fullscreen pre.mermaid {
-    width: 100%;
-    height: 100%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-}
-
-.mermaid-container-fullscreen .mermaid svg {
-    height: 100% !important;
-    width: 100% !important;
-    cursor: grab;
-}
-
-.mermaid-fullscreen-close {
-    position: fixed !important;
-    top: 20px !important;
-    right: 20px !important;
-    width: 40px;
-    height: 40px;
-    background: rgba(255, 255, 255, 0.95);
-    border: 1px solid rgba(0, 0, 0, 0.2);
-    border-radius: 50%;
-    cursor: pointer;
-    z-index: 10000;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
-    transition: all 0.2s;
-    font-size: 24px;
-    line-height: 1;
-    color: #333;
-}
-
-.mermaid-fullscreen-close:hover {
-    background: white;
-    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4);
-    transform: scale(1.1);
-}
-
-.mermaid-fullscreen-close.dark-theme {
-    background: rgba(50, 50, 50, 0.95);
-    border: 1px solid rgba(255, 255, 255, 0.2);
-    color: #e0e0e0;
-}
-
-.mermaid-fullscreen-close.dark-theme:hover {
-    background: rgba(60, 60, 60, 1);
-    box-shadow: 0 6px 16px rgba(255, 255, 255, 0.2);
-}
-
-.mermaid-fullscreen-modal .mermaid-fullscreen-btn {
-    display: none !important;
-}`;
-document.head.appendChild(fullscreenStyle);
 
 // Detect if page has dark background
 const isDarkTheme = () => {
+    // We use a set of heuristics:
+    // 1. Check for common dark mode classes or attributes
+    // 2. Check computed background color brightness
+    if (document.documentElement.classList.contains('dark') ||
+        document.documentElement.getAttribute('data-theme') === 'dark' ||
+        document.body.classList.contains('dark') ||
+        document.body.getAttribute('data-theme') === 'dark') {
+        // console.log("Dark theme detected via class/attribute");
+        return true;
+    }
+    if (document.documentElement.classList.contains('light') ||
+        document.documentElement.getAttribute('data-theme') === 'light' ||
+        document.body.classList.contains('light') ||
+        document.body.getAttribute('data-theme') === 'light') {
+        // console.log("Light theme detected via class/attribute");
+        return false;
+    }
+    if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+        // console.log("Dark theme detected via prefers-color-scheme");
+        return true;
+    }
     const bgColor = window.getComputedStyle(document.body).backgroundColor;
     const match = bgColor.match(/rgb\((\d+),\s*(\d+),\s*(\d+)/);
     if (match) {
@@ -230,51 +89,178 @@ const isDarkTheme = () => {
         const g = parseInt(match[2]);
         const b = parseInt(match[3]);
         const brightness = (r * 299 + g * 587 + b * 114) / 1000;
+        // console.log("Background color brightness:", brightness);
         return brightness < 128;
     }
+    // console.log("No dark or light theme detected, defaulting to light theme");
     return false;
 };
 
-const load = async () => {
-    await mermaid.run();
+let darkTheme = isDarkTheme();
+let modal = null;
+let modalContent = null;
+let previousScrollOffset = [window.scrollX, window.scrollY];
+let _lazyObserver = null;
+let _renderQueue = Promise.resolve();
+let closeModal = () => {};
 
-    const all_mermaids = document.querySelectorAll(".mermaid");
-    const mermaids_processed = document.querySelectorAll(".mermaid[data-processed='true']");
+document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && modal?.classList.contains('active')) {
+        closeModal();
+    }
+});
 
-    if ("False" === "True") {
-        const mermaids_to_add_zoom = -1 === -1 ? all_mermaids.length : -1;
-        if(mermaids_to_add_zoom > 0) {
-            var svgs = d3.selectAll("");
-            if(all_mermaids.length !== mermaids_processed.length) {
-                setTimeout(load, 200);
-                return;
-            } else if(svgs.size() !== mermaids_to_add_zoom) {
-                setTimeout(load, 200);
-                return;
+// Apply d3 zoom to each SVG. Idempotent: an SVG already wrapped is skipped,
+// so this is safe to call both for the initial batch and for diagrams that
+// render lazily once they become visible.
+const addZoomToSvgs = (svgs) => {
+    svgs.each(function() {
+        if (this.getAttribute('data-zoom-applied') === 'true') return;
+        var svg = d3.select(this);
+        svg.html("<g class='wrapper'>" + svg.html() + "</g>");
+        var inner = svg.select("g");
+        var zoom = d3.zoom().on("zoom", function(event) {
+            inner.attr("transform", event.transform);
+        });
+        svg.call(zoom);
+        this.setAttribute('data-zoom-applied', 'true');
+    });
+};
+
+const runMermaid = async (rerun) => {
+    console.log("Running mermaid diagrams, rerun =", rerun);
+    // clear all existing mermaid charts
+    let all_mermaids = document.querySelectorAll(".mermaid");
+
+    if (rerun) {
+        // Disconnect any previous lazy rendering observer
+        if (_lazyObserver) {
+            _lazyObserver.disconnect();
+            _lazyObserver = null;
+        }
+
+        all_mermaids.forEach((el) => {
+            el.removeAttribute('data-mermaid-deferred');
+            el.removeAttribute('data-mermaid-render-failed');
+            if(!el.hasAttribute("data-original-code")) {
+                // store original code
+                // console.log(`Storing original code for first run: `, el.innerHTML);
+                el.setAttribute('data-original-code', el.innerHTML);
+            }
+            if(el.getAttribute("data-processed") === "true") {
+                // remove and restore original
+                el.removeAttribute("data-processed");
+                // console.log(`Restoring original code for re-run: `, el.getAttribute('data-original-code'));
+                el.innerHTML = el.getAttribute('data-original-code');
             } else {
-                svgs.each(function() {
-                    var svg = d3.select(this);
-                    svg.html("<g class='wrapper'>" + svg.html() + "</g>");
-                    var inner = svg.select("g");
-                    var zoom = d3.zoom().on("zoom", function(event) {
-                        inner.attr("transform", event.transform);
-                    });
-                    svg.call(zoom);
-                });
+                // store original code
+                // console.log(`Storing original code for re-run: `, el.innerHTML);
+                el.setAttribute('data-original-code', el.innerHTML);
+            }
+        });
+
+        // Separate visible and hidden elements. Mermaid's layout engine measures
+        // text dimensions via the DOM, which fails for elements hidden by a parent
+        // (e.g., Reveal.js non-active slides, sphinx-design unopened tabs),
+        // producing broken SVGs. Render visible elements now, defer hidden ones.
+        const visible = [];
+        const hidden = [];
+        all_mermaids.forEach((el) => {
+            // offsetParent is null for display:none ancestors.
+            // getClientRects().length > 0 catches position:fixed elements
+            // (which also have null offsetParent but are still visible).
+            if (el.offsetParent !== null || el.getClientRects().length > 0) {
+                visible.push(el);
+            } else {
+                hidden.push(el);
+                el.setAttribute('data-mermaid-deferred', 'true');
+            }
+        });
+
+        if (visible.length > 0) {
+            try {
+                await mermaid.run({ nodes: visible });
+            } catch (e) {
+                console.error("Mermaid rendering failed:", e);
             }
         }
-    } else if(all_mermaids.length !== mermaids_processed.length) {
+
+        // Lazily render hidden elements when they become visible.
+        // Uses a promise chain (_renderQueue) to serialize rendering,
+        // since IntersectionObserver may report multiple entries at once
+        // and mermaid.run() is not safe to call concurrently.
+        if (hidden.length > 0) {
+            if (typeof IntersectionObserver === 'undefined') {
+                console.warn("IntersectionObserver not available; hidden mermaid diagrams will not render.");
+            } else {
+                _renderQueue = Promise.resolve();
+                _lazyObserver = new IntersectionObserver((entries) => {
+                    for (const entry of entries) {
+                        if (entry.isIntersecting && entry.target.getAttribute("data-processed") !== "true") {
+                            _lazyObserver.unobserve(entry.target);
+                            const el = entry.target;
+                            _renderQueue = _renderQueue.then(async () => {
+                                try {
+                                    await mermaid.run({ nodes: [el] });
+                                    el.removeAttribute('data-mermaid-deferred');
+                                    // Apply zoom to the now-rendered diagram, matching
+                                    // the decoration visible diagrams receive.
+                                    if (false) {
+                                        addZoomToSvgs(d3.selectAll("").select(function() {
+                                            return this.querySelector("svg");
+                                        }));
+                                    }
+                                } catch (e) {
+                                    console.error("Mermaid deferred rendering failed:", e);
+                                    el.removeAttribute('data-mermaid-deferred');
+                                    el.setAttribute('data-mermaid-render-failed', 'true');
+                                }
+                            });
+                        }
+                    }
+                });
+                hidden.forEach((el) => _lazyObserver.observe(el));
+            }
+        }
+    }
+
+    all_mermaids = document.querySelectorAll(".mermaid");
+    // Exclude deferred (hidden) and render-failed elements from completion checks
+    const mermaids_active = document.querySelectorAll(".mermaid:not([data-mermaid-deferred]):not([data-mermaid-render-failed])");
+    const mermaids_processed = document.querySelectorAll(".mermaid:not([data-mermaid-deferred]):not([data-mermaid-render-failed])[data-processed='true']");
+
+    if (false) {
+        const mermaids_to_add_zoom = 0 === -1 ? mermaids_active.length : 0;
+        if(mermaids_to_add_zoom > 0) {
+            var svgs = d3.selectAll("").select(function() {
+                return this.querySelector("svg");
+            });
+            // Wait until every active (visible) diagram has rendered. Deferred
+            // diagrams are excluded, so a fixed d3_node_count that counts a
+            // hidden diagram no longer loops forever waiting for its SVG.
+            if(mermaids_active.length !== mermaids_processed.length) {
+                setTimeout(() => runMermaid(false), 200);
+                return;
+            }
+            addZoomToSvgs(svgs);
+        }
+    } else if(mermaids_active.length !== mermaids_processed.length) {
         // Wait for mermaid to process all diagrams
-        setTimeout(load, 200);
+        setTimeout(() => runMermaid(false), 200);
         return;
     }
 
-    const darkTheme = isDarkTheme();
-
     // Stop here if not adding fullscreen capability
-    if ("True" !== "True") return;
+    if (!true) return;
 
-    const modal = document.createElement('div');
+    if (modal !== null ) {
+        // Destroy existing modal
+        modal.remove();
+        modal = null;
+        modalContent = null;
+    }
+
+    modal = document.createElement('div');
     modal.className = 'mermaid-fullscreen-modal' + (darkTheme ? ' dark-theme' : '');
     modal.setAttribute('role', 'dialog');
     modal.setAttribute('aria-modal', 'true');
@@ -285,12 +271,10 @@ const load = async () => {
     `;
     document.body.appendChild(modal);
 
-    const modalContent = modal.querySelector('.mermaid-container-fullscreen');
+    modalContent = modal.querySelector('.mermaid-container-fullscreen');
     const closeBtn = modal.querySelector('.mermaid-fullscreen-close');
 
-    let previousScrollOffset = [window.scrollX, window.scrollY];
-
-    const closeModal = () => {
+    closeModal = () => {
         modal.classList.remove('active');
         modalContent.innerHTML = '';
         document.body.style.overflow = ''
@@ -301,17 +285,14 @@ const load = async () => {
     modal.addEventListener('click', (e) => {
         if (e.target === modal) closeModal();
     });
-    document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape' && modal.classList.contains('active')) {
-            closeModal();
-        }
-    });
-
-    const allButtons = [];
-
     document.querySelectorAll('.mermaid').forEach((mermaidDiv) => {
         if (mermaidDiv.parentNode.classList.contains('mermaid-container') ||
             mermaidDiv.closest('.mermaid-fullscreen-modal')) {
+            // Already processed, adjust button class if needed
+            const existingBtn = mermaidDiv.parentNode.querySelector('.mermaid-fullscreen-btn');
+            if (existingBtn) {
+                existingBtn.className = 'mermaid-fullscreen-btn' + (darkTheme ? ' dark-theme' : '');
+            }
             return;
         }
 
@@ -323,8 +304,8 @@ const load = async () => {
         const fullscreenBtn = document.createElement('button');
         fullscreenBtn.className = 'mermaid-fullscreen-btn' + (darkTheme ? ' dark-theme' : '');
         fullscreenBtn.setAttribute('aria-label', 'View diagram in fullscreen');
-        fullscreenBtn.textContent = '⛶';
-        fullscreenBtn.style.opacity = '50%';
+        fullscreenBtn.textContent = "\u26f6";
+        fullscreenBtn.style.opacity = "50%";
 
         // Calculate dynamic position based on diagram's margin and padding
         const diagramStyle = window.getComputedStyle(mermaidDiv);
@@ -336,7 +317,7 @@ const load = async () => {
         fullscreenBtn.style.right = `${marginRight + paddingRight + 4}px`;
 
         fullscreenBtn.addEventListener('click', () => {
-            previousScrollOffset = [window.scroll, window.scrollY];
+            previousScrollOffset = [window.scrollX, window.scrollY];
             const clone = mermaidDiv.cloneNode(true);
             modalContent.innerHTML = '';
             modalContent.appendChild(clone);
@@ -348,9 +329,9 @@ const load = async () => {
                 svg.style.width = '100%';
                 svg.style.height = 'auto';
                 svg.style.maxWidth = '100%';
-                svg.style.sdisplay = 'block';
+                svg.style.display = 'block';
 
-                if ("False" === "True") {
+                if (false) {
                     setTimeout(() => {
                         const g = svg.querySelector('g');
                         if (g) {
@@ -369,79 +350,89 @@ const load = async () => {
             modal.classList.add('active');
             document.body.style.overflow = 'hidden';
         });
-
         container.appendChild(fullscreenBtn);
-        allButtons.push(fullscreenBtn);
-    });
-
-    // Update theme classes when theme changes
-    const updateTheme = () => {
-        const dark = isDarkTheme();
-        allButtons.forEach(btn => {
-            if (dark) {
-                btn.classList.add('dark-theme');
-            } else {
-                btn.classList.remove('dark-theme');
-            }
-        });
-        if (dark) {
-            modal.classList.add('dark-theme');
-            modalContent.classList.add('dark-theme');
-            closeBtn.classList.add('dark-theme');
-        } else {
-            modal.classList.remove('dark-theme');
-            modalContent.classList.remove('dark-theme');
-            closeBtn.classList.remove('dark-theme');
-        }
-    };
-
-    // Watch for theme changes
-    const observer = new MutationObserver(updateTheme);
-    observer.observe(document.documentElement, {
-        attributes: true,
-        attributeFilter: ['class', 'style', 'data-theme']
-    });
-    observer.observe(document.body, {
-        attributes: true,
-        attributeFilter: ['class', 'style']
     });
 };
 
+
+
+const load = async () => {
+    initStyles();
+
+
+    await runMermaid(true);
+
+    const reRunIfThemeChanges = async () => {
+        const newDarkTheme = isDarkTheme();
+        if (newDarkTheme !== darkTheme) {
+            darkTheme = newDarkTheme;
+            console.log("Theme change detected, re-running mermaid with", darkTheme ? "dark" : "default", "theme");
+            await mermaid.initialize(
+                {...{"startOnLoad": false},
+                ...{ darkMode: darkTheme, theme: darkTheme ? "dark" : "default" },
+                }
+            );
+            await runMermaid(true);
+        }
+    };
+
+    // Update theme classes when theme changes
+    const themeObserver = new MutationObserver(reRunIfThemeChanges);
+    themeObserver.observe(document.documentElement, {
+        attributes: true,
+        attributeFilter: ['class', 'style', 'data-theme']
+    });
+    themeObserver.observe(document.body, {
+        attributes: true,
+        attributeFilter: ['class', 'style', 'data-theme']
+    });
+};
+
+
+
+
+
+console.log("Initializing mermaid with", darkTheme ? "dark" : "default", "theme");
+mermaid.initialize(
+    {...{"startOnLoad": false},
+    ...{ darkMode: darkTheme, theme: darkTheme ? "dark" : "default" },
+    }
+);
+
 window.addEventListener("load", load);
-</script>
+window.runMermaid = runMermaid;</script>
     <script>DOCUMENTATION_OPTIONS.pagename = '_modules/seismic/db/corr_hdf5';</script>
+    <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
+    <link rel="icon" href="../../../_static/favicon.ico"/>
     <link rel="index" title="Index" href="../../../genindex.html" />
     <link rel="search" title="Search" href="../../../search.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
+  <meta name="docsearch:version" content="" />
+  
+    
+    <script src="../../../_static/searchtools.js"></script>
+    <script src="../../../_static/language_data.js"></script>
+    <script src="../../../searchindex.js"></script>
+  
   </head>
-  
-  
-  <body data-bs-spy="scroll" data-bs-target=".bd-toc-nav" data-offset="180" data-bs-root-margin="0px 0px -60%" data-default-mode="">
-
+  <body data-default-mode="">
   
   
   <div id="pst-skip-link" class="skip-link d-print-none"><a href="#main-content">Skip to main content</a></div>
+
   
   <div id="pst-scroll-pixel-helper"></div>
   
   <button type="button" class="btn rounded-pill" id="pst-back-to-top">
     <i class="fa-solid fa-arrow-up"></i>Back to top</button>
-
   
-  <input type="checkbox"
-          class="sidebar-toggle"
-          id="pst-primary-sidebar-checkbox"/>
-  <label class="overlay overlay-primary" for="pst-primary-sidebar-checkbox"></label>
   
-  <input type="checkbox"
-          class="sidebar-toggle"
-          id="pst-secondary-sidebar-checkbox"/>
-  <label class="overlay overlay-secondary" for="pst-secondary-sidebar-checkbox"></label>
   
-  <div class="search-button__wrapper">
-    <div class="search-button__overlay"></div>
-    <div class="search-button__search-container">
+  
+  <dialog id="pst-search-dialog">
+    
 <form class="bd-search d-flex align-items-center"
       action="../../../search.html"
       method="get">
@@ -449,7 +440,6 @@ window.addEventListener("load", load);
   <input type="search"
          class="form-control"
          name="q"
-         id="search-input"
          placeholder="Search the docs ..."
          aria-label="Search the docs ..."
          autocomplete="off"
@@ -457,17 +447,17 @@ window.addEventListener("load", load);
          autocapitalize="off"
          spellcheck="false"/>
   <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
-</form></div>
-  </div>
+</form>
+  </dialog>
 
   <div class="pst-async-banner-revealer d-none">
   <aside id="bd-header-version-warning" class="d-none d-print-none" aria-label="Version warning"></aside>
 </div>
 
   
-    <header class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
+    <header id="pst-header" class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
 <div class="bd-header__inner bd-page-width">
-  <button class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="Site navigation">
+  <button type="button" class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="Site navigation" aria-expanded="false" aria-controls="pst-primary-sidebar-modal">
     <span class="fa-solid fa-bars"></span>
   </button>
   
@@ -491,8 +481,8 @@ window.addEventListener("load", load);
       
     
     
-    <img src="../../../_static/seismic_logo_small.png" class="logo__image only-light" alt=" - Home"/>
-    <script>document.write(`<img src="../../../_static/seismic_logo_small.png" class="logo__image only-dark" alt=" - Home"/>`);</script>
+    <img src="../../../_static/seismic_logo.svg" class="logo__image only-light" alt="SeisMIC"/>
+    <img src="../../../_static/seismic_logo_dark.svg" class="logo__image only-dark pst-js-only" alt="SeisMIC"/>
   
   
 </a></div>
@@ -542,7 +532,9 @@ window.addEventListener("load", load);
 </li>
 
             <li class="nav-item dropdown">
-                <button class="btn dropdown-toggle nav-item" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-controls="pst-nav-more-links">
+                <button class="btn dropdown-toggle nav-item" type="button"
+                data-bs-toggle="dropdown" aria-expanded="false"
+                aria-controls="pst-nav-more-links">
                     More
                 </button>
                 <ul id="pst-nav-more-links" class="dropdown-menu">
@@ -550,6 +542,13 @@ window.addEventListener("load", load);
 <li class=" ">
   <a class="nav-link dropdown-item nav-internal" href="../../../modules/monitor.html">
     Monitor Velocity Changes
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../../modules/spectroscopy.html">
+    Ambient Noise Spectroscopy
   </a>
 </li>
 
@@ -581,29 +580,28 @@ window.addEventListener("load", load);
         <div class="navbar-item navbar-persistent--container">
           
 
- <script>
- document.write(`
-   <button class="btn search-button-field search-button__button" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
-    <i class="fa-solid fa-magnifying-glass"></i>
-    <span class="search-button__default-text">Search</span>
-    <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
-   </button>
- `);
- </script>
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
         </div>
       
       
         <div class="navbar-item">
 
-<script>
-document.write(`
-  <button class="btn btn-sm nav-link pst-navbar-icon theme-switch-button" title="light/dark" aria-label="light/dark" data-bs-placement="bottom" data-bs-toggle="tooltip">
-    <i class="theme-switch fa-solid fa-sun fa-lg" data-mode="light"></i>
-    <i class="theme-switch fa-solid fa-moon fa-lg" data-mode="dark"></i>
-    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto"></i>
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto" title="System Settings"></i>
   </button>
-`);
-</script></div>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg me-1"></i>Dark</button></li>
+  </ul>
+</div></div>
       
         <div class="navbar-item"><ul class="navbar-icon-links"
     aria-label="Icon Links">
@@ -616,8 +614,7 @@ document.write(`
           
           
           
-          <a href="https://github.com/PeterMakus/SeisMIC" title="GitHub" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-brands fa-square-github fa-lg" aria-hidden="true"></i>
-            <span class="sr-only">GitHub</span></a>
+          <a href="https://github.com/PeterMakus/SeisMIC" title="GitHub" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-brands fa-square-github fa-lg" aria-hidden="true"></i><span class="visually-hidden">GitHub</span></a>
         </li>
 </ul></div>
       
@@ -628,15 +625,11 @@ document.write(`
   
     <div class="navbar-persistent--mobile">
 
- <script>
- document.write(`
-   <button class="btn search-button-field search-button__button" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
-    <i class="fa-solid fa-magnifying-glass"></i>
-    <span class="search-button__default-text">Search</span>
-    <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
-   </button>
- `);
- </script>
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
     </div>
   
 
@@ -653,7 +646,8 @@ document.write(`
       
         
       
-      <div class="bd-sidebar-primary bd-sidebar hide-on-wide">
+      <dialog id="pst-primary-sidebar-modal" tabindex="-1"></dialog>
+      <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar hide-on-wide">
         
 
   
@@ -711,6 +705,13 @@ document.write(`
 
 
 <li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../modules/spectroscopy.html">
+    Ambient Noise Spectroscopy
+  </a>
+</li>
+
+
+<li class="nav-item ">
   <a class="nav-link nav-internal" href="../../../modules/API.html">
     SeisMIC API
   </a>
@@ -735,15 +736,18 @@ document.write(`
         
           <div class="navbar-item">
 
-<script>
-document.write(`
-  <button class="btn btn-sm nav-link pst-navbar-icon theme-switch-button" title="light/dark" aria-label="light/dark" data-bs-placement="bottom" data-bs-toggle="tooltip">
-    <i class="theme-switch fa-solid fa-sun fa-lg" data-mode="light"></i>
-    <i class="theme-switch fa-solid fa-moon fa-lg" data-mode="dark"></i>
-    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto"></i>
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto" title="System Settings"></i>
   </button>
-`);
-</script></div>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg me-1"></i>Dark</button></li>
+  </ul>
+</div></div>
         
           <div class="navbar-item"><ul class="navbar-icon-links"
     aria-label="Icon Links">
@@ -756,8 +760,7 @@ document.write(`
           
           
           
-          <a href="https://github.com/PeterMakus/SeisMIC" title="GitHub" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-brands fa-square-github fa-lg" aria-hidden="true"></i>
-            <span class="sr-only">GitHub</span></a>
+          <a href="https://github.com/PeterMakus/SeisMIC" title="GitHub" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-brands fa-square-github fa-lg" aria-hidden="true"></i><span class="visually-hidden">GitHub</span></a>
         </li>
 </ul></div>
         
@@ -767,9 +770,14 @@ document.write(`
   
   
   <div class="sidebar-primary-items__end sidebar-primary__section">
+      <div class="sidebar-primary-item">
+<div id="ethical-ad-placement"
+      class="flat"
+      data-ea-publisher="readthedocs"
+      data-ea-type="readthedocs-sidebar"
+      data-ea-manual="true">
+</div></div>
   </div>
-  
-  <div id="rtd-footer-container"></div>
 
 
       </div>
@@ -787,20 +795,18 @@ document.write(`
       
         <div class="header-article-item">
 
-
-
 <nav aria-label="Breadcrumb" class="d-print-none">
   <ul class="bd-breadcrumbs">
     
     <li class="breadcrumb-item breadcrumb-home">
       <a href="../../../index.html" class="nav-link" aria-label="Home">
-        <i class="fa-solid fa-home"></i>
+        <i class="fa-solid fa-house"></i>
       </a>
     </li>
     
     <li class="breadcrumb-item"><a href="../../index.html" class="nav-link">Module code</a></li>
     
-    <li class="breadcrumb-item active" aria-current="page">seismic.db.corr_hdf5</li>
+    <li class="breadcrumb-item active" aria-current="page"><span class="ellipsis">seismic.db.corr_hdf5</span></li>
   </ul>
 </nav>
 </div>
@@ -818,7 +824,7 @@ document.write(`
                 <article class="bd-article">
                   
   <h1>Source code for seismic.db.corr_hdf5</h1><div class="highlight"><pre>
-<span></span><span class="sd">&#39;&#39;&#39;</span>
+<span></span><span class="sd">'''</span>
 <span class="sd">Manages the file format and class for correlations.</span>
 
 <span class="sd">:copyright:</span>
@@ -830,33 +836,39 @@ document.write(`
 <span class="sd">   Peter Makus (makus@gfz-potsdam.de)</span>
 
 <span class="sd">Created: Friday, 16th April 2021 03:21:30 pm</span>
-<span class="sd">Last Modified: Wednesday, 25th Febuary 2025 01:48:00 pm (J. Lehr)</span>
-<span class="sd">&#39;&#39;&#39;</span>
-<span class="kn">import</span> <span class="nn">ast</span>
-<span class="kn">import</span> <span class="nn">fnmatch</span>
-<span class="kn">import</span> <span class="nn">os</span>
-<span class="kn">import</span> <span class="nn">re</span>
-<span class="kn">from</span> <span class="nn">typing</span> <span class="kn">import</span> <span class="n">List</span>
-<span class="kn">import</span> <span class="nn">warnings</span>
-<span class="kn">from</span> <span class="nn">copy</span> <span class="kn">import</span> <span class="n">deepcopy</span>
+<span class="sd">Last Modified: Thursday, 26th February 2026 12:19:41 pm</span>
+<span class="sd">'''</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">fnmatch</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">glob</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">re</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">List</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">warnings</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">copy</span><span class="w"> </span><span class="kn">import</span> <span class="n">deepcopy</span>
 
-<span class="kn">import</span> <span class="nn">numpy</span> <span class="k">as</span> <span class="nn">np</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
 <span class="c1"># from numpy.core.fromnumeric import compress</span>
-<span class="kn">from</span> <span class="nn">obspy.core.utcdatetime</span> <span class="kn">import</span> <span class="n">UTCDateTime</span>
-<span class="kn">from</span> <span class="nn">obspy.core</span> <span class="kn">import</span> <span class="n">Stats</span>
-<span class="kn">import</span> <span class="nn">h5py</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">obspy.core.utcdatetime</span><span class="w"> </span><span class="kn">import</span> <span class="n">UTCDateTime</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">obspy.core</span><span class="w"> </span><span class="kn">import</span> <span class="n">Stats</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">h5py</span>
 
-<span class="kn">from</span> <span class="nn">seismic.correlate.stream</span> <span class="kn">import</span> <span class="n">CorrStream</span><span class="p">,</span> <span class="n">CorrTrace</span>
-<span class="kn">import</span> <span class="nn">seismic.utils.miic_utils</span> <span class="k">as</span> <span class="nn">mu</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">seismic.correlate.stats</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">HEADER_CONVENTION_LEGACY_MARKER</span><span class="p">,</span> <span class="n">HEADER_CONVENTION_MARKER</span><span class="p">,</span>
+    <span class="n">HEADER_CONVENTION_SINCE</span><span class="p">)</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">seismic.correlate.stream</span><span class="w"> </span><span class="kn">import</span> <span class="n">CorrStream</span><span class="p">,</span> <span class="n">CorrTrace</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">seismic.utils.miic_utils</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">mu</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">seismic.utils.availability</span><span class="w"> </span><span class="kn">import</span> <span class="n">rows_to_table</span>
 
-<span class="n">hierarchy</span> <span class="o">=</span> <span class="s1">&#39;/</span><span class="si">{tag}</span><span class="s1">/</span><span class="si">{network}</span><span class="s1">/</span><span class="si">{station}</span><span class="s1">/</span><span class="si">{location}</span><span class="s1">/&#39;</span> \
-    <span class="o">+</span> <span class="s1">&#39;</span><span class="si">{channel}</span><span class="s1">/</span><span class="si">{corr_st}</span><span class="s1">/</span><span class="si">{corr_et}</span><span class="s1">&#39;</span>
+<span class="n">hierarchy</span> <span class="o">=</span> <span class="s1">'/</span><span class="si">{tag}</span><span class="s1">/</span><span class="si">{network}</span><span class="s1">/</span><span class="si">{station}</span><span class="s1">/</span><span class="si">{location}</span><span class="s1">/'</span> \
+    <span class="o">+</span> <span class="s1">'</span><span class="si">{channel}</span><span class="s1">/</span><span class="si">{corr_st}</span><span class="s1">/</span><span class="si">{corr_et}</span><span class="s1">'</span>
 <span class="n">h5_FMTSTR</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span>
-    <span class="s2">&quot;</span><span class="si">{dir}</span><span class="s2">&quot;</span><span class="p">,</span> <span class="s2">&quot;</span><span class="si">{network}</span><span class="s2">.</span><span class="si">{station}</span><span class="s2">.</span><span class="si">{location}</span><span class="s2">.</span><span class="si">{channel}</span><span class="s2">.h5&quot;</span><span class="p">)</span>
+    <span class="s2">"</span><span class="si">{dir}</span><span class="s2">"</span><span class="p">,</span> <span class="s2">"</span><span class="si">{network}</span><span class="s2">.</span><span class="si">{station}</span><span class="s2">.</span><span class="si">{location}</span><span class="s2">.</span><span class="si">{channel}</span><span class="s2">.h5"</span><span class="p">)</span>
 
 
-<div class="viewcode-block" id="DBHandler"><a class="viewcode-back" href="../../../modules/API/API.html#seismic.db.corr_hdf5.DBHandler">[docs]</a><span class="k">class</span> <span class="nc">DBHandler</span><span class="p">(</span><span class="n">h5py</span><span class="o">.</span><span class="n">File</span><span class="p">):</span>
-    <span class="sd">&quot;&quot;&quot;</span>
+<div class="viewcode-block" id="DBHandler">
+<a class="viewcode-back" href="../../../modules/API/API.html#seismic.db.corr_hdf5.DBHandler">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">DBHandler</span><span class="p">(</span><span class="n">h5py</span><span class="o">.</span><span class="n">File</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    The actual file handler of the hdf5 correlation files.</span>
 
 <span class="sd">    .. warning::</span>
@@ -864,27 +876,28 @@ document.write(`
 <span class="sd">        **Should not be accessed directly. Access</span>
 <span class="sd">        :class:`~seismic.db.corr_hdf5.CorrelationDataBase` instead.**</span>
 
-<span class="sd">    Child object of :class:`h5py.File` and inherets all its attributes and</span>
+<span class="sd">    Child object of :class:`h5py.File` and inherits all its attributes and</span>
 <span class="sd">    functions in addition to functions that are particularly useful for noise</span>
 <span class="sd">    correlations.</span>
-<span class="sd">    &quot;&quot;&quot;</span>
-    <span class="k">def</span> <span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">path</span><span class="p">,</span> <span class="n">mode</span><span class="p">,</span> <span class="n">compression</span><span class="p">,</span> <span class="n">co</span><span class="p">,</span> <span class="n">force</span><span class="p">):</span>
+<span class="sd">    """</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">path</span><span class="p">,</span> <span class="n">mode</span><span class="p">,</span> <span class="n">compression</span><span class="p">,</span> <span class="n">co</span><span class="p">,</span> <span class="n">force</span><span class="p">):</span>
         <span class="nb">super</span><span class="p">(</span><span class="n">DBHandler</span><span class="p">,</span> <span class="bp">self</span><span class="p">)</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">mode</span><span class="o">=</span><span class="n">mode</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_check_header_convention</span><span class="p">()</span>
         <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">compression</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">compression</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">findall</span><span class="p">(</span><span class="sa">r</span><span class="s1">&#39;(\w+?)(\d+)&#39;</span><span class="p">,</span> <span class="n">compression</span><span class="p">)[</span><span class="mi">0</span><span class="p">][</span><span class="mi">0</span><span class="p">]</span>
-            <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">compression</span> <span class="o">!=</span> <span class="s1">&#39;gzip&#39;</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">compression</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">findall</span><span class="p">(</span><span class="sa">r</span><span class="s1">'(\w+?)(\d+)'</span><span class="p">,</span> <span class="n">compression</span><span class="p">)[</span><span class="mi">0</span><span class="p">][</span><span class="mi">0</span><span class="p">]</span>
+            <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">compression</span> <span class="o">!=</span> <span class="s1">'gzip'</span><span class="p">:</span>
                 <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
-                    <span class="s1">&#39;Compression of type </span><span class="si">%s</span><span class="s1"> is not supported.&#39;</span>
+                    <span class="s1">'Compression of type </span><span class="si">%s</span><span class="s1"> is not supported.'</span>
                     <span class="o">%</span> <span class="bp">self</span><span class="o">.</span><span class="n">compression</span><span class="p">)</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">compression_opts</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span>
-                <span class="n">re</span><span class="o">.</span><span class="n">findall</span><span class="p">(</span><span class="sa">r</span><span class="s1">&#39;(\w+?)(\d+)&#39;</span><span class="p">,</span> <span class="n">compression</span><span class="p">)[</span><span class="mi">0</span><span class="p">][</span><span class="mi">1</span><span class="p">])</span>
+                <span class="n">re</span><span class="o">.</span><span class="n">findall</span><span class="p">(</span><span class="sa">r</span><span class="s1">'(\w+?)(\d+)'</span><span class="p">,</span> <span class="n">compression</span><span class="p">)[</span><span class="mi">0</span><span class="p">][</span><span class="mi">1</span><span class="p">])</span>
             <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">compression_opts</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">10</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">int</span><span class="p">):</span>
                 <span class="n">ii</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">argmin</span><span class="p">(</span><span class="nb">abs</span><span class="p">(</span>
                     <span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">10</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">int</span><span class="p">)</span> <span class="o">-</span> <span class="bp">self</span><span class="o">.</span><span class="n">compression_opts</span><span class="p">))</span>
                 <span class="bp">self</span><span class="o">.</span><span class="n">compression_opts</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">10</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">int</span><span class="p">)[</span><span class="n">ii</span><span class="p">]</span>
                 <span class="n">warnings</span><span class="o">.</span><span class="n">warn</span><span class="p">(</span>
-                    <span class="s1">&#39;Chosen compression level is not available for </span><span class="si">%s</span><span class="s1">. </span><span class="se">\</span>
-<span class="si">%s</span><span class="s1"> Has been chosen instead (closest)&#39;</span> <span class="o">%</span> <span class="p">(</span>
+                    <span class="s1">'Chosen compression level is not available for </span><span class="si">%s</span><span class="s1">. </span><span class="se">\</span>
+<span class="si">%s</span><span class="s1"> Has been chosen instead (closest)'</span> <span class="o">%</span> <span class="p">(</span>
                         <span class="bp">self</span><span class="o">.</span><span class="n">compression</span><span class="p">,</span> <span class="nb">str</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">compression_opts</span><span class="p">)))</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">compression</span> <span class="o">=</span> <span class="kc">None</span>
@@ -901,29 +914,87 @@ document.write(`
                             <span class="n">co</span><span class="p">)</span><span class="o">.</span><span class="n">items</span><span class="p">()</span> <span class="k">if</span> <span class="n">v</span> <span class="o">!=</span> <span class="n">co_old</span><span class="p">[</span><span class="n">k</span><span class="p">]}</span>
                     <span class="k">except</span> <span class="ne">KeyError</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
                         <span class="k">raise</span> <span class="ne">PermissionError</span><span class="p">(</span>
-                            <span class="sa">f</span><span class="s1">&#39;One option is not defined in new dict. </span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s1">&#39;</span>
+                            <span class="sa">f</span><span class="s1">'One option is not defined in new dict. </span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s1">'</span>
                         <span class="p">)</span>
                     <span class="k">raise</span> <span class="ne">PermissionError</span><span class="p">(</span>
-                        <span class="sa">f</span><span class="s1">&#39;The output file </span><span class="si">{</span><span class="n">path</span><span class="si">}</span><span class="s1"> already exists and contains&#39;</span>
-                        <span class="s1">&#39; data with&#39;</span>
-                        <span class="s1">&#39; different processing parameters. Differences are:&#39;</span>
-                        <span class="s1">&#39;</span><span class="se">\n</span><span class="s1">First: New parameters; Second: Old parameters&#39;</span>
-                        <span class="sa">f</span><span class="s1">&#39;</span><span class="se">\n</span><span class="si">{</span><span class="n">diff</span><span class="si">}</span><span class="s1">&#39;</span>
+                        <span class="sa">f</span><span class="s1">'The output file </span><span class="si">{</span><span class="n">path</span><span class="si">}</span><span class="s1"> already exists and contains'</span>
+                        <span class="s1">' data with'</span>
+                        <span class="s1">' different processing parameters. Differences are:'</span>
+                        <span class="s1">'</span><span class="se">\n</span><span class="s1">First: New parameters; Second: Old parameters'</span>
+                        <span class="sa">f</span><span class="s1">'</span><span class="se">\n</span><span class="si">{</span><span class="n">diff</span><span class="si">}</span><span class="s1">'</span>
                     <span class="p">)</span>
             <span class="k">except</span> <span class="ne">KeyError</span><span class="p">:</span>
                 <span class="bp">self</span><span class="o">.</span><span class="n">add_corr_options</span><span class="p">(</span><span class="n">co</span><span class="p">)</span>
 
-    <span class="k">def</span> <span class="nf">_close</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_close</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
 
-<div class="viewcode-block" id="DBHandler.add_corr_options"><a class="viewcode-back" href="../../../modules/API/API.html#seismic.db.corr_hdf5.DBHandler.add_corr_options">[docs]</a>    <span class="k">def</span> <span class="nf">add_corr_options</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">co</span><span class="p">:</span> <span class="nb">dict</span><span class="p">):</span>
-        <span class="n">sco</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">co_to_hdf5</span><span class="p">(</span><span class="n">co</span><span class="p">))</span>
-        <span class="n">ds</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">create_dataset</span><span class="p">(</span><span class="s1">&#39;co&#39;</span><span class="p">,</span> <span class="n">data</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">empty</span><span class="p">(</span><span class="mi">1</span><span class="p">))</span>
-        <span class="n">ds</span><span class="o">.</span><span class="n">attrs</span><span class="p">[</span><span class="s1">&#39;co&#39;</span><span class="p">]</span> <span class="o">=</span> <span class="n">sco</span></div>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_check_header_convention</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Mark files written by SeisMIC &gt;= 0.8.0 and warn when opening a file</span>
+<span class="sd">        that predates the header convention change.</span>
 
-<div class="viewcode-block" id="DBHandler.add_correlation"><a class="viewcode-back" href="../../../modules/API/API.html#seismic.db.corr_hdf5.DBHandler.add_correlation">[docs]</a>    <span class="k">def</span> <span class="nf">add_correlation</span><span class="p">(</span>
-            <span class="bp">self</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="n">CorrTrace</span> <span class="o">|</span> <span class="n">CorrStream</span><span class="p">,</span> <span class="n">tag</span><span class="o">=</span><span class="s1">&#39;subdivision&#39;</span><span class="p">):</span>
-        <span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">        Since SeisMIC 0.8.0, the geographical headers ``stla``/``stlo``/</span>
+<span class="sd">        ``stel`` and ``evla``/``evlo``/``evel`` of correlation traces follow</span>
+<span class="sd">        the convention that the FIRST station in the combination id</span>
+<span class="sd">        (``NET0.ST0``) is the virtual event (see</span>
+<span class="sd">        :class:`~seismic.correlate.stats.CorrStats`).</span>
+<span class="sd">        Files written by older versions store the inverse definition and are</span>
+<span class="sd">        not distinguishable by their headers alone. Hence, new files are</span>
+<span class="sd">        marked with :data:`~seismic.correlate.stats.HEADER_CONVENTION_MARKER`,</span>
+<span class="sd">        legacy files opened in write mode are marked as ``'&lt;0.8.0'`` (so the</span>
+<span class="sd">        warning fires only once per file), and opening a legacy file in read</span>
+<span class="sd">        mode raises a warning.</span>
+<span class="sd">        """</span>
+        <span class="c1"># Guard only the initial attribute probe: file handlers that are</span>
+        <span class="c1"># not fully initialized (e.g., tests that patch</span>
+        <span class="c1"># h5py.File.__init__) raise here. The warn-and-mark logic below</span>
+        <span class="c1"># runs unguarded so that genuine attribute errors surface.</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="n">has_marker</span> <span class="o">=</span> <span class="s1">'header_convention'</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">attrs</span>
+        <span class="k">except</span> <span class="p">(</span><span class="ne">AttributeError</span><span class="p">,</span> <span class="ne">KeyError</span><span class="p">):</span>
+            <span class="c1"># The check is purely informational and must never prevent</span>
+            <span class="c1"># opening the database.</span>
+            <span class="k">return</span>
+        <span class="k">if</span> <span class="n">has_marker</span><span class="p">:</span>
+            <span class="k">return</span>
+        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+            <span class="c1"># File contains data, but no marker: it was written by</span>
+            <span class="c1"># SeisMIC &lt; 0.8.0</span>
+            <span class="n">warnings</span><span class="o">.</span><span class="n">warn</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s1">'The correlation file </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">filename</span><span class="si">}</span><span class="s1"> does not contain '</span>
+                <span class="sa">f</span><span class="s1">'a header convention marker and was most likely written '</span>
+                <span class="sa">f</span><span class="s1">'by SeisMIC &lt; </span><span class="si">{</span><span class="n">HEADER_CONVENTION_SINCE</span><span class="si">}</span><span class="s1">. In versions &lt; '</span>
+                <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">HEADER_CONVENTION_SINCE</span><span class="si">}</span><span class="s1">, the geographical headers '</span>
+                <span class="s1">'stla/stlo/stel and evla/evlo/evel use the INVERSE '</span>
+                <span class="s1">'definition (the second station of the combination is '</span>
+                <span class="sa">f</span><span class="s1">'the virtual event). SeisMIC &gt;= '</span>
+                <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">HEADER_CONVENTION_SINCE</span><span class="si">}</span><span class="s1"> '</span>
+                <span class="s1">'interprets them with the new definition. See the '</span>
+                <span class="s1">'CorrStats docstring for details.'</span><span class="p">,</span>
+                <span class="ne">UserWarning</span><span class="p">)</span>
+            <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">mode</span> <span class="o">!=</span> <span class="s1">'r'</span><span class="p">:</span>
+                <span class="c1"># Record the legacy convention so that this warning is</span>
+                <span class="c1"># emitted only once for this file</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">attrs</span><span class="p">[</span><span class="s1">'header_convention'</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span>
+                    <span class="n">HEADER_CONVENTION_LEGACY_MARKER</span><span class="p">)</span>
+        <span class="k">elif</span> <span class="bp">self</span><span class="o">.</span><span class="n">mode</span> <span class="o">!=</span> <span class="s1">'r'</span><span class="p">:</span>
+            <span class="c1"># Fresh file: mark it as following the 0.8.0 convention</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">attrs</span><span class="p">[</span><span class="s1">'header_convention'</span><span class="p">]</span> <span class="o">=</span> <span class="n">HEADER_CONVENTION_MARKER</span>
+
+<div class="viewcode-block" id="DBHandler.add_corr_options">
+<a class="viewcode-back" href="../../../modules/API/API.html#seismic.db.corr_hdf5.DBHandler.add_corr_options">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">add_corr_options</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">co</span><span class="p">:</span> <span class="nb">dict</span><span class="p">):</span>
+        <span class="n">sco</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">co_to_hdf5</span><span class="p">(</span><span class="n">co</span><span class="p">))</span>
+        <span class="n">ds</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">create_dataset</span><span class="p">(</span><span class="s1">'co'</span><span class="p">,</span> <span class="n">data</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">empty</span><span class="p">(</span><span class="mi">1</span><span class="p">))</span>
+        <span class="n">ds</span><span class="o">.</span><span class="n">attrs</span><span class="p">[</span><span class="s1">'co'</span><span class="p">]</span> <span class="o">=</span> <span class="n">sco</span></div>
+
+
+<div class="viewcode-block" id="DBHandler.add_correlation">
+<a class="viewcode-back" href="../../../modules/API/API.html#seismic.db.corr_hdf5.DBHandler.add_correlation">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">add_correlation</span><span class="p">(</span>
+            <span class="bp">self</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="n">CorrTrace</span> <span class="o">|</span> <span class="n">CorrStream</span><span class="p">,</span> <span class="n">tag</span><span class="o">=</span><span class="s1">'subdivision'</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        Add correlation data to the hdf5 file. Can be accessed using the</span>
 <span class="sd">        :func:`~seismic.db.corr_hdf5.DBHandler.get_data()` method.</span>
 
@@ -933,16 +1004,16 @@ document.write(`
 <span class="sd">            several traces.</span>
 <span class="sd">        :type data: CorrTrace or CorrStream</span>
 <span class="sd">        :param tag: The tag that the data should be saved under. By convention,</span>
-<span class="sd">            unstacked correlations are saved with the tag `&#39;subdivision&#39;`,</span>
+<span class="sd">            unstacked correlations are saved with the tag `'subdivision'`,</span>
 <span class="sd">            whereas stacks are saved with the tag `stack_$stacklen$`, where</span>
 <span class="sd">            $stacklen$ is to be replaced by the length of the stack in seconds.</span>
 <span class="sd">        :raises TypeError: for wrong data type.</span>
-<span class="sd">        &quot;&quot;&quot;</span>
+<span class="sd">        """</span>
         <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">CorrTrace</span><span class="p">)</span> <span class="ow">and</span>\
                 <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">CorrStream</span><span class="p">):</span>
-            <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="s1">&#39;Data has to be either a </span><span class="se">\</span>
+            <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="s1">'Data has to be either a </span><span class="se">\</span>
 <span class="s1">:class:`~seismic.correlate.correlate.CorrTrace` object or a </span><span class="se">\</span>
-<span class="s1">:class:`~seismic.correlate.correlate.CorrStream` object&#39;</span><span class="p">)</span>
+<span class="s1">:class:`~seismic.correlate.correlate.CorrStream` object'</span><span class="p">)</span>
 
         <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">CorrTrace</span><span class="p">):</span>
             <span class="n">data</span> <span class="o">=</span> <span class="p">[</span><span class="n">data</span><span class="p">]</span>
@@ -961,13 +1032,16 @@ document.write(`
                     <span class="n">compression_opts</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">compression_opts</span><span class="p">)</span>
                 <span class="n">convert_header_to_hdf5</span><span class="p">(</span><span class="n">ds</span><span class="p">,</span> <span class="n">st</span><span class="p">)</span>
             <span class="k">except</span> <span class="ne">ValueError</span><span class="p">:</span>
-                <span class="n">warnings</span><span class="o">.</span><span class="n">warn</span><span class="p">(</span><span class="s2">&quot;The dataset </span><span class="si">%s</span><span class="s2"> is already in file and will be </span><span class="se">\</span>
-<span class="s2">omitted.&quot;</span> <span class="o">%</span> <span class="n">path</span><span class="p">,</span> <span class="n">category</span><span class="o">=</span><span class="ne">UserWarning</span><span class="p">)</span></div>
+                <span class="n">warnings</span><span class="o">.</span><span class="n">warn</span><span class="p">(</span><span class="s2">"The dataset </span><span class="si">%s</span><span class="s2"> is already in file and will be </span><span class="se">\</span>
+<span class="s2">omitted."</span> <span class="o">%</span> <span class="n">path</span><span class="p">,</span> <span class="n">category</span><span class="o">=</span><span class="ne">UserWarning</span><span class="p">)</span></div>
 
-<div class="viewcode-block" id="DBHandler.remove_data"><a class="viewcode-back" href="../../../modules/API/API.html#seismic.db.corr_hdf5.DBHandler.remove_data">[docs]</a>    <span class="k">def</span> <span class="nf">remove_data</span><span class="p">(</span>
+
+<div class="viewcode-block" id="DBHandler.remove_data">
+<a class="viewcode-back" href="../../../modules/API/API.html#seismic.db.corr_hdf5.DBHandler.remove_data">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">remove_data</span><span class="p">(</span>
         <span class="bp">self</span><span class="p">,</span> <span class="n">network</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">station</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">location</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">channel</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
             <span class="n">tag</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">corr_start</span><span class="p">:</span> <span class="n">UTCDateTime</span> <span class="o">|</span> <span class="nb">str</span><span class="p">):</span>
-        <span class="sd">&quot;&quot;&quot;</span>
+<span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        Deletes the correlation from the file.</span>
 
 <span class="sd">        :param network: network comb string</span>
@@ -984,11 +1058,11 @@ document.write(`
 <span class="sd">            object or a string. String is allowed to contain wildcards.</span>
 <span class="sd">        :type corr_start: UTCDateTime | str</span>
 <span class="sd">        :raises TypeError: if corr_start is not string or UTCDateTime</span>
-<span class="sd">        &quot;&quot;&quot;</span>
-        <span class="k">if</span> <span class="s1">&#39;*&#39;</span> <span class="ow">in</span> <span class="n">network</span><span class="o">+</span><span class="n">station</span><span class="o">+</span><span class="n">channel</span><span class="o">+</span><span class="n">location</span><span class="p">:</span>
+<span class="sd">        """</span>
+        <span class="k">if</span> <span class="s1">'*'</span> <span class="ow">in</span> <span class="n">network</span><span class="o">+</span><span class="n">station</span><span class="o">+</span><span class="n">channel</span><span class="o">+</span><span class="n">location</span><span class="p">:</span>
             <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
-                <span class="s1">&#39;Network, Station, location, and channel &#39;</span>
-                <span class="s1">&#39;code may not contain wildcards.&#39;</span>
+                <span class="s1">'Network, Station, location, and channel '</span>
+                <span class="s1">'code may not contain wildcards.'</span>
             <span class="p">)</span>
         <span class="c1"># Make sure the request is structured correctly</span>
         <span class="n">network</span><span class="p">,</span> <span class="n">station</span><span class="p">,</span> <span class="n">location</span><span class="p">,</span> <span class="n">channel</span> \
@@ -999,51 +1073,57 @@ document.write(`
             <span class="n">corr_start</span> <span class="o">=</span> <span class="n">corr_start</span><span class="o">.</span><span class="n">format_fissures</span><span class="p">()</span>
         <span class="k">elif</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">corr_start</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
             <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span>
-                <span class="s1">&#39;corr_start has to be either a string, in which case it &#39;</span>
-                <span class="s1">&#39;has to be given in fissures format, or a UTCDateTime object.&#39;</span>
-                <span class="sa">f</span><span class="s1">&#39; Is </span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="n">corr_start</span><span class="p">)</span><span class="si">}</span><span class="s1">.&#39;</span>
+                <span class="s1">'corr_start has to be either a string, in which case it '</span>
+                <span class="s1">'has to be given in fissures format, or a UTCDateTime object.'</span>
+                <span class="sa">f</span><span class="s1">' Is </span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="n">corr_start</span><span class="p">)</span><span class="si">}</span><span class="s1">.'</span>
             <span class="p">)</span>
         <span class="n">path</span> <span class="o">=</span> <span class="n">hierarchy</span><span class="o">.</span><span class="n">format</span><span class="p">(</span>
             <span class="n">tag</span><span class="o">=</span><span class="n">tag</span><span class="p">,</span> <span class="n">network</span><span class="o">=</span><span class="n">network</span><span class="p">,</span> <span class="n">station</span><span class="o">=</span><span class="n">station</span><span class="p">,</span> <span class="n">channel</span><span class="o">=</span><span class="n">channel</span><span class="p">,</span>
-            <span class="n">location</span><span class="o">=</span><span class="n">location</span><span class="p">,</span> <span class="n">corr_st</span><span class="o">=</span><span class="n">corr_start</span><span class="p">,</span> <span class="n">corr_et</span><span class="o">=</span><span class="s1">&#39;*&#39;</span><span class="p">)</span>
-        <span class="k">while</span> <span class="n">path</span><span class="p">[</span><span class="o">-</span><span class="mi">2</span><span class="p">:]</span> <span class="o">==</span> <span class="s1">&#39;/*&#39;</span><span class="p">:</span>
+            <span class="n">location</span><span class="o">=</span><span class="n">location</span><span class="p">,</span> <span class="n">corr_st</span><span class="o">=</span><span class="n">corr_start</span><span class="p">,</span> <span class="n">corr_et</span><span class="o">=</span><span class="s1">'*'</span><span class="p">)</span>
+        <span class="k">while</span> <span class="n">path</span><span class="p">[</span><span class="o">-</span><span class="mi">2</span><span class="p">:]</span> <span class="o">==</span> <span class="s1">'/*'</span><span class="p">:</span>
             <span class="n">path</span> <span class="o">=</span> <span class="n">path</span><span class="p">[:</span><span class="o">-</span><span class="mi">2</span><span class="p">]</span>
         <span class="c1"># Extremely ugly way of changing the path</span>
-        <span class="k">if</span> <span class="s1">&#39;*&#39;</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">path</span> <span class="ow">and</span> <span class="s1">&#39;?&#39;</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">path</span><span class="p">:</span>
+        <span class="k">if</span> <span class="s1">'*'</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">path</span> <span class="ow">and</span> <span class="s1">'?'</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">path</span><span class="p">:</span>
             <span class="k">try</span><span class="p">:</span>
                 <span class="k">del</span> <span class="bp">self</span><span class="p">[</span><span class="n">path</span><span class="p">]</span>
             <span class="k">except</span> <span class="ne">KeyError</span><span class="p">:</span>
-                <span class="n">warnings</span><span class="o">.</span><span class="n">warn</span><span class="p">(</span><span class="sa">f</span><span class="s1">&#39;requested dataset </span><span class="si">{</span><span class="n">path</span><span class="si">}</span><span class="s1"> not found&#39;</span><span class="p">)</span>
+                <span class="n">warnings</span><span class="o">.</span><span class="n">warn</span><span class="p">(</span><span class="sa">f</span><span class="s1">'requested dataset </span><span class="si">{</span><span class="n">path</span><span class="si">}</span><span class="s1"> not found'</span><span class="p">)</span>
             <span class="k">return</span>
         <span class="c1"># Now, we need to differ between the fnmatch pattern and the actually</span>
         <span class="c1"># accessed path</span>
-        <span class="n">path</span> <span class="o">=</span> <span class="n">path</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s1">&#39;?&#39;</span><span class="p">,</span> <span class="s1">&#39;*&#39;</span><span class="p">)</span>
-        <span class="n">pattern</span> <span class="o">=</span> <span class="n">path</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s1">&#39;/*&#39;</span><span class="p">,</span> <span class="s1">&#39;*&#39;</span><span class="p">)</span>
+        <span class="n">path</span> <span class="o">=</span> <span class="n">path</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s1">'?'</span><span class="p">,</span> <span class="s1">'*'</span><span class="p">)</span>
+        <span class="n">pattern</span> <span class="o">=</span> <span class="n">path</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s1">'/*'</span><span class="p">,</span> <span class="s1">'*'</span><span class="p">)</span>
         <span class="k">for</span> <span class="n">sst</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_available_starttimes</span><span class="p">(</span>
                 <span class="n">network</span><span class="p">,</span> <span class="n">station</span><span class="p">,</span> <span class="n">tag</span><span class="p">,</span> <span class="n">location</span><span class="p">,</span> <span class="n">channel</span><span class="p">)[</span><span class="n">channel</span><span class="p">]:</span>
             <span class="n">subpath</span> <span class="o">=</span> <span class="n">hierarchy</span><span class="o">.</span><span class="n">format</span><span class="p">(</span>
                 <span class="n">tag</span><span class="o">=</span><span class="n">tag</span><span class="p">,</span> <span class="n">network</span><span class="o">=</span><span class="n">network</span><span class="p">,</span> <span class="n">station</span><span class="o">=</span><span class="n">station</span><span class="p">,</span> <span class="n">channel</span><span class="o">=</span><span class="n">channel</span><span class="p">,</span>
                 <span class="n">location</span><span class="o">=</span><span class="n">location</span><span class="p">,</span>
-                <span class="n">corr_st</span><span class="o">=</span><span class="n">sst</span><span class="p">,</span> <span class="n">corr_et</span><span class="o">=</span><span class="s1">&#39;&#39;</span><span class="p">)[:</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span>
+                <span class="n">corr_st</span><span class="o">=</span><span class="n">sst</span><span class="p">,</span> <span class="n">corr_et</span><span class="o">=</span><span class="s1">''</span><span class="p">)[:</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span>
             <span class="k">if</span> <span class="n">fnmatch</span><span class="o">.</span><span class="n">fnmatch</span><span class="p">(</span><span class="n">subpath</span><span class="p">,</span> <span class="n">pattern</span><span class="p">):</span>
                 <span class="k">del</span> <span class="bp">self</span><span class="p">[</span><span class="n">subpath</span><span class="p">]</span></div>
 
-<div class="viewcode-block" id="DBHandler.get_corr_options"><a class="viewcode-back" href="../../../modules/API/API.html#seismic.db.corr_hdf5.DBHandler.get_corr_options">[docs]</a>    <span class="k">def</span> <span class="nf">get_corr_options</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+
+<div class="viewcode-block" id="DBHandler.get_corr_options">
+<a class="viewcode-back" href="../../../modules/API/API.html#seismic.db.corr_hdf5.DBHandler.get_corr_options">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_corr_options</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
         <span class="k">try</span><span class="p">:</span>
-            <span class="n">sco</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="bp">self</span><span class="p">[</span><span class="s1">&#39;co&#39;</span><span class="p">]</span><span class="o">.</span><span class="n">attrs</span><span class="p">[</span><span class="s1">&#39;co&#39;</span><span class="p">])</span>
+            <span class="n">sco</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="bp">self</span><span class="p">[</span><span class="s1">'co'</span><span class="p">]</span><span class="o">.</span><span class="n">attrs</span><span class="p">[</span><span class="s1">'co'</span><span class="p">])</span>
+
             <span class="c1"># Run once more through co_to_hdf5 to account for</span>
             <span class="c1"># correlations that have been computed with older versions</span>
-
-            <span class="n">co</span> <span class="o">=</span> <span class="n">co_to_hdf5</span><span class="p">(</span><span class="n">ast</span><span class="o">.</span><span class="n">literal_eval</span><span class="p">(</span><span class="n">sco</span><span class="p">))</span>
+            <span class="n">co</span> <span class="o">=</span> <span class="n">co_to_hdf5</span><span class="p">(</span><span class="n">mu</span><span class="o">.</span><span class="n">literal_eval_with_numpy_scalars</span><span class="p">(</span><span class="n">sco</span><span class="p">))</span>
         <span class="k">except</span> <span class="ne">KeyError</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="ne">KeyError</span><span class="p">(</span><span class="s1">&#39;No correlation options in file&#39;</span><span class="p">)</span>
+            <span class="k">raise</span> <span class="ne">KeyError</span><span class="p">(</span><span class="s1">'No correlation options in file'</span><span class="p">)</span>
         <span class="k">return</span> <span class="n">co</span></div>
 
-<div class="viewcode-block" id="DBHandler.get_data"><a class="viewcode-back" href="../../../modules/API/API.html#seismic.db.corr_hdf5.DBHandler.get_data">[docs]</a>    <span class="k">def</span> <span class="nf">get_data</span><span class="p">(</span>
+
+<div class="viewcode-block" id="DBHandler.get_data">
+<a class="viewcode-back" href="../../../modules/API/API.html#seismic.db.corr_hdf5.DBHandler.get_data">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_data</span><span class="p">(</span>
         <span class="bp">self</span><span class="p">,</span> <span class="n">network</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">station</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">location</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">channel</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
         <span class="n">tag</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">corr_start</span><span class="p">:</span> <span class="n">UTCDateTime</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
             <span class="n">corr_end</span><span class="p">:</span> <span class="n">UTCDateTime</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">CorrStream</span><span class="p">:</span>
-        <span class="sd">&quot;&quot;&quot;</span>
+<span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        Returns a :class:`~seismic.correlate.correlate.CorrStream` holding</span>
 <span class="sd">        all the requested data.</span>
 
@@ -1066,7 +1146,7 @@ document.write(`
 <span class="sd">        :return: a :class:`~seismic.correlate.correlate.CorrStream` holding</span>
 <span class="sd">            all the requested data.</span>
 <span class="sd">        :rtype: CorrStream</span>
-<span class="sd">        &quot;&quot;&quot;</span>
+<span class="sd">        """</span>
         <span class="c1"># Make sure the request is structured correctly</span>
         <span class="n">network</span><span class="p">,</span> <span class="n">station</span><span class="p">,</span> <span class="n">location</span><span class="p">,</span> <span class="n">channel</span> <span class="o">=</span>\
             <span class="n">mu</span><span class="o">.</span><span class="n">sort_combinations_alphabetically</span><span class="p">(</span>
@@ -1079,9 +1159,9 @@ document.write(`
                 <span class="n">corr_start</span> <span class="o">=</span> <span class="n">UTCDateTime</span><span class="p">(</span><span class="n">corr_start</span><span class="p">)</span><span class="o">.</span><span class="n">format_fissures</span><span class="p">()</span>
             <span class="k">except</span> <span class="p">(</span><span class="ne">ValueError</span><span class="p">,</span> <span class="ne">TypeError</span><span class="p">):</span>
                 <span class="n">warnings</span><span class="o">.</span><span class="n">warn</span><span class="p">(</span>
-                    <span class="s1">&#39;Correlation start is not a valid UTCDateTime object. &#39;</span>
-                    <span class="s1">&#39;Set to *&#39;</span><span class="p">)</span>
-                <span class="n">corr_start</span> <span class="o">=</span> <span class="s1">&#39;*&#39;</span>
+                    <span class="s1">'Correlation start is not a valid UTCDateTime object. '</span>
+                    <span class="s1">'Set to *'</span><span class="p">)</span>
+                <span class="n">corr_start</span> <span class="o">=</span> <span class="s1">'*'</span>
         <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">corr_end</span><span class="p">,</span> <span class="n">UTCDateTime</span><span class="p">):</span>
             <span class="n">corr_end</span> <span class="o">=</span> <span class="n">corr_end</span><span class="o">.</span><span class="n">format_fissures</span><span class="p">()</span>
         <span class="k">else</span><span class="p">:</span>
@@ -1089,29 +1169,32 @@ document.write(`
                 <span class="n">corr_end</span> <span class="o">=</span> <span class="n">UTCDateTime</span><span class="p">(</span><span class="n">corr_end</span><span class="p">)</span><span class="o">.</span><span class="n">format_fissures</span><span class="p">()</span>
             <span class="k">except</span> <span class="p">(</span><span class="ne">ValueError</span><span class="p">,</span> <span class="ne">TypeError</span><span class="p">):</span>
                 <span class="n">warnings</span><span class="o">.</span><span class="n">warn</span><span class="p">(</span>
-                    <span class="s1">&#39;Correlation end is not a valid UTCDateTime object. &#39;</span>
-                    <span class="s1">&#39;Set to *&#39;</span><span class="p">)</span>
-                <span class="n">corr_end</span> <span class="o">=</span> <span class="s1">&#39;*&#39;</span>
+                    <span class="s1">'Correlation end is not a valid UTCDateTime object. '</span>
+                    <span class="s1">'Set to *'</span><span class="p">)</span>
+                <span class="n">corr_end</span> <span class="o">=</span> <span class="s1">'*'</span>
         <span class="n">path</span> <span class="o">=</span> <span class="n">hierarchy</span><span class="o">.</span><span class="n">format</span><span class="p">(</span>
             <span class="n">tag</span><span class="o">=</span><span class="n">tag</span><span class="p">,</span> <span class="n">network</span><span class="o">=</span><span class="n">network</span><span class="p">,</span> <span class="n">station</span><span class="o">=</span><span class="n">station</span><span class="p">,</span> <span class="n">channel</span><span class="o">=</span><span class="n">channel</span><span class="p">,</span>
             <span class="n">location</span><span class="o">=</span><span class="n">location</span><span class="p">,</span>
             <span class="n">corr_st</span><span class="o">=</span><span class="n">corr_start</span><span class="p">,</span> <span class="n">corr_et</span><span class="o">=</span><span class="n">corr_end</span><span class="p">)</span>
         <span class="c1"># Extremely ugly way of changing the path</span>
-        <span class="k">if</span> <span class="s1">&#39;*&#39;</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">path</span> <span class="ow">and</span> <span class="s1">&#39;?&#39;</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">path</span><span class="p">:</span>
+        <span class="k">if</span> <span class="s1">'*'</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">path</span> <span class="ow">and</span> <span class="s1">'?'</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">path</span><span class="p">:</span>
             <span class="n">data</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="bp">self</span><span class="p">[</span><span class="n">path</span><span class="p">])</span>
             <span class="n">header</span> <span class="o">=</span> <span class="n">read_hdf5_header</span><span class="p">(</span><span class="bp">self</span><span class="p">[</span><span class="n">path</span><span class="p">])</span>
             <span class="k">return</span> <span class="n">CorrStream</span><span class="p">(</span><span class="n">CorrTrace</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">_header</span><span class="o">=</span><span class="n">header</span><span class="p">))</span>
         <span class="c1"># Now, we need to differ between the fnmatch pattern and the actually</span>
         <span class="c1"># accessed path</span>
-        <span class="n">path</span> <span class="o">=</span> <span class="n">path</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s1">&#39;?&#39;</span><span class="p">,</span> <span class="s1">&#39;*&#39;</span><span class="p">)</span>
-        <span class="n">pattern</span> <span class="o">=</span> <span class="n">path</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s1">&#39;/*&#39;</span><span class="p">,</span> <span class="s1">&#39;*&#39;</span><span class="p">)</span>
-        <span class="n">path</span> <span class="o">=</span> <span class="n">path</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s1">&#39;*&#39;</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
+        <span class="n">path</span> <span class="o">=</span> <span class="n">path</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s1">'?'</span><span class="p">,</span> <span class="s1">'*'</span><span class="p">)</span>
+        <span class="n">pattern</span> <span class="o">=</span> <span class="n">path</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s1">'/*'</span><span class="p">,</span> <span class="s1">'*'</span><span class="p">)</span>
+        <span class="n">path</span> <span class="o">=</span> <span class="n">path</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s1">'*'</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
         <span class="k">return</span> <span class="n">all_traces_recursive</span><span class="p">(</span><span class="bp">self</span><span class="p">[</span><span class="n">path</span><span class="p">],</span> <span class="n">CorrStream</span><span class="p">(),</span> <span class="n">pattern</span><span class="p">)</span></div>
 
-<div class="viewcode-block" id="DBHandler.get_available_starttimes"><a class="viewcode-back" href="../../../modules/API/API.html#seismic.db.corr_hdf5.DBHandler.get_available_starttimes">[docs]</a>    <span class="k">def</span> <span class="nf">get_available_starttimes</span><span class="p">(</span>
+
+<div class="viewcode-block" id="DBHandler.get_available_starttimes">
+<a class="viewcode-back" href="../../../modules/API/API.html#seismic.db.corr_hdf5.DBHandler.get_available_starttimes">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_available_starttimes</span><span class="p">(</span>
         <span class="bp">self</span><span class="p">,</span> <span class="n">network</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">station</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">tag</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">location</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
-            <span class="n">channel</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="nb">list</span> <span class="o">=</span> <span class="s1">&#39;*&#39;</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
-        <span class="sd">&quot;&quot;&quot;</span>
+            <span class="n">channel</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="nb">list</span> <span class="o">=</span> <span class="s1">'*'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        Returns a dictionary with channel codes as keys and available</span>
 <span class="sd">        correlation starttimes as values.</span>
 
@@ -1127,36 +1210,39 @@ document.write(`
 <span class="sd">        :param location: Combined Location code.</span>
 <span class="sd">        :type location: str</span>
 <span class="sd">        :param channel: Channel code (combined), wildcards allowed,</span>
-<span class="sd">            defaults to &#39;*&#39;</span>
+<span class="sd">            defaults to '*'</span>
 <span class="sd">        :type channel: str, optional</span>
-<span class="sd">        :return: A dictionary holding the availabe starttimes for each channel</span>
+<span class="sd">        :return: A dictionary holding the available starttimes for each channel</span>
 <span class="sd">            combination</span>
 <span class="sd">        :rtype: dict</span>
-<span class="sd">        &quot;&quot;&quot;</span>
+<span class="sd">        """</span>
         <span class="n">path</span> <span class="o">=</span> <span class="n">hierarchy</span><span class="o">.</span><span class="n">format</span><span class="p">(</span>
             <span class="n">tag</span><span class="o">=</span><span class="n">tag</span><span class="p">,</span> <span class="n">network</span><span class="o">=</span><span class="n">network</span><span class="p">,</span> <span class="n">station</span><span class="o">=</span><span class="n">station</span><span class="p">,</span> <span class="n">channel</span><span class="o">=</span><span class="n">channel</span><span class="p">,</span>
             <span class="n">location</span><span class="o">=</span><span class="n">location</span><span class="p">,</span>
-            <span class="n">corr_st</span><span class="o">=</span><span class="s1">&#39;*&#39;</span><span class="p">,</span> <span class="n">corr_et</span><span class="o">=</span><span class="s1">&#39;*&#39;</span><span class="p">)</span>
+            <span class="n">corr_st</span><span class="o">=</span><span class="s1">'*'</span><span class="p">,</span> <span class="n">corr_et</span><span class="o">=</span><span class="s1">'*'</span><span class="p">)</span>
         <span class="n">out</span> <span class="o">=</span> <span class="p">{}</span>
         <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">channel</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
-            <span class="k">if</span> <span class="s1">&#39;*&#39;</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">channel</span><span class="p">:</span>
-                <span class="n">path</span> <span class="o">=</span> <span class="s1">&#39;/&#39;</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">path</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s1">&#39;/&#39;</span><span class="p">)[:</span><span class="o">-</span><span class="mi">2</span><span class="p">])</span>
+            <span class="k">if</span> <span class="s1">'*'</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">channel</span><span class="p">:</span>
+                <span class="n">path</span> <span class="o">=</span> <span class="s1">'/'</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">path</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s1">'/'</span><span class="p">)[:</span><span class="o">-</span><span class="mi">2</span><span class="p">])</span>
                 <span class="k">try</span><span class="p">:</span>
                     <span class="n">out</span><span class="p">[</span><span class="n">channel</span><span class="p">]</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="bp">self</span><span class="p">[</span><span class="n">path</span><span class="p">]</span><span class="o">.</span><span class="n">keys</span><span class="p">())</span>
                 <span class="k">except</span> <span class="ne">KeyError</span><span class="p">:</span>
                     <span class="k">pass</span>
                 <span class="k">return</span> <span class="n">out</span>
             <span class="n">channel</span> <span class="o">=</span> <span class="p">[</span><span class="n">channel</span><span class="p">]</span>
-        <span class="n">path</span> <span class="o">=</span> <span class="s1">&#39;/&#39;</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">path</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s1">&#39;/&#39;</span><span class="p">)[:</span><span class="o">-</span><span class="mi">3</span><span class="p">])</span>
+        <span class="n">path</span> <span class="o">=</span> <span class="s1">'/'</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">path</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s1">'/'</span><span class="p">)[:</span><span class="o">-</span><span class="mi">3</span><span class="p">])</span>
         <span class="k">for</span> <span class="n">ch</span> <span class="ow">in</span> <span class="n">channel</span><span class="p">:</span>
             <span class="k">for</span> <span class="n">match</span> <span class="ow">in</span> <span class="n">fnmatch</span><span class="o">.</span><span class="n">filter</span><span class="p">(</span><span class="bp">self</span><span class="p">[</span><span class="n">path</span><span class="p">]</span><span class="o">.</span><span class="n">keys</span><span class="p">(),</span> <span class="n">ch</span><span class="p">):</span>
-                <span class="n">out</span><span class="p">[</span><span class="n">match</span><span class="p">]</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="bp">self</span><span class="p">[</span><span class="s1">&#39;/&#39;</span><span class="o">.</span><span class="n">join</span><span class="p">([</span><span class="n">path</span><span class="p">,</span> <span class="n">match</span><span class="p">])]</span><span class="o">.</span><span class="n">keys</span><span class="p">())</span>
+                <span class="n">out</span><span class="p">[</span><span class="n">match</span><span class="p">]</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="bp">self</span><span class="p">[</span><span class="s1">'/'</span><span class="o">.</span><span class="n">join</span><span class="p">([</span><span class="n">path</span><span class="p">,</span> <span class="n">match</span><span class="p">])]</span><span class="o">.</span><span class="n">keys</span><span class="p">())</span>
         <span class="k">return</span> <span class="n">out</span></div>
 
-<div class="viewcode-block" id="DBHandler.get_available_channels"><a class="viewcode-back" href="../../../modules/API/API.html#seismic.db.corr_hdf5.DBHandler.get_available_channels">[docs]</a>    <span class="k">def</span> <span class="nf">get_available_channels</span><span class="p">(</span>
+
+<div class="viewcode-block" id="DBHandler.get_available_channels">
+<a class="viewcode-back" href="../../../modules/API/API.html#seismic.db.corr_hdf5.DBHandler.get_available_channels">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_available_channels</span><span class="p">(</span>
         <span class="bp">self</span><span class="p">,</span> <span class="n">tag</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">network</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">station</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
             <span class="n">location</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">List</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
-        <span class="sd">&quot;&quot;&quot;</span>
+<span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        Returns a list of all available channels (i.e., their combination</span>
 <span class="sd">        codes) in this file.</span>
 
@@ -1170,26 +1256,30 @@ document.write(`
 <span class="sd">        :type location: str</span>
 <span class="sd">        :return: A list of all channel combinations.</span>
 <span class="sd">        :rtype: List[str]</span>
-<span class="sd">        &quot;&quot;&quot;</span>
+<span class="sd">        """</span>
         <span class="n">path</span> <span class="o">=</span> <span class="n">hierarchy</span><span class="o">.</span><span class="n">format</span><span class="p">(</span>
             <span class="n">tag</span><span class="o">=</span><span class="n">tag</span><span class="p">,</span> <span class="n">network</span><span class="o">=</span><span class="n">network</span><span class="p">,</span> <span class="n">station</span><span class="o">=</span><span class="n">station</span><span class="p">,</span> <span class="n">location</span><span class="o">=</span><span class="n">location</span><span class="p">,</span>
-            <span class="n">channel</span><span class="o">=</span><span class="s1">&#39;*&#39;</span><span class="p">,</span> <span class="n">corr_st</span><span class="o">=</span><span class="s1">&#39;*&#39;</span><span class="p">,</span> <span class="n">corr_et</span><span class="o">=</span><span class="s1">&#39;*&#39;</span><span class="p">)</span>
-        <span class="n">path</span> <span class="o">=</span> <span class="n">path</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s1">&#39;*&#39;</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
+            <span class="n">channel</span><span class="o">=</span><span class="s1">'*'</span><span class="p">,</span> <span class="n">corr_st</span><span class="o">=</span><span class="s1">'*'</span><span class="p">,</span> <span class="n">corr_et</span><span class="o">=</span><span class="s1">'*'</span><span class="p">)</span>
+        <span class="n">path</span> <span class="o">=</span> <span class="n">path</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s1">'*'</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
         <span class="k">try</span><span class="p">:</span>
             <span class="k">return</span> <span class="nb">list</span><span class="p">(</span><span class="bp">self</span><span class="p">[</span><span class="n">path</span><span class="p">]</span><span class="o">.</span><span class="n">keys</span><span class="p">())</span>
         <span class="k">except</span> <span class="ne">KeyError</span><span class="p">:</span>
             <span class="c1"># No channels available</span>
-            <span class="k">return</span> <span class="p">[]</span></div></div>
+            <span class="k">return</span> <span class="p">[]</span></div>
+</div>
 
 
-<div class="viewcode-block" id="CorrelationDataBase"><a class="viewcode-back" href="../../../modules/API/API.html#seismic.db.corr_hdf5.CorrelationDataBase">[docs]</a><span class="k">class</span> <span class="nc">CorrelationDataBase</span><span class="p">(</span><span class="nb">object</span><span class="p">):</span>
-    <span class="sd">&quot;&quot;&quot;</span>
+
+<div class="viewcode-block" id="CorrelationDataBase">
+<a class="viewcode-back" href="../../../modules/API/API.html#seismic.db.corr_hdf5.CorrelationDataBase">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">CorrelationDataBase</span><span class="p">(</span><span class="nb">object</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Base class to handle the hdf5 files that contain noise correlations.</span>
-<span class="sd">    &quot;&quot;&quot;</span>
-    <span class="k">def</span> <span class="fm">__init__</span><span class="p">(</span>
-        <span class="bp">self</span><span class="p">,</span> <span class="n">path</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">corr_options</span><span class="p">:</span> <span class="nb">dict</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">mode</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s1">&#39;a&#39;</span><span class="p">,</span>
-            <span class="n">compression</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s1">&#39;gzip3&#39;</span><span class="p">,</span> <span class="n">_force</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">):</span>
-        <span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    """</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span> <span class="n">path</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">corr_options</span><span class="p">:</span> <span class="nb">dict</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">mode</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s1">'a'</span><span class="p">,</span>
+            <span class="n">compression</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s1">'gzip3'</span><span class="p">,</span> <span class="n">_force</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        Access an hdf5 file holding correlations. The resulting file can be</span>
 <span class="sd">        accessed using all functionalities of</span>
 <span class="sd">        `h5py &lt;https://www.h5py.org/&gt;`_ (for example as a dict).</span>
@@ -1198,19 +1288,19 @@ document.write(`
 <span class="sd">        :type path: str</span>
 <span class="sd">        :param corr_options: The dictionary holding the parameters for the</span>
 <span class="sd">            correlation. If set to `None`. The mode will be set to read-only</span>
-<span class="sd">            `= &#39;r&#39;`. Defaults to None.</span>
+<span class="sd">            `= 'r'`. Defaults to None.</span>
 <span class="sd">        :type corr_options: dict or None</span>
-<span class="sd">        :param mode: Mode to access the file. Options are: &#39;a&#39; for all, &#39;w&#39; for</span>
-<span class="sd">            write, &#39;r+&#39; for writing in an already existing file, or &#39;r&#39; for</span>
-<span class="sd">            read-only , defaults to &#39;a&#39;.</span>
+<span class="sd">        :param mode: Mode to access the file. Options are: 'a' for all, 'w' for</span>
+<span class="sd">            write, 'r+' for writing in an already existing file, or 'r' for</span>
+<span class="sd">            read-only , defaults to 'a'.</span>
 <span class="sd">        :type mode: str, optional</span>
 <span class="sd">        :param compression: The compression algorithm and compression level</span>
-<span class="sd">            that the arrays should be saved with. &#39;gzip3&#39; tends to perform</span>
-<span class="sd">            well, else you could choose &#39;gzipx&#39; where x is a digit between</span>
+<span class="sd">            that the arrays should be saved with. 'gzip3' tends to perform</span>
+<span class="sd">            well, else you could choose 'gzipx' where x is a digit between</span>
 <span class="sd">            1 and 9 (i.e., 9 is the highest compression) or None for fastest</span>
-<span class="sd">            perfomance, defaults to &#39;gzip3&#39;.</span>
+<span class="sd">            performance, defaults to 'gzip3'.</span>
 <span class="sd">        :type compression: str, optional</span>
-<span class="sd">        :param _force: allow differnt correlation options, defaults to False</span>
+<span class="sd">        :param _force: allow different correlation options, defaults to False</span>
 <span class="sd">        :type _force: bool, optional</span>
 
 <span class="sd">        .. warning::</span>
@@ -1219,56 +1309,59 @@ document.write(`
 
 <span class="sd">            &gt;&gt;&gt; with CorrelationDataBase(myfile.h5) as cdb:</span>
 <span class="sd">            &gt;&gt;&gt;     type(cdb)  # This is a DBHandler</span>
-<span class="sd">            &lt;class &#39;seismic.db.corr_hdf5.DBHandler&#39;&gt;</span>
+<span class="sd">            &lt;class 'seismic.db.corr_hdf5.DBHandler'&gt;</span>
 
 <span class="sd">        Example::</span>
 
 <span class="sd">            &gt;&gt;&gt; with CorrelationDataBase(</span>
-<span class="sd">                        &#39;/path/to/db/XN-XN.NEP06-NEP06.h5&#39;) as cdb:</span>
+<span class="sd">                        '/path/to/db/XN-XN.NEP06-NEP06.h5') as cdb:</span>
 <span class="sd">            &gt;&gt;&gt;     # find the available tags for existing db</span>
 <span class="sd">            &gt;&gt;&gt;     print(list(cdb.keys()))</span>
-<span class="sd">            [&#39;co&#39;, &#39;recombined&#39;, &#39;stack_86398&#39;, &#39;subdivision&#39;]</span>
+<span class="sd">            ['co', 'recombined', 'stack_86398', 'subdivision']</span>
 <span class="sd">            &gt;&gt;&gt;     # find available channels with tag subdivision</span>
 <span class="sd">            &gt;&gt;&gt;     print(cdb.get_available_channels(</span>
-<span class="sd">            &gt;&gt;&gt;         &#39;subdivision&#39;, &#39;XN-XN&#39;, &#39;NEP06-NEP06&#39;))</span>
-<span class="sd">            [&#39;HHE-HHN&#39;, &#39;HHE-HHZ&#39;, &#39;HHN-HHZ&#39;]</span>
+<span class="sd">            &gt;&gt;&gt;         'subdivision', 'XN-XN', 'NEP06-NEP06'))</span>
+<span class="sd">            ['HHE-HHN', 'HHE-HHZ', 'HHN-HHZ']</span>
 <span class="sd">            &gt;&gt;&gt;     # Get Data from all times, specific channel and tag</span>
 <span class="sd">            &gt;&gt;&gt;     st = cdb.get_data(</span>
-<span class="sd">            &gt;&gt;&gt;         &#39;XN-XN&#39;, &#39;NEP06-NEP06&#39;, &#39;HHE-HHN&#39;, &#39;subdivision&#39;)</span>
+<span class="sd">            &gt;&gt;&gt;         'XN-XN', 'NEP06-NEP06', 'HHE-HHN', 'subdivision')</span>
 <span class="sd">            &gt;&gt;&gt; print(st.count())</span>
 <span class="sd">            250</span>
-<span class="sd">        &quot;&quot;&quot;</span>
+<span class="sd">        """</span>
 
-        <span class="k">if</span> <span class="n">corr_options</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">mode</span> <span class="o">!=</span> <span class="s1">&#39;r&#39;</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">_force</span><span class="p">:</span>
-            <span class="n">mode</span> <span class="o">=</span> <span class="s1">&#39;r&#39;</span>
+        <span class="k">if</span> <span class="n">corr_options</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">mode</span> <span class="o">!=</span> <span class="s1">'r'</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">_force</span><span class="p">:</span>
+            <span class="n">mode</span> <span class="o">=</span> <span class="s1">'r'</span>
             <span class="n">warnings</span><span class="o">.</span><span class="n">warn</span><span class="p">(</span>
-                <span class="s1">&#39;Opening Correlation Databases without providing a correlation&#39;</span>
-                <span class="o">+</span> <span class="s1">&#39; options dictionary is only allowed in read only mode.</span><span class="se">\n</span><span class="s1">&#39;</span>
-                <span class="o">+</span> <span class="s1">&#39;Setting mode read only `r`....&#39;</span><span class="p">)</span>
+                <span class="s1">'Opening Correlation Databases without providing a correlation'</span>
+                <span class="o">+</span> <span class="s1">' options dictionary is only allowed in read only mode.</span><span class="se">\n</span><span class="s1">'</span>
+                <span class="o">+</span> <span class="s1">'Setting mode read only `r`....'</span><span class="p">)</span>
         <span class="c1"># Create / read file</span>
-        <span class="k">if</span> <span class="ow">not</span> <span class="n">path</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s1">&#39;.&#39;</span><span class="p">)[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">==</span> <span class="s1">&#39;h5&#39;</span><span class="p">:</span>
-            <span class="n">path</span> <span class="o">+=</span> <span class="s1">&#39;.h5&#39;</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">path</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s1">'.'</span><span class="p">)[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">==</span> <span class="s1">'h5'</span><span class="p">:</span>
+            <span class="n">path</span> <span class="o">+=</span> <span class="s1">'.h5'</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">path</span> <span class="o">=</span> <span class="n">path</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">mode</span> <span class="o">=</span> <span class="n">mode</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">compression</span> <span class="o">=</span> <span class="n">compression</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">co</span> <span class="o">=</span> <span class="n">corr_options</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">force</span> <span class="o">=</span> <span class="n">_force</span>
 
-    <span class="k">def</span> <span class="fm">__enter__</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">DBHandler</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__enter__</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">DBHandler</span><span class="p">:</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">db_handler</span> <span class="o">=</span> <span class="n">DBHandler</span><span class="p">(</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">path</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">mode</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">compression</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">co</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">force</span><span class="p">)</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">db_handler</span>
 
-    <span class="k">def</span> <span class="fm">__exit__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">exc_type</span><span class="p">,</span> <span class="n">exc_value</span><span class="p">,</span> <span class="n">tb</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span> <span class="o">|</span> <span class="nb">bool</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__exit__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">exc_type</span><span class="p">,</span> <span class="n">exc_value</span><span class="p">,</span> <span class="n">tb</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span> <span class="o">|</span> <span class="nb">bool</span><span class="p">:</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">db_handler</span><span class="o">.</span><span class="n">_close</span><span class="p">()</span>
         <span class="k">if</span> <span class="n">exc_type</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="k">return</span> <span class="kc">False</span></div>
 
 
-<div class="viewcode-block" id="all_traces_recursive"><a class="viewcode-back" href="../../../modules/API/API.html#seismic.db.corr_hdf5.all_traces_recursive">[docs]</a><span class="k">def</span> <span class="nf">all_traces_recursive</span><span class="p">(</span>
+
+<div class="viewcode-block" id="all_traces_recursive">
+<a class="viewcode-back" href="../../../modules/API/API.html#seismic.db.corr_hdf5.all_traces_recursive">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">all_traces_recursive</span><span class="p">(</span>
     <span class="n">group</span><span class="p">:</span> <span class="n">h5py</span><span class="o">.</span><span class="n">_hl</span><span class="o">.</span><span class="n">group</span><span class="o">.</span><span class="n">Group</span><span class="p">,</span> <span class="n">stream</span><span class="p">:</span> <span class="n">CorrStream</span><span class="p">,</span>
         <span class="n">pattern</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">CorrStream</span><span class="p">:</span>
-    <span class="sd">&quot;&quot;&quot;</span>
+<span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Recursively, appends all traces in a h5py group to the input stream.</span>
 <span class="sd">    In addition this will check whether the data matches a certain pattern.</span>
 
@@ -1281,7 +1374,7 @@ document.write(`
 <span class="sd">    :type pattern: str</span>
 <span class="sd">    :return: Stream with appended traces</span>
 <span class="sd">    :rtype: CorrStream</span>
-<span class="sd">    &quot;&quot;&quot;</span>
+<span class="sd">    """</span>
     <span class="k">for</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">group</span><span class="o">.</span><span class="n">values</span><span class="p">():</span>
         <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">v</span><span class="p">,</span> <span class="n">h5py</span><span class="o">.</span><span class="n">_hl</span><span class="o">.</span><span class="n">group</span><span class="o">.</span><span class="n">Group</span><span class="p">):</span>
             <span class="n">all_traces_recursive</span><span class="p">(</span><span class="n">v</span><span class="p">,</span> <span class="n">stream</span><span class="p">,</span> <span class="n">pattern</span><span class="p">)</span>
@@ -1293,16 +1386,19 @@ document.write(`
     <span class="k">return</span> <span class="n">stream</span></div>
 
 
-<div class="viewcode-block" id="convert_header_to_hdf5"><a class="viewcode-back" href="../../../modules/API/API.html#seismic.db.corr_hdf5.convert_header_to_hdf5">[docs]</a><span class="k">def</span> <span class="nf">convert_header_to_hdf5</span><span class="p">(</span><span class="n">dataset</span><span class="p">:</span> <span class="n">h5py</span><span class="o">.</span><span class="n">Dataset</span><span class="p">,</span> <span class="n">header</span><span class="p">:</span> <span class="n">Stats</span><span class="p">):</span>
-    <span class="sd">&quot;&quot;&quot;</span>
+
+<div class="viewcode-block" id="convert_header_to_hdf5">
+<a class="viewcode-back" href="../../../modules/API/API.html#seismic.db.corr_hdf5.convert_header_to_hdf5">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">convert_header_to_hdf5</span><span class="p">(</span><span class="n">dataset</span><span class="p">:</span> <span class="n">h5py</span><span class="o">.</span><span class="n">Dataset</span><span class="p">,</span> <span class="n">header</span><span class="p">:</span> <span class="n">Stats</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Convert an :class:`~obspy.core.Stats` object and adds it to the provided</span>
 <span class="sd">    hdf5 dataset.</span>
 
 <span class="sd">    :param dataset: the dataset that the header should be added to</span>
 <span class="sd">    :type dataset: h5py.Dataset</span>
-<span class="sd">    :param header: The trace&#39;s header</span>
+<span class="sd">    :param header: The trace's header</span>
 <span class="sd">    :type header: Stats</span>
-<span class="sd">    &quot;&quot;&quot;</span>
+<span class="sd">    """</span>
     <span class="n">header</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="n">header</span><span class="p">)</span>
     <span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">header</span><span class="p">:</span>
         <span class="k">try</span><span class="p">:</span>
@@ -1312,63 +1408,179 @@ document.write(`
             <span class="n">dataset</span><span class="o">.</span><span class="n">attrs</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="n">header</span><span class="p">[</span><span class="n">key</span><span class="p">]</span>
         <span class="k">except</span> <span class="ne">TypeError</span><span class="p">:</span>
             <span class="n">warnings</span><span class="o">.</span><span class="n">warn</span><span class="p">(</span>
-                <span class="s1">&#39;The header contains an item of type </span><span class="si">%s</span><span class="s1">. Information</span><span class="se">\</span>
-<span class="s1">            of this type cannot be written to an hdf5 file.&#39;</span>
+                <span class="s1">'The header contains an item of type </span><span class="si">%s</span><span class="s1">. Information</span><span class="se">\</span>
+<span class="s1">            of this type cannot be written to an hdf5 file.'</span>
                 <span class="o">%</span> <span class="nb">str</span><span class="p">(</span><span class="nb">type</span><span class="p">(</span><span class="n">header</span><span class="p">[</span><span class="n">key</span><span class="p">])),</span> <span class="ne">UserWarning</span><span class="p">)</span>
             <span class="k">continue</span></div>
 
 
-<div class="viewcode-block" id="read_hdf5_header"><a class="viewcode-back" href="../../../modules/API/API.html#seismic.db.corr_hdf5.read_hdf5_header">[docs]</a><span class="k">def</span> <span class="nf">read_hdf5_header</span><span class="p">(</span><span class="n">dataset</span><span class="p">:</span> <span class="n">h5py</span><span class="o">.</span><span class="n">Dataset</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Stats</span><span class="p">:</span>
-    <span class="sd">&quot;&quot;&quot;</span>
+
+<div class="viewcode-block" id="read_hdf5_header">
+<a class="viewcode-back" href="../../../modules/API/API.html#seismic.db.corr_hdf5.read_hdf5_header">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">read_hdf5_header</span><span class="p">(</span><span class="n">dataset</span><span class="p">:</span> <span class="n">h5py</span><span class="o">.</span><span class="n">Dataset</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Stats</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Takes an hdft5 dataset as input and returns the header of the CorrTrace.</span>
 
 <span class="sd">    :param dataset: The dataset to be read from</span>
 <span class="sd">    :type dataset: h5py.Dataset</span>
-<span class="sd">    :return: The trace&#39;s header</span>
+<span class="sd">    :return: The trace's header</span>
 <span class="sd">    :rtype: Stats</span>
-<span class="sd">    &quot;&quot;&quot;</span>
+<span class="sd">    """</span>
     <span class="n">attrs</span> <span class="o">=</span> <span class="n">dataset</span><span class="o">.</span><span class="n">attrs</span>
-    <span class="n">time_keys</span> <span class="o">=</span> <span class="p">[</span><span class="s1">&#39;starttime&#39;</span><span class="p">,</span> <span class="s1">&#39;endtime&#39;</span><span class="p">,</span> <span class="s1">&#39;corr_start&#39;</span><span class="p">,</span> <span class="s1">&#39;corr_end&#39;</span><span class="p">]</span>
+    <span class="n">time_keys</span> <span class="o">=</span> <span class="p">[</span><span class="s1">'starttime'</span><span class="p">,</span> <span class="s1">'endtime'</span><span class="p">,</span> <span class="s1">'corr_start'</span><span class="p">,</span> <span class="s1">'corr_end'</span><span class="p">]</span>
     <span class="n">header</span> <span class="o">=</span> <span class="p">{}</span>
     <span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">attrs</span><span class="p">:</span>
         <span class="k">if</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">time_keys</span><span class="p">:</span>
             <span class="k">try</span><span class="p">:</span>
                 <span class="n">header</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="n">UTCDateTime</span><span class="p">(</span><span class="n">attrs</span><span class="p">[</span><span class="n">key</span><span class="p">])</span>
             <span class="k">except</span> <span class="ne">ValueError</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
-                <span class="c1"># temporary fix of obspy&#39;s UTCDateTime issue. SHould be removed</span>
+                <span class="c1"># temporary fix of obspy's UTCDateTime issue. SHould be removed</span>
                 <span class="c1"># as soon as they release version 1.23</span>
                 <span class="c1"># Actually, I can leave it. Obspy 1.23 fixes this issue, but</span>
-                <span class="c1"># for users with older obspy it&#39;s good to be kepy</span>
-                <span class="k">if</span> <span class="n">attrs</span><span class="p">[</span><span class="n">key</span><span class="p">][</span><span class="mi">4</span><span class="p">:</span><span class="mi">8</span><span class="p">]</span> <span class="o">==</span> <span class="s1">&#39;360T&#39;</span><span class="p">:</span>
+                <span class="c1"># for users with older obspy it's good to be kepy</span>
+                <span class="k">if</span> <span class="n">attrs</span><span class="p">[</span><span class="n">key</span><span class="p">][</span><span class="mi">4</span><span class="p">:</span><span class="mi">8</span><span class="p">]</span> <span class="o">==</span> <span class="s1">'360T'</span><span class="p">:</span>
                     <span class="n">new</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">attrs</span><span class="p">[</span><span class="n">key</span><span class="p">])</span>
-                    <span class="n">new</span><span class="p">[</span><span class="mi">6</span><span class="p">]</span> <span class="o">=</span> <span class="s1">&#39;1&#39;</span>
-                    <span class="n">header</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="n">UTCDateTime</span><span class="p">(</span><span class="s1">&#39;&#39;</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">new</span><span class="p">))</span> <span class="o">-</span> <span class="mi">86400</span>
+                    <span class="n">new</span><span class="p">[</span><span class="mi">6</span><span class="p">]</span> <span class="o">=</span> <span class="s1">'1'</span>
+                    <span class="n">header</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="n">UTCDateTime</span><span class="p">(</span><span class="s1">''</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">new</span><span class="p">))</span> <span class="o">-</span> <span class="mi">86400</span>
                 <span class="k">else</span><span class="p">:</span>
                     <span class="k">raise</span> <span class="n">e</span>
-        <span class="k">elif</span> <span class="n">key</span> <span class="o">==</span> <span class="s1">&#39;processing&#39;</span><span class="p">:</span>
+        <span class="k">elif</span> <span class="n">key</span> <span class="o">==</span> <span class="s1">'processing'</span><span class="p">:</span>
             <span class="n">header</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">attrs</span><span class="p">[</span><span class="n">key</span><span class="p">])</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="n">header</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="n">attrs</span><span class="p">[</span><span class="n">key</span><span class="p">]</span>
     <span class="k">return</span> <span class="n">Stats</span><span class="p">(</span><span class="n">header</span><span class="p">)</span></div>
 
 
-<div class="viewcode-block" id="co_to_hdf5"><a class="viewcode-back" href="../../../modules/API/API.html#seismic.db.corr_hdf5.co_to_hdf5">[docs]</a><span class="k">def</span> <span class="nf">co_to_hdf5</span><span class="p">(</span><span class="n">co</span><span class="p">:</span> <span class="nb">dict</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
-    <span class="n">coc</span> <span class="o">=</span> <span class="n">deepcopy</span><span class="p">(</span><span class="n">co</span><span class="p">)</span>
-    <span class="n">remk</span> <span class="o">=</span> <span class="p">[</span>
-        <span class="s1">&#39;subdir&#39;</span><span class="p">,</span> <span class="s1">&#39;read_start&#39;</span><span class="p">,</span> <span class="s1">&#39;read_end&#39;</span><span class="p">,</span> <span class="s1">&#39;read_len&#39;</span><span class="p">,</span> <span class="s1">&#39;read_inc&#39;</span><span class="p">,</span>
-        <span class="s1">&#39;combination_method&#39;</span><span class="p">,</span> <span class="s1">&#39;combinations&#39;</span><span class="p">,</span> <span class="s1">&#39;starttime&#39;</span><span class="p">,</span>
-        <span class="s1">&#39;xcombinations&#39;</span><span class="p">,</span> <span class="s1">&#39;preprocess_subdiv&#39;</span><span class="p">,</span> <span class="s1">&#39;allow_different_params&#39;</span><span class="p">]</span>
-    <span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">remk</span><span class="p">:</span>
+
+<div class="viewcode-block" id="co_to_hdf5">
+<a class="viewcode-back" href="../../../modules/API/API.html#seismic.db.corr_hdf5.co_to_hdf5">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">co_to_hdf5</span><span class="p">(</span><span class="n">co</span><span class="p">:</span> <span class="nb">dict</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+    <span class="k">assert</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">co</span><span class="p">,</span> <span class="nb">dict</span><span class="p">)</span>
+    <span class="c1"># Drop the bulky keys before the deep copy: the O(N^2) combinations</span>
+    <span class="c1"># list dominates the copy cost, and this function runs on every</span>
+    <span class="c1"># database open during the write cycle.</span>
+    <span class="n">coc</span> <span class="o">=</span> <span class="p">{</span><span class="n">k</span><span class="p">:</span> <span class="n">v</span> <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">co</span><span class="o">.</span><span class="n">items</span><span class="p">()}</span>
+    <span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="p">[</span>
+            <span class="s1">'subdir'</span><span class="p">,</span> <span class="s1">'read_start'</span><span class="p">,</span> <span class="s1">'read_end'</span><span class="p">,</span> <span class="s1">'read_len'</span><span class="p">,</span> <span class="s1">'read_inc'</span><span class="p">,</span>
+            <span class="s1">'combination_method'</span><span class="p">,</span> <span class="s1">'combinations'</span><span class="p">,</span> <span class="s1">'starttime'</span><span class="p">,</span>
+            <span class="s1">'xcombinations'</span><span class="p">,</span> <span class="s1">'preprocess_subdiv'</span><span class="p">,</span>
+            <span class="s1">'allow_different_params'</span><span class="p">]:</span>
         <span class="n">coc</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
-        <span class="n">coc</span><span class="p">[</span><span class="s1">&#39;corr_args&#39;</span><span class="p">]</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="s1">&#39;combinations&#39;</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
-        <span class="n">coc</span><span class="p">[</span><span class="s1">&#39;subdivision&#39;</span><span class="p">]</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="s1">&#39;recombine_subdivision&#39;</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
-        <span class="n">coc</span><span class="p">[</span><span class="s1">&#39;subdivision&#39;</span><span class="p">]</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="s1">&#39;delete_subdivision&#39;</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+    <span class="n">coc</span> <span class="o">=</span> <span class="n">deepcopy</span><span class="p">(</span><span class="n">coc</span><span class="p">)</span>
+    <span class="n">coc</span><span class="p">[</span><span class="s1">'corr_args'</span><span class="p">]</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="s1">'combinations'</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+    <span class="n">coc</span><span class="p">[</span><span class="s1">'subdivision'</span><span class="p">]</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="s1">'recombine_subdivision'</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+    <span class="n">coc</span><span class="p">[</span><span class="s1">'subdivision'</span><span class="p">]</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="s1">'delete_subdivision'</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
     <span class="k">try</span><span class="p">:</span>
-        <span class="p">[</span><span class="n">coc</span><span class="p">[</span><span class="s1">&#39;preProcessing&#39;</span><span class="p">]</span><span class="o">.</span><span class="n">remove</span><span class="p">(</span><span class="n">step</span><span class="p">)</span> <span class="k">for</span> <span class="n">step</span> <span class="ow">in</span> <span class="n">coc</span><span class="p">[</span><span class="s1">&#39;preProcessing&#39;</span><span class="p">]</span>
-            <span class="k">if</span> <span class="s1">&#39;stream_mask_at_utc&#39;</span> <span class="ow">in</span> <span class="n">step</span><span class="p">[</span><span class="s1">&#39;function&#39;</span><span class="p">]]</span>
+        <span class="p">[</span><span class="n">coc</span><span class="p">[</span><span class="s1">'preProcessing'</span><span class="p">]</span><span class="o">.</span><span class="n">remove</span><span class="p">(</span><span class="n">step</span><span class="p">)</span> <span class="k">for</span> <span class="n">step</span> <span class="ow">in</span> <span class="n">coc</span><span class="p">[</span><span class="s1">'preProcessing'</span><span class="p">]</span>
+            <span class="k">if</span> <span class="s1">'stream_mask_at_utc'</span> <span class="ow">in</span> <span class="n">step</span><span class="p">[</span><span class="s1">'function'</span><span class="p">]]</span>
     <span class="k">except</span> <span class="ne">KeyError</span><span class="p">:</span>
         <span class="k">pass</span>
     <span class="k">return</span> <span class="n">coc</span></div>
+
+
+
+<div class="viewcode-block" id="get_correlation_availability">
+<a class="viewcode-back" href="../../../modules/API/API.html#seismic.db.corr_hdf5.get_correlation_availability">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">get_correlation_availability</span><span class="p">(</span>
+    <span class="n">path</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">tag</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s1">'*'</span><span class="p">,</span> <span class="n">network</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s1">'*'</span><span class="p">,</span> <span class="n">station</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s1">'*'</span><span class="p">,</span>
+    <span class="n">location</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s1">'*'</span><span class="p">,</span> <span class="n">channel</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s1">'*'</span><span class="p">,</span>
+    <span class="n">starttime</span><span class="p">:</span> <span class="n">UTCDateTime</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">endtime</span><span class="p">:</span> <span class="n">UTCDateTime</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">as_dataframe</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Table of the correlations available in one or several correlation</span>
+<span class="sd">    databases (hdf5 files).</span>
+
+<span class="sd">    Only the group names inside the hdf5 files are read (neither the data</span>
+<span class="sd">    nor the headers), so this is fast even for large databases.</span>
+
+<span class="sd">    All codes are combined codes (e.g., ``'XN-XN'`` for network) and may</span>
+<span class="sd">    contain wildcards.</span>
+
+<span class="sd">    :param path: Directory holding the correlation files (i.e., the</span>
+<span class="sd">        ``subdir`` of the correlation options), a single file, or a glob</span>
+<span class="sd">        pattern matching several files.</span>
+<span class="sd">    :type path: str</span>
+<span class="sd">    :param tag: Tag, e.g. ``'subdivision'`` or ``'stack_86398'``,</span>
+<span class="sd">        defaults to '*'</span>
+<span class="sd">    :type tag: str, optional</span>
+<span class="sd">    :param network: Combined network code, defaults to '*'</span>
+<span class="sd">    :type network: str, optional</span>
+<span class="sd">    :param station: Combined station code, defaults to '*'</span>
+<span class="sd">    :type station: str, optional</span>
+<span class="sd">    :param location: Combined location code, defaults to '*'</span>
+<span class="sd">    :type location: str, optional</span>
+<span class="sd">    :param channel: Combined channel code, defaults to '*'</span>
+<span class="sd">    :type channel: str, optional</span>
+<span class="sd">    :param starttime: Ignore correlations ending before this time,</span>
+<span class="sd">        defaults to None</span>
+<span class="sd">    :type starttime: UTCDateTime | None, optional</span>
+<span class="sd">    :param endtime: Ignore correlations starting after this time,</span>
+<span class="sd">        defaults to None</span>
+<span class="sd">    :type endtime: UTCDateTime | None, optional</span>
+<span class="sd">    :param as_dataframe: Return a :class:`pandas.DataFrame` (requires</span>
+<span class="sd">        pandas) instead of a list of dictionaries. Defaults to False.</span>
+<span class="sd">    :type as_dataframe: bool, optional</span>
+<span class="sd">    :return: One row per correlation window with the columns ``file``,</span>
+<span class="sd">        ``tag``, ``network``, ``station``, ``location``, ``channel``,</span>
+<span class="sd">        ``starttime`` and ``endtime``.</span>
+<span class="sd">    :rtype: List[dict] or pandas.DataFrame</span>
+
+<span class="sd">    .. seealso::</span>
+<span class="sd">        :func:`~seismic.plot.plot_availability.plot_correlation_availability`</span>
+<span class="sd">        and :meth:`DBHandler.get_corr_options` for the processing parameters</span>
+<span class="sd">        stored in each file.</span>
+<span class="sd">    """</span>
+    <span class="k">if</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">isdir</span><span class="p">(</span><span class="n">path</span><span class="p">):</span>
+        <span class="n">files</span> <span class="o">=</span> <span class="n">glob</span><span class="o">.</span><span class="n">glob</span><span class="p">(</span><span class="n">h5_FMTSTR</span><span class="o">.</span><span class="n">format</span><span class="p">(</span>
+            <span class="nb">dir</span><span class="o">=</span><span class="n">path</span><span class="p">,</span> <span class="n">network</span><span class="o">=</span><span class="n">network</span><span class="p">,</span> <span class="n">station</span><span class="o">=</span><span class="n">station</span><span class="p">,</span> <span class="n">location</span><span class="o">=</span><span class="n">location</span><span class="p">,</span>
+            <span class="n">channel</span><span class="o">=</span><span class="n">channel</span><span class="p">))</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">files</span> <span class="o">=</span> <span class="n">glob</span><span class="o">.</span><span class="n">glob</span><span class="p">(</span><span class="n">path</span><span class="p">)</span>
+    <span class="n">rows</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">files</span><span class="p">):</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="n">h5</span> <span class="o">=</span> <span class="n">h5py</span><span class="o">.</span><span class="n">File</span><span class="p">(</span><span class="n">f</span><span class="p">,</span> <span class="s1">'r'</span><span class="p">)</span>
+        <span class="k">except</span> <span class="ne">OSError</span><span class="p">:</span>
+            <span class="n">warnings</span><span class="o">.</span><span class="n">warn</span><span class="p">(</span><span class="sa">f</span><span class="s1">'Could not open </span><span class="si">{</span><span class="n">f</span><span class="si">}</span><span class="s1">. Skipping.'</span><span class="p">)</span>
+            <span class="k">continue</span>
+        <span class="k">with</span> <span class="n">h5</span><span class="p">:</span>
+            <span class="k">for</span> <span class="n">tg</span> <span class="ow">in</span> <span class="n">fnmatch</span><span class="o">.</span><span class="n">filter</span><span class="p">(</span><span class="n">h5</span><span class="o">.</span><span class="n">keys</span><span class="p">(),</span> <span class="n">tag</span><span class="p">):</span>
+                <span class="k">if</span> <span class="n">tg</span> <span class="o">==</span> <span class="s1">'co'</span> <span class="ow">or</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">h5</span><span class="p">[</span><span class="n">tg</span><span class="p">],</span> <span class="n">h5py</span><span class="o">.</span><span class="n">Group</span><span class="p">):</span>
+                    <span class="k">continue</span>
+                <span class="k">for</span> <span class="n">path_</span><span class="p">,</span> <span class="n">cst</span><span class="p">,</span> <span class="n">cet</span> <span class="ow">in</span> <span class="n">_walk_corr_groups</span><span class="p">(</span>
+                        <span class="n">h5</span><span class="p">[</span><span class="n">tg</span><span class="p">],</span> <span class="p">[</span><span class="n">network</span><span class="p">,</span> <span class="n">station</span><span class="p">,</span> <span class="n">location</span><span class="p">,</span> <span class="n">channel</span><span class="p">]):</span>
+                    <span class="k">try</span><span class="p">:</span>
+                        <span class="n">cst</span><span class="p">,</span> <span class="n">cet</span> <span class="o">=</span> <span class="n">UTCDateTime</span><span class="p">(</span><span class="n">cst</span><span class="p">),</span> <span class="n">UTCDateTime</span><span class="p">(</span><span class="n">cet</span><span class="p">)</span>
+                    <span class="k">except</span> <span class="ne">Exception</span><span class="p">:</span>
+                        <span class="k">continue</span>
+                    <span class="k">if</span> <span class="p">(</span><span class="n">starttime</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">cet</span> <span class="o">&lt;=</span> <span class="n">starttime</span><span class="p">)</span> <span class="ow">or</span> <span class="p">(</span>
+                            <span class="n">endtime</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">cst</span> <span class="o">&gt;=</span> <span class="n">endtime</span><span class="p">):</span>
+                        <span class="k">continue</span>
+                    <span class="n">rows</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="nb">dict</span><span class="p">(</span>
+                        <span class="n">file</span><span class="o">=</span><span class="n">f</span><span class="p">,</span> <span class="n">tag</span><span class="o">=</span><span class="n">tg</span><span class="p">,</span> <span class="n">network</span><span class="o">=</span><span class="n">path_</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">station</span><span class="o">=</span><span class="n">path_</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span>
+                        <span class="n">location</span><span class="o">=</span><span class="n">path_</span><span class="p">[</span><span class="mi">2</span><span class="p">],</span> <span class="n">channel</span><span class="o">=</span><span class="n">path_</span><span class="p">[</span><span class="mi">3</span><span class="p">],</span>
+                        <span class="n">starttime</span><span class="o">=</span><span class="n">cst</span><span class="p">,</span> <span class="n">endtime</span><span class="o">=</span><span class="n">cet</span><span class="p">))</span>
+    <span class="k">return</span> <span class="n">rows_to_table</span><span class="p">(</span><span class="n">rows</span><span class="p">,</span> <span class="n">as_dataframe</span><span class="p">)</span></div>
+
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_walk_corr_groups</span><span class="p">(</span><span class="n">group</span><span class="p">:</span> <span class="n">h5py</span><span class="o">.</span><span class="n">Group</span><span class="p">,</span> <span class="n">patterns</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="nb">str</span><span class="p">],</span> <span class="n">codes</span><span class="o">=</span><span class="p">()):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Yield (codes, corr_st, corr_et) for all correlations below ``group``</span>
+<span class="sd">    (a tag group), filtering the net/stat/loc/cha levels by ``patterns``.</span>
+<span class="sd">    """</span>
+    <span class="k">if</span> <span class="n">patterns</span><span class="p">:</span>
+        <span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">fnmatch</span><span class="o">.</span><span class="n">filter</span><span class="p">(</span><span class="n">group</span><span class="o">.</span><span class="n">keys</span><span class="p">(),</span> <span class="n">patterns</span><span class="p">[</span><span class="mi">0</span><span class="p">]):</span>
+            <span class="n">sub</span> <span class="o">=</span> <span class="n">group</span><span class="p">[</span><span class="n">key</span><span class="p">]</span>
+            <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">sub</span><span class="p">,</span> <span class="n">h5py</span><span class="o">.</span><span class="n">Group</span><span class="p">):</span>
+                <span class="k">yield from</span> <span class="n">_walk_corr_groups</span><span class="p">(</span>
+                    <span class="n">sub</span><span class="p">,</span> <span class="n">patterns</span><span class="p">[</span><span class="mi">1</span><span class="p">:],</span> <span class="n">codes</span> <span class="o">+</span> <span class="p">(</span><span class="n">key</span><span class="p">,))</span>
+        <span class="k">return</span>
+    <span class="c1"># group is the channel group: corr_st/corr_et</span>
+    <span class="k">for</span> <span class="n">cst</span><span class="p">,</span> <span class="n">sub</span> <span class="ow">in</span> <span class="n">group</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">sub</span><span class="p">,</span> <span class="n">h5py</span><span class="o">.</span><span class="n">Group</span><span class="p">):</span>
+            <span class="k">for</span> <span class="n">cet</span> <span class="ow">in</span> <span class="n">sub</span><span class="o">.</span><span class="n">keys</span><span class="p">():</span>
+                <span class="k">yield</span> <span class="n">codes</span><span class="p">,</span> <span class="n">cst</span><span class="p">,</span> <span class="n">cet</span>
 </pre></div>
 
                 </article>
@@ -1398,8 +1610,8 @@ document.write(`
   </div>
   
   <!-- Scripts loaded after <body> so the DOM is not blocked -->
-  <script src="../../../_static/scripts/bootstrap.js?digest=dfe6caa3a7d634c4db9b"></script>
-<script src="../../../_static/scripts/pydata-sphinx-theme.js?digest=dfe6caa3a7d634c4db9b"></script>
+  <script defer src="../../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08"></script>
+<script defer src="../../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08"></script>
 
   <footer class="bd-footer">
 <div class="bd-footer__inner bd-page-width">
@@ -1410,7 +1622,7 @@ document.write(`
 
   <p class="copyright">
     
-      © Copyright 2025, The SeisMIC development team..
+      © Copyright 2026, The SeisMIC development team..
       <br/>
     
   </p>
@@ -1419,8 +1631,7 @@ document.write(`
         <div class="footer-item">
 
   <p class="sphinx-version">
-    Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> 5.3.0.
-    <br/>
+    Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> 9.1.1.
   </p>
 </div>
       
@@ -1432,7 +1643,8 @@ document.write(`
       
         <div class="footer-item">
 <p class="theme-version">
-  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.15.4.
+  <!-- # L10n: Setting the PST URL as an argument as this does not need to be localized -->
+  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.25.0.
 </p></div>
       
     </div>

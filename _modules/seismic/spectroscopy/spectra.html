@@ -1,0 +1,1761 @@
+<!DOCTYPE html>
+
+
+<html lang="en" data-content_root="../../../" >
+
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>seismic.spectroscopy.spectra</title>
+  
+  
+  
+  <script data-cfasync="false">
+    document.documentElement.dataset.mode = localStorage.getItem("mode") || "";
+    document.documentElement.dataset.theme = localStorage.getItem("theme") || "";
+  </script>
+  <!--
+    this give us a css class that will be invisible only if js is disabled
+  -->
+  <noscript>
+    <style>
+      .pst-js-only { display: none !important; }
+
+    </style>
+  </noscript>
+  
+  <!-- Loaded before other Sphinx assets -->
+  <link href="../../../_static/styles/theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+<link href="../../../_static/styles/pydata-sphinx-theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+
+    <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=8f2a1f02" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/mystnb.11b39860a7a0cbfd473a3ad8a317855267ff0bd372690045ca344a6b62be495e.css" />
+  
+  <!-- So that users can add custom icons -->
+  <script defer src="../../../_static/scripts/fontawesome.js?digest=635c5482e65e7b04ff08"></script>
+  <!-- Pre-loaded scripts that we'll load fully later -->
+  <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
+<link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
+
+    <script src="../../../_static/documentation_options.js?v=8d563738"></script>
+    <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../../../_static/clipboard.min.js?v=a7894cd8"></script>
+    <script src="../../../_static/copybutton.js?v=f281be69"></script>
+    <script type="module">import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11.12.1/dist/mermaid.esm.min.mjs";
+
+
+
+
+
+const initStyles = () => {
+    const defaultStyle = document.createElement('style');
+    defaultStyle.textContent = "pre.mermaid {\n    /* Same as .mermaid-container > pre */\n    display: block;\n    width: 100%;\n}\n\npre.mermaid > svg {\n    /* Same as .mermaid-container > pre > svg */\n    height: 500px;\n    width: 100%;\n    max-width: 100% !important;\n}";
+    document.head.appendChild(defaultStyle);
+
+    const fullscreenStyle = document.createElement('style');
+    fullscreenStyle.textContent = ".mermaid-container {\n    position: relative;\n    display: flex;\n    flex-direction: row;\n    width: 100%;\n}\n\n.mermaid-container > pre {\n    display: block;\n    width: 100%;\n}\n\n.mermaid-container > pre > svg {\n    height: 500px;\n    width: 100%;\n    max-width: 100% !important;\n}\n\n.mermaid-fullscreen-btn {\n    position: absolute;\n    width: 28px;\n    height: 28px;\n    background: rgba(255, 255, 255, 0.95);\n    border: 1px solid rgba(0, 0, 0, 0.3);\n    border-radius: 4px;\n    cursor: pointer;\n    display: flex;\n    align-items: center;\n    justify-content: center;\n    transition: all 0.2s;\n    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);\n    font-size: 14px;\n    line-height: 1;\n    padding: 0;\n    color: #333;\n}\n\n.mermaid-fullscreen-btn:hover {\n    opacity: 100% !important;\n    background: rgba(255, 255, 255, 1);\n    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.3);\n    transform: scale(1.1);\n}\n\n.mermaid-fullscreen-btn.dark-theme {\n    background: rgba(50, 50, 50, 0.95);\n    border: 1px solid rgba(255, 255, 255, 0.3);\n    color: #e0e0e0;\n}\n\n.mermaid-fullscreen-btn.dark-theme:hover {\n    background: rgba(60, 60, 60, 1);\n    box-shadow: 0 3px 10px rgba(255, 255, 255, 0.2);\n}\n\n.mermaid-fullscreen-modal {\n    display: none;\n    position: fixed !important;\n    top: 0 !important;\n    left: 0 !important;\n    width: 95vw;\n    height: 100vh;\n    background: rgba(255, 255, 255, 0.98);\n    z-index: 9999;\n    padding: 20px;\n    overflow: auto;\n}\n\n.mermaid-fullscreen-modal.dark-theme {\n    background: rgba(0, 0, 0, 0.98);\n}\n\n.mermaid-fullscreen-modal.active {\n    display: flex;\n    align-items: center;\n    justify-content: center;\n}\n\n.mermaid-container-fullscreen {\n    position: relative;\n    width: 95vw;\n    height: 90vh;\n    max-width: 95vw;\n    max-height: 90vh;\n    background: white;\n    border-radius: 8px;\n    padding: 20px;\n    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);\n    overflow: auto;\n    display: flex;\n    align-items: center;\n    justify-content: center;\n}\n\n.mermaid-container-fullscreen.dark-theme {\n    background: #1a1a1a;\n    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.8);\n}\n\n.mermaid-container-fullscreen pre.mermaid {\n    width: 100%;\n    height: 100%;\n    display: flex;\n    align-items: center;\n    justify-content: center;\n}\n\n.mermaid-container-fullscreen .mermaid svg {\n    height: 100% !important;\n    width: 100% !important;\n    cursor: grab;\n}\n\n.mermaid-fullscreen-close {\n    position: fixed !important;\n    top: 20px !important;\n    right: 20px !important;\n    width: 40px;\n    height: 40px;\n    background: rgba(255, 255, 255, 0.95);\n    border: 1px solid rgba(0, 0, 0, 0.2);\n    border-radius: 50%;\n    cursor: pointer;\n    z-index: 10000;\n    display: flex;\n    align-items: center;\n    justify-content: center;\n    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);\n    transition: all 0.2s;\n    font-size: 24px;\n    line-height: 1;\n    color: #333;\n}\n\n.mermaid-fullscreen-close:hover {\n    background: white;\n    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4);\n    transform: scale(1.1);\n}\n\n.mermaid-fullscreen-close.dark-theme {\n    background: rgba(50, 50, 50, 0.95);\n    border: 1px solid rgba(255, 255, 255, 0.2);\n    color: #e0e0e0;\n}\n\n.mermaid-fullscreen-close.dark-theme:hover {\n    background: rgba(60, 60, 60, 1);\n    box-shadow: 0 6px 16px rgba(255, 255, 255, 0.2);\n}\n\n.mermaid-fullscreen-modal .mermaid-fullscreen-btn {\n    display: none !important;\n}";
+    document.head.appendChild(fullscreenStyle);
+}
+
+// Detect if page has dark background
+const isDarkTheme = () => {
+    // We use a set of heuristics:
+    // 1. Check for common dark mode classes or attributes
+    // 2. Check computed background color brightness
+    if (document.documentElement.classList.contains('dark') ||
+        document.documentElement.getAttribute('data-theme') === 'dark' ||
+        document.body.classList.contains('dark') ||
+        document.body.getAttribute('data-theme') === 'dark') {
+        // console.log("Dark theme detected via class/attribute");
+        return true;
+    }
+    if (document.documentElement.classList.contains('light') ||
+        document.documentElement.getAttribute('data-theme') === 'light' ||
+        document.body.classList.contains('light') ||
+        document.body.getAttribute('data-theme') === 'light') {
+        // console.log("Light theme detected via class/attribute");
+        return false;
+    }
+    if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+        // console.log("Dark theme detected via prefers-color-scheme");
+        return true;
+    }
+    const bgColor = window.getComputedStyle(document.body).backgroundColor;
+    const match = bgColor.match(/rgb\((\d+),\s*(\d+),\s*(\d+)/);
+    if (match) {
+        const r = parseInt(match[1]);
+        const g = parseInt(match[2]);
+        const b = parseInt(match[3]);
+        const brightness = (r * 299 + g * 587 + b * 114) / 1000;
+        // console.log("Background color brightness:", brightness);
+        return brightness < 128;
+    }
+    // console.log("No dark or light theme detected, defaulting to light theme");
+    return false;
+};
+
+let darkTheme = isDarkTheme();
+let modal = null;
+let modalContent = null;
+let previousScrollOffset = [window.scrollX, window.scrollY];
+let _lazyObserver = null;
+let _renderQueue = Promise.resolve();
+let closeModal = () => {};
+
+document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && modal?.classList.contains('active')) {
+        closeModal();
+    }
+});
+
+// Apply d3 zoom to each SVG. Idempotent: an SVG already wrapped is skipped,
+// so this is safe to call both for the initial batch and for diagrams that
+// render lazily once they become visible.
+const addZoomToSvgs = (svgs) => {
+    svgs.each(function() {
+        if (this.getAttribute('data-zoom-applied') === 'true') return;
+        var svg = d3.select(this);
+        svg.html("<g class='wrapper'>" + svg.html() + "</g>");
+        var inner = svg.select("g");
+        var zoom = d3.zoom().on("zoom", function(event) {
+            inner.attr("transform", event.transform);
+        });
+        svg.call(zoom);
+        this.setAttribute('data-zoom-applied', 'true');
+    });
+};
+
+const runMermaid = async (rerun) => {
+    console.log("Running mermaid diagrams, rerun =", rerun);
+    // clear all existing mermaid charts
+    let all_mermaids = document.querySelectorAll(".mermaid");
+
+    if (rerun) {
+        // Disconnect any previous lazy rendering observer
+        if (_lazyObserver) {
+            _lazyObserver.disconnect();
+            _lazyObserver = null;
+        }
+
+        all_mermaids.forEach((el) => {
+            el.removeAttribute('data-mermaid-deferred');
+            el.removeAttribute('data-mermaid-render-failed');
+            if(!el.hasAttribute("data-original-code")) {
+                // store original code
+                // console.log(`Storing original code for first run: `, el.innerHTML);
+                el.setAttribute('data-original-code', el.innerHTML);
+            }
+            if(el.getAttribute("data-processed") === "true") {
+                // remove and restore original
+                el.removeAttribute("data-processed");
+                // console.log(`Restoring original code for re-run: `, el.getAttribute('data-original-code'));
+                el.innerHTML = el.getAttribute('data-original-code');
+            } else {
+                // store original code
+                // console.log(`Storing original code for re-run: `, el.innerHTML);
+                el.setAttribute('data-original-code', el.innerHTML);
+            }
+        });
+
+        // Separate visible and hidden elements. Mermaid's layout engine measures
+        // text dimensions via the DOM, which fails for elements hidden by a parent
+        // (e.g., Reveal.js non-active slides, sphinx-design unopened tabs),
+        // producing broken SVGs. Render visible elements now, defer hidden ones.
+        const visible = [];
+        const hidden = [];
+        all_mermaids.forEach((el) => {
+            // offsetParent is null for display:none ancestors.
+            // getClientRects().length > 0 catches position:fixed elements
+            // (which also have null offsetParent but are still visible).
+            if (el.offsetParent !== null || el.getClientRects().length > 0) {
+                visible.push(el);
+            } else {
+                hidden.push(el);
+                el.setAttribute('data-mermaid-deferred', 'true');
+            }
+        });
+
+        if (visible.length > 0) {
+            try {
+                await mermaid.run({ nodes: visible });
+            } catch (e) {
+                console.error("Mermaid rendering failed:", e);
+            }
+        }
+
+        // Lazily render hidden elements when they become visible.
+        // Uses a promise chain (_renderQueue) to serialize rendering,
+        // since IntersectionObserver may report multiple entries at once
+        // and mermaid.run() is not safe to call concurrently.
+        if (hidden.length > 0) {
+            if (typeof IntersectionObserver === 'undefined') {
+                console.warn("IntersectionObserver not available; hidden mermaid diagrams will not render.");
+            } else {
+                _renderQueue = Promise.resolve();
+                _lazyObserver = new IntersectionObserver((entries) => {
+                    for (const entry of entries) {
+                        if (entry.isIntersecting && entry.target.getAttribute("data-processed") !== "true") {
+                            _lazyObserver.unobserve(entry.target);
+                            const el = entry.target;
+                            _renderQueue = _renderQueue.then(async () => {
+                                try {
+                                    await mermaid.run({ nodes: [el] });
+                                    el.removeAttribute('data-mermaid-deferred');
+                                    // Apply zoom to the now-rendered diagram, matching
+                                    // the decoration visible diagrams receive.
+                                    if (false) {
+                                        addZoomToSvgs(d3.selectAll("").select(function() {
+                                            return this.querySelector("svg");
+                                        }));
+                                    }
+                                } catch (e) {
+                                    console.error("Mermaid deferred rendering failed:", e);
+                                    el.removeAttribute('data-mermaid-deferred');
+                                    el.setAttribute('data-mermaid-render-failed', 'true');
+                                }
+                            });
+                        }
+                    }
+                });
+                hidden.forEach((el) => _lazyObserver.observe(el));
+            }
+        }
+    }
+
+    all_mermaids = document.querySelectorAll(".mermaid");
+    // Exclude deferred (hidden) and render-failed elements from completion checks
+    const mermaids_active = document.querySelectorAll(".mermaid:not([data-mermaid-deferred]):not([data-mermaid-render-failed])");
+    const mermaids_processed = document.querySelectorAll(".mermaid:not([data-mermaid-deferred]):not([data-mermaid-render-failed])[data-processed='true']");
+
+    if (false) {
+        const mermaids_to_add_zoom = 0 === -1 ? mermaids_active.length : 0;
+        if(mermaids_to_add_zoom > 0) {
+            var svgs = d3.selectAll("").select(function() {
+                return this.querySelector("svg");
+            });
+            // Wait until every active (visible) diagram has rendered. Deferred
+            // diagrams are excluded, so a fixed d3_node_count that counts a
+            // hidden diagram no longer loops forever waiting for its SVG.
+            if(mermaids_active.length !== mermaids_processed.length) {
+                setTimeout(() => runMermaid(false), 200);
+                return;
+            }
+            addZoomToSvgs(svgs);
+        }
+    } else if(mermaids_active.length !== mermaids_processed.length) {
+        // Wait for mermaid to process all diagrams
+        setTimeout(() => runMermaid(false), 200);
+        return;
+    }
+
+    // Stop here if not adding fullscreen capability
+    if (!true) return;
+
+    if (modal !== null ) {
+        // Destroy existing modal
+        modal.remove();
+        modal = null;
+        modalContent = null;
+    }
+
+    modal = document.createElement('div');
+    modal.className = 'mermaid-fullscreen-modal' + (darkTheme ? ' dark-theme' : '');
+    modal.setAttribute('role', 'dialog');
+    modal.setAttribute('aria-modal', 'true');
+    modal.setAttribute('aria-label', 'Fullscreen diagram viewer');
+    modal.innerHTML = `
+        <button class="mermaid-fullscreen-close${darkTheme ? ' dark-theme' : ''}" aria-label="Close fullscreen">✕</button>
+        <div class="mermaid-container-fullscreen${darkTheme ? ' dark-theme' : ''}"></div>
+    `;
+    document.body.appendChild(modal);
+
+    modalContent = modal.querySelector('.mermaid-container-fullscreen');
+    const closeBtn = modal.querySelector('.mermaid-fullscreen-close');
+
+    closeModal = () => {
+        modal.classList.remove('active');
+        modalContent.innerHTML = '';
+        document.body.style.overflow = ''
+        window.scrollTo({left: previousScrollOffset[0], top: previousScrollOffset[1], behavior: 'instant'});
+    };
+
+    closeBtn.addEventListener('click', closeModal);
+    modal.addEventListener('click', (e) => {
+        if (e.target === modal) closeModal();
+    });
+    document.querySelectorAll('.mermaid').forEach((mermaidDiv) => {
+        if (mermaidDiv.parentNode.classList.contains('mermaid-container') ||
+            mermaidDiv.closest('.mermaid-fullscreen-modal')) {
+            // Already processed, adjust button class if needed
+            const existingBtn = mermaidDiv.parentNode.querySelector('.mermaid-fullscreen-btn');
+            if (existingBtn) {
+                existingBtn.className = 'mermaid-fullscreen-btn' + (darkTheme ? ' dark-theme' : '');
+            }
+            return;
+        }
+
+        const container = document.createElement('div');
+        container.className = 'mermaid-container';
+        mermaidDiv.parentNode.insertBefore(container, mermaidDiv);
+        container.appendChild(mermaidDiv);
+
+        const fullscreenBtn = document.createElement('button');
+        fullscreenBtn.className = 'mermaid-fullscreen-btn' + (darkTheme ? ' dark-theme' : '');
+        fullscreenBtn.setAttribute('aria-label', 'View diagram in fullscreen');
+        fullscreenBtn.textContent = "\u26f6";
+        fullscreenBtn.style.opacity = "50%";
+
+        // Calculate dynamic position based on diagram's margin and padding
+        const diagramStyle = window.getComputedStyle(mermaidDiv);
+        const marginTop = parseFloat(diagramStyle.marginTop) || 0;
+        const marginRight = parseFloat(diagramStyle.marginRight) || 0;
+        const paddingTop = parseFloat(diagramStyle.paddingTop) || 0;
+        const paddingRight = parseFloat(diagramStyle.paddingRight) || 0;
+        fullscreenBtn.style.top = `${marginTop + paddingTop + 4}px`;
+        fullscreenBtn.style.right = `${marginRight + paddingRight + 4}px`;
+
+        fullscreenBtn.addEventListener('click', () => {
+            previousScrollOffset = [window.scrollX, window.scrollY];
+            const clone = mermaidDiv.cloneNode(true);
+            modalContent.innerHTML = '';
+            modalContent.appendChild(clone);
+
+            const svg = clone.querySelector('svg');
+            if (svg) {
+                svg.removeAttribute('width');
+                svg.removeAttribute('height');
+                svg.style.width = '100%';
+                svg.style.height = 'auto';
+                svg.style.maxWidth = '100%';
+                svg.style.display = 'block';
+
+                if (false) {
+                    setTimeout(() => {
+                        const g = svg.querySelector('g');
+                        if (g) {
+                            var svgD3 = d3.select(svg);
+                            svgD3.html("<g class='wrapper'>" + svgD3.html() + "</g>");
+                            var inner = svgD3.select("g");
+                            var zoom = d3.zoom().on("zoom", function(event) {
+                                inner.attr("transform", event.transform);
+                            });
+                            svgD3.call(zoom);
+                        }
+                    }, 100);
+                }
+            }
+
+            modal.classList.add('active');
+            document.body.style.overflow = 'hidden';
+        });
+        container.appendChild(fullscreenBtn);
+    });
+};
+
+
+
+const load = async () => {
+    initStyles();
+
+
+    await runMermaid(true);
+
+    const reRunIfThemeChanges = async () => {
+        const newDarkTheme = isDarkTheme();
+        if (newDarkTheme !== darkTheme) {
+            darkTheme = newDarkTheme;
+            console.log("Theme change detected, re-running mermaid with", darkTheme ? "dark" : "default", "theme");
+            await mermaid.initialize(
+                {...{"startOnLoad": false},
+                ...{ darkMode: darkTheme, theme: darkTheme ? "dark" : "default" },
+                }
+            );
+            await runMermaid(true);
+        }
+    };
+
+    // Update theme classes when theme changes
+    const themeObserver = new MutationObserver(reRunIfThemeChanges);
+    themeObserver.observe(document.documentElement, {
+        attributes: true,
+        attributeFilter: ['class', 'style', 'data-theme']
+    });
+    themeObserver.observe(document.body, {
+        attributes: true,
+        attributeFilter: ['class', 'style', 'data-theme']
+    });
+};
+
+
+
+
+
+console.log("Initializing mermaid with", darkTheme ? "dark" : "default", "theme");
+mermaid.initialize(
+    {...{"startOnLoad": false},
+    ...{ darkMode: darkTheme, theme: darkTheme ? "dark" : "default" },
+    }
+);
+
+window.addEventListener("load", load);
+window.runMermaid = runMermaid;</script>
+    <script>DOCUMENTATION_OPTIONS.pagename = '_modules/seismic/spectroscopy/spectra';</script>
+    <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
+    <link rel="icon" href="../../../_static/favicon.ico"/>
+    <link rel="index" title="Index" href="../../../genindex.html" />
+    <link rel="search" title="Search" href="../../../search.html" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="color-scheme" content="light dark"/>
+  <meta name="docsearch:language" content="en"/>
+  <meta name="docsearch:version" content="" />
+  
+    
+    <script src="../../../_static/searchtools.js"></script>
+    <script src="../../../_static/language_data.js"></script>
+    <script src="../../../searchindex.js"></script>
+  
+  </head>
+  <body data-default-mode="">
+  
+  
+  <div id="pst-skip-link" class="skip-link d-print-none"><a href="#main-content">Skip to main content</a></div>
+
+  
+  <div id="pst-scroll-pixel-helper"></div>
+  
+  <button type="button" class="btn rounded-pill" id="pst-back-to-top">
+    <i class="fa-solid fa-arrow-up"></i>Back to top</button>
+  
+  
+  
+  
+  <dialog id="pst-search-dialog">
+    
+<form class="bd-search d-flex align-items-center"
+      action="../../../search.html"
+      method="get">
+  <i class="fa-solid fa-magnifying-glass"></i>
+  <input type="search"
+         class="form-control"
+         name="q"
+         placeholder="Search the docs ..."
+         aria-label="Search the docs ..."
+         autocomplete="off"
+         autocorrect="off"
+         autocapitalize="off"
+         spellcheck="false"/>
+  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+</form>
+  </dialog>
+
+  <div class="pst-async-banner-revealer d-none">
+  <aside id="bd-header-version-warning" class="d-none d-print-none" aria-label="Version warning"></aside>
+</div>
+
+  
+    <header id="pst-header" class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
+<div class="bd-header__inner bd-page-width">
+  <button type="button" class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="Site navigation" aria-expanded="false" aria-controls="pst-primary-sidebar-modal">
+    <span class="fa-solid fa-bars"></span>
+  </button>
+  
+  
+  <div class="col-lg-3 navbar-header-items__start">
+    
+      <div class="navbar-item">
+
+  
+    
+  
+
+<a class="navbar-brand logo" href="../../../index.html">
+  
+  
+  
+  
+  
+    
+    
+      
+    
+    
+    <img src="../../../_static/seismic_logo.svg" class="logo__image only-light" alt="SeisMIC"/>
+    <img src="../../../_static/seismic_logo_dark.svg" class="logo__image only-dark pst-js-only" alt="SeisMIC"/>
+  
+  
+</a></div>
+    
+  </div>
+  
+  <div class="col-lg-9 navbar-header-items">
+    
+    <div class="me-auto navbar-header-items__center">
+      
+        <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../modules/intro.html">
+    Introduction: Noise Interferometry with (Partial) Green’s Function Retrieval
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../modules/get_started.html">
+    Getting Started with SeisMIC
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../modules/trace_data.html">
+    Trace data
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../modules/correlate.html">
+    Compute and Handle Correlations
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../modules/corrdb.html">
+    Save and Load Correlations
+  </a>
+</li>
+
+            <li class="nav-item dropdown">
+                <button class="btn dropdown-toggle nav-item" type="button"
+                data-bs-toggle="dropdown" aria-expanded="false"
+                aria-controls="pst-nav-more-links">
+                    More
+                </button>
+                <ul id="pst-nav-more-links" class="dropdown-menu">
+                    
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../../modules/monitor.html">
+    Monitor Velocity Changes
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../../modules/spectroscopy.html">
+    Ambient Noise Spectroscopy
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../../modules/API.html">
+    SeisMIC API
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../../modules/tutorials.html">
+    Our tutorials: From Zero to Noise-Hero
+  </a>
+</li>
+
+                </ul>
+            </li>
+            
+  </ul>
+</nav></div>
+      
+    </div>
+    
+    
+    <div class="navbar-header-items__end">
+      
+        <div class="navbar-item navbar-persistent--container">
+          
+
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+        </div>
+      
+      
+        <div class="navbar-item">
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg me-1"></i>Dark</button></li>
+  </ul>
+</div></div>
+      
+        <div class="navbar-item"><ul class="navbar-icon-links"
+    aria-label="Icon Links">
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://github.com/PeterMakus/SeisMIC" title="GitHub" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-brands fa-square-github fa-lg" aria-hidden="true"></i><span class="visually-hidden">GitHub</span></a>
+        </li>
+</ul></div>
+      
+    </div>
+    
+  </div>
+  
+  
+    <div class="navbar-persistent--mobile">
+
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+    </div>
+  
+
+  
+</div>
+
+    </header>
+  
+
+  <div class="bd-container">
+    <div class="bd-container__inner bd-page-width">
+      
+      
+      
+        
+      
+      <dialog id="pst-primary-sidebar-modal" tabindex="-1"></dialog>
+      <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar hide-on-wide">
+        
+
+  
+  <div class="sidebar-header-items sidebar-primary__section">
+    
+    
+      <div class="sidebar-header-items__center">
+        
+          
+          
+            <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../modules/intro.html">
+    Introduction: Noise Interferometry with (Partial) Green’s Function Retrieval
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../modules/get_started.html">
+    Getting Started with SeisMIC
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../modules/trace_data.html">
+    Trace data
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../modules/correlate.html">
+    Compute and Handle Correlations
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../modules/corrdb.html">
+    Save and Load Correlations
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../modules/monitor.html">
+    Monitor Velocity Changes
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../modules/spectroscopy.html">
+    Ambient Noise Spectroscopy
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../modules/API.html">
+    SeisMIC API
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../modules/tutorials.html">
+    Our tutorials: From Zero to Noise-Hero
+  </a>
+</li>
+
+  </ul>
+</nav></div>
+          
+        
+      </div>
+    
+    
+    
+      <div class="sidebar-header-items__end">
+        
+          <div class="navbar-item">
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg me-1"></i>Dark</button></li>
+  </ul>
+</div></div>
+        
+          <div class="navbar-item"><ul class="navbar-icon-links"
+    aria-label="Icon Links">
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://github.com/PeterMakus/SeisMIC" title="GitHub" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-brands fa-square-github fa-lg" aria-hidden="true"></i><span class="visually-hidden">GitHub</span></a>
+        </li>
+</ul></div>
+        
+      </div>
+    
+  </div>
+  
+  
+  <div class="sidebar-primary-items__end sidebar-primary__section">
+      <div class="sidebar-primary-item">
+<div id="ethical-ad-placement"
+      class="flat"
+      data-ea-publisher="readthedocs"
+      data-ea-type="readthedocs-sidebar"
+      data-ea-manual="true">
+</div></div>
+  </div>
+
+
+      </div>
+      
+      <main id="main-content" class="bd-main" role="main">
+        
+        
+          <div class="bd-content">
+            <div class="bd-article-container">
+              
+              <div class="bd-header-article d-print-none">
+<div class="header-article-items header-article__inner">
+  
+    <div class="header-article-items__start">
+      
+        <div class="header-article-item">
+
+<nav aria-label="Breadcrumb" class="d-print-none">
+  <ul class="bd-breadcrumbs">
+    
+    <li class="breadcrumb-item breadcrumb-home">
+      <a href="../../../index.html" class="nav-link" aria-label="Home">
+        <i class="fa-solid fa-house"></i>
+      </a>
+    </li>
+    
+    <li class="breadcrumb-item"><a href="../../index.html" class="nav-link">Module code</a></li>
+    
+    <li class="breadcrumb-item active" aria-current="page"><span class="ellipsis">seismic.spectroscopy.spectra</span></li>
+  </ul>
+</nav>
+</div>
+      
+    </div>
+  
+  
+</div>
+</div>
+              
+              
+              
+                
+<div id="searchbox"></div>
+                <article class="bd-article">
+                  
+  <h1>Source code for seismic.spectroscopy.spectra</h1><div class="highlight"><pre>
+<span></span><span class="sd">'''</span>
+<span class="sd">Ambient noise spectroscopy: computation of amplitude and cross-spectrograms</span>
+<span class="sd">and the estimation of velocity changes from the fluctuating part of the</span>
+<span class="sd">spectrum.</span>
+
+<span class="sd">Implements the method of Sens-Schoenfelder (2026, GJI 247, ggag333,</span>
+<span class="sd">"Ambient noise spectroscopy for efficient monitoring of unbiased seismic</span>
+<span class="sd">velocity changes").</span>
+
+<span class="sd">:copyright:</span>
+<span class="sd">    The SeisMIC development team (makus@gfz-potsdam.de).</span>
+<span class="sd">:license:</span>
+<span class="sd">    `EUROPEAN UNION PUBLIC LICENCE v. 1.2</span>
+<span class="sd">    &lt;https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12&gt;`_</span>
+<span class="sd">:author:</span>
+<span class="sd">    Peter Makus (makus@gfz-potsdam.de)</span>
+
+<span class="sd">Created: Friday, 5th December 2026 10:00:00 am</span>
+<span class="sd">'''</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Optional</span><span class="p">,</span> <span class="n">Tuple</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">numpy.lib.stride_tricks</span><span class="w"> </span><span class="kn">import</span> <span class="n">sliding_window_view</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">scipy.fft</span><span class="w"> </span><span class="kn">import</span> <span class="n">rfft</span> <span class="k">as</span> <span class="n">sp_rfft</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">scipy.ndimage</span><span class="w"> </span><span class="kn">import</span> <span class="n">gaussian_filter1d</span><span class="p">,</span> <span class="n">uniform_filter1d</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">scipy.signal</span><span class="w"> </span><span class="kn">import</span> <span class="n">butter</span><span class="p">,</span> <span class="n">sosfiltfilt</span><span class="p">,</span> <span class="n">get_window</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">seismic.monitor.stretch_mod</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">time_stretch_estimate</span><span class="p">,</span> <span class="n">multi_ref_vchange_and_align</span><span class="p">)</span>
+
+<span class="c1">#: Default number of short-time windows that are tapered, padded, and</span>
+<span class="c1">#: transformed per chunk (bounds the memory footprint of the intermediate</span>
+<span class="c1">#: window matrix).</span>
+<span class="n">DEFAULT_CHUNK_SIZE</span> <span class="o">=</span> <span class="mi">128</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_window_indices</span><span class="p">(</span>
+        <span class="n">npts</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">win_len</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">overlap</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Tuple</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="nb">int</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Returns the starting indices of all windows and the step between</span>
+<span class="sd">    consecutive windows.</span>
+<span class="sd">    """</span>
+    <span class="k">if</span> <span class="n">win_len</span> <span class="o">&lt;</span> <span class="mi">2</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s1">'win_len must be at least 2 samples.'</span><span class="p">)</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="mi">0</span> <span class="o">&lt;=</span> <span class="n">overlap</span> <span class="o">&lt;</span> <span class="mi">1</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s1">'overlap must be in [0, 1).'</span><span class="p">)</span>
+    <span class="n">step</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="nb">round</span><span class="p">(</span><span class="n">win_len</span> <span class="o">*</span> <span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="n">overlap</span><span class="p">)))</span>
+    <span class="n">step</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="n">step</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">npts</span> <span class="o">&lt;</span> <span class="n">win_len</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([],</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">int</span><span class="p">),</span> <span class="n">step</span>
+    <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">npts</span> <span class="o">-</span> <span class="n">win_len</span> <span class="o">+</span> <span class="mi">1</span><span class="p">,</span> <span class="n">step</span><span class="p">),</span> <span class="n">step</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_spectrogram_windows</span><span class="p">(</span>
+    <span class="n">data</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">win_len</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">overlap</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+        <span class="n">taper</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Tuple</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Cuts `data` into overlapping, tapered windows.</span>
+
+<span class="sd">    This is the legacy implementation based on fancy indexing (i.e., it</span>
+<span class="sd">    materialises a full copy of all windows). It is kept as the reference</span>
+<span class="sd">    for regression tests and benchmarks; the production path is</span>
+<span class="sd">    :func:`_window_spectra`.</span>
+
+<span class="sd">    :param data: 1D data array. May contain NaNs (e.g., from masked gaps).</span>
+<span class="sd">    :type data: np.ndarray</span>
+<span class="sd">    :param win_len: Window length in samples.</span>
+<span class="sd">    :type win_len: int</span>
+<span class="sd">    :param overlap: Fraction of overlap between consecutive windows.</span>
+<span class="sd">    :type overlap: float</span>
+<span class="sd">    :param taper: Taper of the length `win_len`.</span>
+<span class="sd">    :type taper: np.ndarray</span>
+<span class="sd">    :return: Windows of shape (n_win, win_len) and their start indices.</span>
+<span class="sd">    :rtype: Tuple[np.ndarray, np.ndarray]</span>
+<span class="sd">    """</span>
+    <span class="n">starts</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">_window_indices</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">data</span><span class="p">),</span> <span class="n">win_len</span><span class="p">,</span> <span class="n">overlap</span><span class="p">)</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="nb">len</span><span class="p">(</span><span class="n">starts</span><span class="p">):</span>
+        <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">empty</span><span class="p">((</span><span class="mi">0</span><span class="p">,</span> <span class="n">win_len</span><span class="p">),</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">complex</span><span class="p">),</span> <span class="n">starts</span>
+    <span class="n">idx</span> <span class="o">=</span> <span class="n">starts</span><span class="p">[:,</span> <span class="kc">None</span><span class="p">]</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="n">win_len</span><span class="p">)[</span><span class="kc">None</span><span class="p">,</span> <span class="p">:]</span>
+    <span class="n">wins</span> <span class="o">=</span> <span class="n">data</span><span class="p">[</span><span class="n">idx</span><span class="p">]</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">float</span><span class="p">)</span> <span class="o">*</span> <span class="n">taper</span><span class="p">[</span><span class="kc">None</span><span class="p">,</span> <span class="p">:]</span>
+    <span class="k">return</span> <span class="n">wins</span><span class="p">,</span> <span class="n">starts</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_resolve_taper</span><span class="p">(</span>
+        <span class="n">taper</span><span class="p">,</span> <span class="n">win_len</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">dtype</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">dtype</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Resolves the ``taper`` argument into a concrete window of the length</span>
+<span class="sd">    ``win_len``.</span>
+
+<span class="sd">    :param taper: A window name accepted by</span>
+<span class="sd">        :func:`scipy.signal.get_window` (e.g., ``'hann'``) or a tuple/list</span>
+<span class="sd">        such as ``('tukey', 0.1)`` (a cosine taper over 5 % of the window</span>
+<span class="sd">        at each end).</span>
+<span class="sd">    :param win_len: Window length in samples.</span>
+<span class="sd">    :param dtype: Data type of the returned window.</span>
+<span class="sd">    """</span>
+    <span class="k">if</span> <span class="n">taper</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">taper</span> <span class="o">=</span> <span class="s1">'hann'</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">taper</span><span class="p">,</span> <span class="nb">list</span><span class="p">):</span>
+        <span class="n">taper</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">taper</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">get_window</span><span class="p">(</span><span class="n">taper</span><span class="p">,</span> <span class="n">win_len</span><span class="p">),</span> <span class="n">dtype</span><span class="o">=</span><span class="n">dtype</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_frequency_axis</span><span class="p">(</span><span class="n">nfft</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">fs</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">fmax</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">float</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    The (linear) frequency axis of the real FFT, optionally cropped to the</span>
+<span class="sd">    frequencies below ``fmax``.</span>
+<span class="sd">    """</span>
+    <span class="n">freqs</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">fft</span><span class="o">.</span><span class="n">rfftfreq</span><span class="p">(</span><span class="nb">int</span><span class="p">(</span><span class="n">nfft</span><span class="p">),</span> <span class="n">d</span><span class="o">=</span><span class="mi">1</span> <span class="o">/</span> <span class="n">fs</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">fmax</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">freqs</span>
+    <span class="k">if</span> <span class="n">fmax</span> <span class="o">&lt;=</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s1">'fmax must be a positive frequency in Hz.'</span><span class="p">)</span>
+    <span class="n">nf</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">searchsorted</span><span class="p">(</span><span class="n">freqs</span><span class="p">,</span> <span class="nb">float</span><span class="p">(</span><span class="n">fmax</span><span class="p">),</span> <span class="n">side</span><span class="o">=</span><span class="s1">'right'</span><span class="p">))</span>
+    <span class="k">if</span> <span class="n">nf</span> <span class="o">&lt;</span> <span class="mi">2</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s1">'fmax=</span><span class="si">{</span><span class="n">fmax</span><span class="si">}</span><span class="s1"> Hz is below the frequency resolution '</span>
+            <span class="sa">f</span><span class="s1">'(</span><span class="si">{</span><span class="n">freqs</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="si">}</span><span class="s1"> Hz) of the spectrogram.'</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">freqs</span><span class="p">[:</span><span class="n">nf</span><span class="p">]</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_window_spectra</span><span class="p">(</span>
+        <span class="n">data</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">fs</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">win_len</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">overlap</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+        <span class="n">taper</span><span class="o">=</span><span class="s1">'hann'</span><span class="p">,</span> <span class="n">nfft</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">fmax</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">float</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">workers</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">,</span>
+        <span class="n">chunk_size</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">DEFAULT_CHUNK_SIZE</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Tuple</span><span class="p">[</span>
+            <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Computes the (not yet averaged) spectra of all short-time windows.</span>
+
+<span class="sd">    The windows are generated with</span>
+<span class="sd">    :func:`numpy.lib.stride_tricks.sliding_window_view` (a strided view, no</span>
+<span class="sd">    copy), tapered and transformed in chunks of ``chunk_size`` windows so</span>
+<span class="sd">    that the peak memory stays bounded, and transformed with</span>
+<span class="sd">    :func:`scipy.fft.rfft`, which computes natively in single precision for</span>
+<span class="sd">    a ``float32`` input (like the correlation machinery of SeisMIC).</span>
+
+<span class="sd">    :param data: 1D data array. May contain NaNs (e.g., from masked gaps).</span>
+<span class="sd">    :param fs: Sampling rate in Hz.</span>
+<span class="sd">    :param win_len: Window length in samples.</span>
+<span class="sd">    :param overlap: Fraction of overlap between consecutive windows.</span>
+<span class="sd">    :param taper: Window definition for :func:`scipy.signal.get_window`</span>
+<span class="sd">        (e.g., ``'hann'`` or ``('tukey', 0.1)``), defaults to 'hann'.</span>
+<span class="sd">    :param nfft: Length of the FFT in samples. If larger than ``win_len``,</span>
+<span class="sd">        the windows are zero padded (note that this changes the frequency</span>
+<span class="sd">        spacing ``df`` and the Nyquist quefrency), defaults to None (i.e.,</span>
+<span class="sd">        ``win_len``).</span>
+<span class="sd">    :param fmax: If given, crop the spectra to the frequencies below</span>
+<span class="sd">        ``fmax`` in Hz (saves memory and disk space), defaults to None.</span>
+<span class="sd">    :param workers: Number of parallel workers for the FFT, defaults to -1</span>
+<span class="sd">        (all cores).</span>
+<span class="sd">    :param dtype: Data type of the FFT input. ``np.float32`` produces a</span>
+<span class="sd">        complex64 output (half the memory and roughly twice the speed of</span>
+<span class="sd">        float64), defaults to np.float64.</span>
+<span class="sd">    :param chunk_size: Number of windows per taper/FFT chunk, defaults to</span>
+<span class="sd">        128. Does not affect the result, only the memory footprint.</span>
+<span class="sd">    :return: The complex window spectra ``U`` of the shape (n_win, nf), the</span>
+<span class="sd">        start sample of each window, and the (possibly cropped) frequency</span>
+<span class="sd">        axis in Hz.</span>
+<span class="sd">    """</span>
+    <span class="n">nfft</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">nfft</span><span class="p">)</span> <span class="k">if</span> <span class="n">nfft</span> <span class="k">else</span> <span class="nb">int</span><span class="p">(</span><span class="n">win_len</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">nfft</span> <span class="o">&lt;</span> <span class="n">win_len</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s1">'The FFT length nfft=</span><span class="si">{</span><span class="n">nfft</span><span class="si">}</span><span class="s1"> must not be smaller than the '</span>
+            <span class="sa">f</span><span class="s1">'window length (</span><span class="si">{</span><span class="n">win_len</span><span class="si">}</span><span class="s1"> samples).'</span><span class="p">)</span>
+    <span class="n">freqs</span> <span class="o">=</span> <span class="n">_frequency_axis</span><span class="p">(</span><span class="n">nfft</span><span class="p">,</span> <span class="n">fs</span><span class="p">,</span> <span class="n">fmax</span><span class="p">)</span>
+    <span class="n">nf</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">freqs</span><span class="p">)</span>
+    <span class="n">starts</span><span class="p">,</span> <span class="n">step</span> <span class="o">=</span> <span class="n">_window_indices</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">data</span><span class="p">),</span> <span class="n">win_len</span><span class="p">,</span> <span class="n">overlap</span><span class="p">)</span>
+    <span class="n">out_dtype</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">result_type</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">dtype</span><span class="p">(</span><span class="n">dtype</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">complex64</span><span class="p">)</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="nb">len</span><span class="p">(</span><span class="n">starts</span><span class="p">):</span>
+        <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">empty</span><span class="p">((</span><span class="mi">0</span><span class="p">,</span> <span class="n">nf</span><span class="p">),</span> <span class="n">dtype</span><span class="o">=</span><span class="n">out_dtype</span><span class="p">),</span> <span class="n">starts</span><span class="p">,</span> <span class="n">freqs</span>
+    <span class="n">win_taper</span> <span class="o">=</span> <span class="n">_resolve_taper</span><span class="p">(</span><span class="n">taper</span><span class="p">,</span> <span class="n">win_len</span><span class="p">,</span> <span class="n">dtype</span><span class="p">)</span>
+    <span class="n">d</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">dtype</span><span class="p">)</span>
+    <span class="c1"># strided view on all windows -- no copy is made</span>
+    <span class="n">W</span> <span class="o">=</span> <span class="n">sliding_window_view</span><span class="p">(</span><span class="n">d</span><span class="p">,</span> <span class="n">win_len</span><span class="p">)[::</span><span class="n">step</span><span class="p">]</span>
+    <span class="n">U</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">empty</span><span class="p">((</span><span class="nb">len</span><span class="p">(</span><span class="n">starts</span><span class="p">),</span> <span class="n">nf</span><span class="p">),</span> <span class="n">dtype</span><span class="o">=</span><span class="n">out_dtype</span><span class="p">)</span>
+    <span class="n">chunk_size</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="nb">int</span><span class="p">(</span><span class="n">chunk_size</span><span class="p">),</span> <span class="mi">1</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">i0</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">starts</span><span class="p">),</span> <span class="n">chunk_size</span><span class="p">):</span>
+        <span class="n">i1</span> <span class="o">=</span> <span class="nb">min</span><span class="p">(</span><span class="n">i0</span> <span class="o">+</span> <span class="n">chunk_size</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">starts</span><span class="p">))</span>
+        <span class="c1"># the taper multiplication materialises only this chunk</span>
+        <span class="n">U</span><span class="p">[</span><span class="n">i0</span><span class="p">:</span><span class="n">i1</span><span class="p">]</span> <span class="o">=</span> <span class="n">sp_rfft</span><span class="p">(</span>
+            <span class="n">W</span><span class="p">[</span><span class="n">i0</span><span class="p">:</span><span class="n">i1</span><span class="p">]</span> <span class="o">*</span> <span class="n">win_taper</span><span class="p">,</span> <span class="n">n</span><span class="o">=</span><span class="n">nfft</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">workers</span><span class="o">=</span><span class="n">workers</span><span class="p">)[:,</span> <span class="p">:</span><span class="n">nf</span><span class="p">]</span>
+    <span class="k">return</span> <span class="n">U</span><span class="p">,</span> <span class="n">starts</span><span class="p">,</span> <span class="n">freqs</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_average</span><span class="p">(</span><span class="n">x</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">axis</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">averaging</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Averages ``x`` along ``axis`` with the mean or the median, ignoring</span>
+<span class="sd">    NaNs. For complex input, the median is taken of the real and the</span>
+<span class="sd">    imaginary part separately.</span>
+<span class="sd">    """</span>
+    <span class="k">if</span> <span class="n">averaging</span> <span class="o">==</span> <span class="s1">'mean'</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">nanmean</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="n">axis</span><span class="p">)</span>
+    <span class="k">elif</span> <span class="n">averaging</span> <span class="o">==</span> <span class="s1">'median'</span><span class="p">:</span>
+        <span class="c1"># np.median is about twice as fast as np.nanmedian and gives the</span>
+        <span class="c1"># same result if there are no NaNs (the check is cheap)</span>
+        <span class="n">med</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">nanmedian</span> <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">isnan</span><span class="p">(</span><span class="n">x</span><span class="p">)</span><span class="o">.</span><span class="n">any</span><span class="p">()</span> <span class="k">else</span> <span class="n">np</span><span class="o">.</span><span class="n">median</span>
+        <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">iscomplexobj</span><span class="p">(</span><span class="n">x</span><span class="p">):</span>
+            <span class="k">return</span> <span class="n">med</span><span class="p">(</span><span class="n">x</span><span class="o">.</span><span class="n">real</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="n">axis</span><span class="p">)</span> <span class="o">+</span> <span class="mi">1</span><span class="n">j</span> <span class="o">*</span> <span class="n">med</span><span class="p">(</span><span class="n">x</span><span class="o">.</span><span class="n">imag</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="n">axis</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">med</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="n">axis</span><span class="p">)</span>
+    <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+        <span class="sa">f</span><span class="s2">"averaging='</span><span class="si">{</span><span class="n">averaging</span><span class="si">}</span><span class="s2">' is unknown. Use 'mean' or 'median'."</span><span class="p">)</span>
+
+
+<div class="viewcode-block" id="amplitude_spectrogram">
+<a class="viewcode-back" href="../../../modules/API/API.html#seismic.spectroscopy.spectra.amplitude_spectrogram">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">amplitude_spectrogram</span><span class="p">(</span>
+    <span class="n">data</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">fs</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">win_len</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">2048</span><span class="p">,</span> <span class="n">overlap</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.5</span><span class="p">,</span>
+        <span class="n">n_avg</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">1</span><span class="p">,</span> <span class="n">averaging</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s1">'mean'</span><span class="p">,</span>
+        <span class="n">amplitude_average</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s1">'power'</span><span class="p">,</span> <span class="n">taper</span><span class="o">=</span><span class="s1">'hann'</span><span class="p">,</span>
+        <span class="n">nfft</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">fmax</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">float</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">workers</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">,</span>
+        <span class="n">chunk_size</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">DEFAULT_CHUNK_SIZE</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Tuple</span><span class="p">[</span>
+            <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Computes the amplitude spectrogram of a time series following</span>
+<span class="sd">    Sens-Schoenfelder (2026, GJI 247, ggag333).</span>
+
+<span class="sd">    The data are cut into short, tapered windows and transformed into the</span>
+<span class="sd">    frequency domain via the real FFT on a LINEAR frequency axis. For</span>
+<span class="sd">    ``n_avg`` &gt; 1, the spectra of ``n_avg`` consecutive windows are</span>
+<span class="sd">    averaged before the modulus is taken. The result is one column of</span>
+<span class="sd">    the spectrogram per group of ``n_avg`` windows.</span>
+
+<span class="sd">    .. note::</span>
+
+<span class="sd">        Windows containing NaNs (e.g., data gaps) will produce NaN columns.</span>
+
+<span class="sd">    :param data: The time series. 1D array.</span>
+<span class="sd">    :type data: np.ndarray</span>
+<span class="sd">    :param fs: Sampling rate of the data in Hz.</span>
+<span class="sd">    :type fs: float</span>
+<span class="sd">    :param win_len: Length of the short-time windows in samples,</span>
+<span class="sd">        defaults to 2048.</span>
+<span class="sd">    :type win_len: int, optional</span>
+<span class="sd">    :param overlap: Fraction of overlap between consecutive windows,</span>
+<span class="sd">        defaults to 0.5.</span>
+<span class="sd">    :type overlap: float, optional</span>
+<span class="sd">    :param n_avg: Number of consecutive windows over which the spectra are</span>
+<span class="sd">        averaged, defaults to 1.</span>
+<span class="sd">    :type n_avg: int, optional</span>
+<span class="sd">    :param averaging: How the spectra of the ``n_avg`` windows are</span>
+<span class="sd">        averaged: ``'mean'`` or ``'median'``. The median is robust against</span>
+<span class="sd">        transients (e.g., earthquakes) in single windows,</span>
+<span class="sd">        defaults to 'mean'.</span>
+<span class="sd">    :type averaging: str, optional</span>
+<span class="sd">    :param amplitude_average: What is averaged over the ``n_avg`` windows:</span>
+<span class="sd">        the ``'power'`` spectra (then averaged with ``averaging`` and the</span>
+<span class="sd">        square root is taken) or the ``'amplitude'`` spectra (then averaged</span>
+<span class="sd">        with ``averaging``; no square root). For ``n_avg`` = 1 both are</span>
+<span class="sd">        identical, defaults to 'power'.</span>
+<span class="sd">    :type amplitude_average: str, optional</span>
+<span class="sd">    :param taper: Window for the short-time spectra; anything accepted by</span>
+<span class="sd">        :func:`scipy.signal.get_window` (e.g., ``'hann'`` or a tuple such</span>
+<span class="sd">        as ``('tukey', 0.1)`` for a cosine taper over 5 % of the window at</span>
+<span class="sd">        each end), defaults to 'hann'.</span>
+<span class="sd">    :type taper: str or tuple, optional</span>
+<span class="sd">    :param nfft: Length of the FFT in samples. If larger than ``win_len``,</span>
+<span class="sd">        the windows are zero padded (this changes the frequency spacing</span>
+<span class="sd">        ``df`` and the quefrency Nyquist), defaults to None (i.e.,</span>
+<span class="sd">        ``win_len``).</span>
+<span class="sd">    :type nfft: int, optional</span>
+<span class="sd">    :param fmax: If given, crop the spectrogram to the frequencies below</span>
+<span class="sd">        ``fmax`` in Hz (saves memory and disk space), defaults to None.</span>
+<span class="sd">    :type fmax: float, optional</span>
+<span class="sd">    :param workers: Number of parallel workers for the FFT, defaults to -1</span>
+<span class="sd">        (all cores).</span>
+<span class="sd">    :type workers: int, optional</span>
+<span class="sd">    :param dtype: Data type of the FFT input. ``np.float32`` produces a</span>
+<span class="sd">        complex64 output (half the memory, roughly twice the speed); the</span>
+<span class="sd">        dv/v changes by much less than one stretch step, defaults to</span>
+<span class="sd">        np.float64.</span>
+<span class="sd">    :type dtype: np.dtype, optional</span>
+<span class="sd">    :param chunk_size: Number of windows per taper/FFT chunk. Does not</span>
+<span class="sd">        affect the result, only the memory footprint, defaults to 128.</span>
+<span class="sd">    :type chunk_size: int, optional</span>
+<span class="sd">    :return: The amplitude spectrogram of the shape (nf, n_times), the</span>
+<span class="sd">            (possibly cropped) frequency axis in Hz, and the start time of</span>
+<span class="sd">            each column in seconds relative to the start of ``data``.</span>
+<span class="sd">    :rtype: Tuple[np.ndarray, np.ndarray, np.ndarray]</span>
+<span class="sd">    """</span>
+    <span class="k">if</span> <span class="n">n_avg</span> <span class="o">&lt;</span> <span class="mi">1</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s1">'n_avg must be a positive integer.'</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">amplitude_average</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span><span class="s1">'power'</span><span class="p">,</span> <span class="s1">'amplitude'</span><span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">"amplitude_average='</span><span class="si">{</span><span class="n">amplitude_average</span><span class="si">}</span><span class="s2">' is unknown. Use "</span>
+            <span class="s2">"'power' or 'amplitude'."</span><span class="p">)</span>
+    <span class="n">nfft</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">nfft</span><span class="p">)</span> <span class="k">if</span> <span class="n">nfft</span> <span class="k">else</span> <span class="nb">int</span><span class="p">(</span><span class="n">win_len</span><span class="p">)</span>
+    <span class="n">freqs</span> <span class="o">=</span> <span class="n">_frequency_axis</span><span class="p">(</span><span class="n">nfft</span><span class="p">,</span> <span class="n">fs</span><span class="p">,</span> <span class="n">fmax</span><span class="p">)</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="nb">len</span><span class="p">(</span><span class="n">data</span><span class="p">):</span>
+        <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">empty</span><span class="p">((</span><span class="nb">len</span><span class="p">(</span><span class="n">freqs</span><span class="p">),</span> <span class="mi">0</span><span class="p">)),</span> <span class="n">freqs</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([])</span>
+    <span class="n">U</span><span class="p">,</span> <span class="n">starts</span><span class="p">,</span> <span class="n">freqs</span> <span class="o">=</span> <span class="n">_window_spectra</span><span class="p">(</span>
+        <span class="n">data</span><span class="p">,</span> <span class="n">fs</span><span class="p">,</span> <span class="n">win_len</span><span class="p">,</span> <span class="n">overlap</span><span class="p">,</span> <span class="n">taper</span><span class="o">=</span><span class="n">taper</span><span class="p">,</span> <span class="n">nfft</span><span class="o">=</span><span class="n">nfft</span><span class="p">,</span> <span class="n">fmax</span><span class="o">=</span><span class="n">fmax</span><span class="p">,</span>
+        <span class="n">workers</span><span class="o">=</span><span class="n">workers</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">dtype</span><span class="p">,</span> <span class="n">chunk_size</span><span class="o">=</span><span class="n">chunk_size</span><span class="p">)</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="nb">len</span><span class="p">(</span><span class="n">starts</span><span class="p">):</span>
+        <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">empty</span><span class="p">((</span><span class="nb">len</span><span class="p">(</span><span class="n">freqs</span><span class="p">),</span> <span class="mi">0</span><span class="p">)),</span> <span class="n">freqs</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([])</span>
+    <span class="k">if</span> <span class="n">n_avg</span> <span class="o">==</span> <span class="mi">1</span><span class="p">:</span>
+        <span class="c1"># nothing to average; sqrt(|U|**2) == |U|</span>
+        <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">U</span><span class="p">)</span><span class="o">.</span><span class="n">T</span><span class="p">,</span> <span class="n">freqs</span><span class="p">,</span> <span class="n">starts</span> <span class="o">/</span> <span class="n">fs</span>
+    <span class="c1"># group consecutive windows</span>
+    <span class="n">n_groups</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">starts</span><span class="p">)</span> <span class="o">//</span> <span class="n">n_avg</span>
+    <span class="n">U</span> <span class="o">=</span> <span class="n">U</span><span class="p">[:</span><span class="n">n_groups</span> <span class="o">*</span> <span class="n">n_avg</span><span class="p">]</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="n">n_groups</span><span class="p">,</span> <span class="n">n_avg</span><span class="p">,</span> <span class="n">U</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span>
+    <span class="k">if</span> <span class="n">amplitude_average</span> <span class="o">==</span> <span class="s1">'power'</span><span class="p">:</span>
+        <span class="c1"># average power, then sqrt</span>
+        <span class="n">A</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">_average</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">U</span><span class="p">)</span> <span class="o">**</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="n">averaging</span><span class="p">))</span>  <span class="c1"># (n_groups, nf)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="c1"># average amplitudes directly</span>
+        <span class="n">A</span> <span class="o">=</span> <span class="n">_average</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">U</span><span class="p">),</span> <span class="mi">1</span><span class="p">,</span> <span class="n">averaging</span><span class="p">)</span>
+    <span class="n">times</span> <span class="o">=</span> <span class="n">starts</span><span class="p">[:</span><span class="n">n_groups</span> <span class="o">*</span> <span class="n">n_avg</span><span class="p">:</span><span class="n">n_avg</span><span class="p">]</span> <span class="o">/</span> <span class="n">fs</span>
+    <span class="k">return</span> <span class="n">A</span><span class="o">.</span><span class="n">T</span><span class="p">,</span> <span class="n">freqs</span><span class="p">,</span> <span class="n">times</span></div>
+
+
+
+<div class="viewcode-block" id="cross_spectrogram">
+<a class="viewcode-back" href="../../../modules/API/API.html#seismic.spectroscopy.spectra.cross_spectrogram">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">cross_spectrogram</span><span class="p">(</span>
+    <span class="n">data1</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">data2</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">fs</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">win_len</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">2048</span><span class="p">,</span>
+        <span class="n">overlap</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.5</span><span class="p">,</span> <span class="n">n_avg</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">1</span><span class="p">,</span> <span class="n">averaging</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s1">'mean'</span><span class="p">,</span>
+        <span class="n">amplitude_average</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s1">'power'</span><span class="p">,</span> <span class="n">taper</span><span class="o">=</span><span class="s1">'hann'</span><span class="p">,</span>
+        <span class="n">nfft</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">fmax</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">float</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">workers</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">,</span>
+        <span class="n">chunk_size</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">DEFAULT_CHUNK_SIZE</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Tuple</span><span class="p">[</span>
+            <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Computes the cross-spectrogram of two time series recorded at the same</span>
+<span class="sd">    station (eq. 16 in Sens-Schoenfelder, 2026, GJI 247, ggag333).</span>
+
+<span class="sd">    The complex cross-spectrum ``u1(f) * conj(u2(f))`` is averaged over</span>
+<span class="sd">    ``n_avg`` windows before the modulus is taken. With the default</span>
+<span class="sd">    ``amplitude_average='power'``, the amplitude is defined as</span>
+<span class="sd">    ``sqrt(|mean(u1(f) * conj(u2(f)))|)``; with ``'amplitude'``, the</span>
+<span class="sd">    moduli of the cross-spectra are averaged directly.</span>
+
+<span class="sd">    .. note::</span>
+
+<span class="sd">        The cross-spectrogram of a channel with itself is identical to its</span>
+<span class="sd">        amplitude spectrogram.</span>
+
+<span class="sd">    .. note::</span>
+
+<span class="sd">        For ``combinations='same_station'``, each channel's window spectra</span>
+<span class="sd">        should be computed once with :func:`_window_spectra` and the</span>
+<span class="sd">        cross-spectra formed with</span>
+<span class="sd">        :func:`cross_spectrogram_from_spectra` (this function recomputes</span>
+<span class="sd">        the FFTs of both channels for every pair).</span>
+
+<span class="sd">    :param data1: First time series. 1D array. Must have the same length</span>
+<span class="sd">        and sampling rate as ``data2``.</span>
+<span class="sd">    :type data1: np.ndarray</span>
+<span class="sd">    :param data2: Second time series. 1D array.</span>
+<span class="sd">    :type data2: np.ndarray</span>
+<span class="sd">    :param fs: Sampling rate of the data in Hz.</span>
+<span class="sd">    :type fs: float</span>
+<span class="sd">    :param win_len: Length of the short-time windows in samples,</span>
+<span class="sd">        defaults to 2048.</span>
+<span class="sd">    :type win_len: int, optional</span>
+<span class="sd">    :param overlap: Fraction of overlap between consecutive windows,</span>
+<span class="sd">        defaults to 0.5.</span>
+<span class="sd">    :type overlap: float, optional</span>
+<span class="sd">    :param n_avg: Number of consecutive windows over which the complex</span>
+<span class="sd">        cross-spectrum is averaged, defaults to 1.</span>
+<span class="sd">    :type n_avg: int, optional</span>
+<span class="sd">    :param averaging: How the complex cross-spectra of the ``n_avg``</span>
+<span class="sd">        windows are averaged: ``'mean'`` or ``'median'``. For the median,</span>
+<span class="sd">        real and imaginary parts are averaged separately,</span>
+<span class="sd">        defaults to 'mean'.</span>
+<span class="sd">    :type averaging: str, optional</span>
+<span class="sd">    :param amplitude_average: Average the complex cross-spectra</span>
+<span class="sd">        (``'power'``; then the modulus of the average is taken) or their</span>
+<span class="sd">        moduli (``'amplitude'``), defaults to 'power'.</span>
+<span class="sd">    :type amplitude_average: str, optional</span>
+<span class="sd">    :param taper: Window for the short-time spectra; anything accepted by</span>
+<span class="sd">        :func:`scipy.signal.get_window`, defaults to 'hann'.</span>
+<span class="sd">    :type taper: str or tuple, optional</span>
+<span class="sd">    :param nfft: Length of the FFT in samples. If larger than ``win_len``,</span>
+<span class="sd">        the windows are zero padded (this changes the frequency spacing</span>
+<span class="sd">        ``df`` and the quefrency Nyquist), defaults to None (i.e.,</span>
+<span class="sd">        ``win_len``).</span>
+<span class="sd">    :type nfft: int, optional</span>
+<span class="sd">    :param fmax: If given, crop the spectrogram to the frequencies below</span>
+<span class="sd">        ``fmax`` in Hz, defaults to None.</span>
+<span class="sd">    :type fmax: float, optional</span>
+<span class="sd">    :param workers: Number of parallel workers for the FFT, defaults to -1</span>
+<span class="sd">        (all cores).</span>
+<span class="sd">    :type workers: int, optional</span>
+<span class="sd">    :param dtype: Data type of the FFT input, defaults to np.float64.</span>
+<span class="sd">    :type dtype: np.dtype, optional</span>
+<span class="sd">    :param chunk_size: Number of windows per taper/FFT chunk, defaults to</span>
+<span class="sd">        128.</span>
+<span class="sd">    :type chunk_size: int, optional</span>
+<span class="sd">    :return: The cross-spectrogram of the shape (nf, n_times), the</span>
+<span class="sd">            (possibly cropped) frequency axis in Hz, and the start time of</span>
+<span class="sd">            each column in seconds relative to the start of ``data1``.</span>
+<span class="sd">    :rtype: Tuple[np.ndarray, np.ndarray, np.ndarray]</span>
+<span class="sd">    """</span>
+    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">data1</span><span class="p">)</span> <span class="o">!=</span> <span class="nb">len</span><span class="p">(</span><span class="n">data2</span><span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s1">'data1 and data2 must have the same length.'</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">n_avg</span> <span class="o">&lt;</span> <span class="mi">1</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s1">'n_avg must be a positive integer.'</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">amplitude_average</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span><span class="s1">'power'</span><span class="p">,</span> <span class="s1">'amplitude'</span><span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">"amplitude_average='</span><span class="si">{</span><span class="n">amplitude_average</span><span class="si">}</span><span class="s2">' is unknown. Use "</span>
+            <span class="s2">"'power' or 'amplitude'."</span><span class="p">)</span>
+    <span class="n">nfft</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">nfft</span><span class="p">)</span> <span class="k">if</span> <span class="n">nfft</span> <span class="k">else</span> <span class="nb">int</span><span class="p">(</span><span class="n">win_len</span><span class="p">)</span>
+    <span class="n">freqs</span> <span class="o">=</span> <span class="n">_frequency_axis</span><span class="p">(</span><span class="n">nfft</span><span class="p">,</span> <span class="n">fs</span><span class="p">,</span> <span class="n">fmax</span><span class="p">)</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="nb">len</span><span class="p">(</span><span class="n">data1</span><span class="p">):</span>
+        <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">empty</span><span class="p">((</span><span class="nb">len</span><span class="p">(</span><span class="n">freqs</span><span class="p">),</span> <span class="mi">0</span><span class="p">)),</span> <span class="n">freqs</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([])</span>
+    <span class="n">U1</span><span class="p">,</span> <span class="n">starts</span><span class="p">,</span> <span class="n">freqs</span> <span class="o">=</span> <span class="n">_window_spectra</span><span class="p">(</span>
+        <span class="n">data1</span><span class="p">,</span> <span class="n">fs</span><span class="p">,</span> <span class="n">win_len</span><span class="p">,</span> <span class="n">overlap</span><span class="p">,</span> <span class="n">taper</span><span class="o">=</span><span class="n">taper</span><span class="p">,</span> <span class="n">nfft</span><span class="o">=</span><span class="n">nfft</span><span class="p">,</span> <span class="n">fmax</span><span class="o">=</span><span class="n">fmax</span><span class="p">,</span>
+        <span class="n">workers</span><span class="o">=</span><span class="n">workers</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">dtype</span><span class="p">,</span> <span class="n">chunk_size</span><span class="o">=</span><span class="n">chunk_size</span><span class="p">)</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="nb">len</span><span class="p">(</span><span class="n">starts</span><span class="p">):</span>
+        <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">empty</span><span class="p">((</span><span class="nb">len</span><span class="p">(</span><span class="n">freqs</span><span class="p">),</span> <span class="mi">0</span><span class="p">)),</span> <span class="n">freqs</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([])</span>
+    <span class="n">U2</span><span class="p">,</span> <span class="n">_</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">_window_spectra</span><span class="p">(</span>
+        <span class="n">data2</span><span class="p">,</span> <span class="n">fs</span><span class="p">,</span> <span class="n">win_len</span><span class="p">,</span> <span class="n">overlap</span><span class="p">,</span> <span class="n">taper</span><span class="o">=</span><span class="n">taper</span><span class="p">,</span> <span class="n">nfft</span><span class="o">=</span><span class="n">nfft</span><span class="p">,</span> <span class="n">fmax</span><span class="o">=</span><span class="n">fmax</span><span class="p">,</span>
+        <span class="n">workers</span><span class="o">=</span><span class="n">workers</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">dtype</span><span class="p">,</span> <span class="n">chunk_size</span><span class="o">=</span><span class="n">chunk_size</span><span class="p">)</span>
+    <span class="n">A</span> <span class="o">=</span> <span class="n">cross_spectrogram_from_spectra</span><span class="p">(</span>
+        <span class="n">U1</span><span class="p">,</span> <span class="n">U2</span><span class="p">,</span> <span class="n">n_avg</span><span class="o">=</span><span class="n">n_avg</span><span class="p">,</span> <span class="n">averaging</span><span class="o">=</span><span class="n">averaging</span><span class="p">,</span>
+        <span class="n">amplitude_average</span><span class="o">=</span><span class="n">amplitude_average</span><span class="p">)</span>
+    <span class="n">times</span> <span class="o">=</span> <span class="n">starts</span><span class="p">[:</span><span class="nb">len</span><span class="p">(</span><span class="n">starts</span><span class="p">)</span> <span class="o">//</span> <span class="n">n_avg</span> <span class="o">*</span> <span class="n">n_avg</span><span class="p">:</span><span class="n">n_avg</span><span class="p">]</span> <span class="o">/</span> <span class="n">fs</span>
+    <span class="k">return</span> <span class="n">A</span><span class="o">.</span><span class="n">T</span><span class="p">,</span> <span class="n">freqs</span><span class="p">,</span> <span class="n">times</span></div>
+
+
+
+<div class="viewcode-block" id="cross_spectrogram_from_spectra">
+<a class="viewcode-back" href="../../../modules/API/API.html#seismic.spectroscopy.spectra.cross_spectrogram_from_spectra">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">cross_spectrogram_from_spectra</span><span class="p">(</span>
+    <span class="n">U1</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">U2</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">n_avg</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">1</span><span class="p">,</span> <span class="n">averaging</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s1">'mean'</span><span class="p">,</span>
+        <span class="n">amplitude_average</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s1">'power'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Computes the cross-spectrogram from the (already computed) window</span>
+<span class="sd">    spectra of two channels (eq. 16 in Sens-Schoenfelder, 2026, GJI 247,</span>
+<span class="sd">    ggag333). Used to avoid recomputing the FFTs of both channels for</span>
+<span class="sd">    every channel pair (see :func:`cross_spectrogram`).</span>
+
+<span class="sd">    :param U1: Window spectra of the first channel. Complex array of the</span>
+<span class="sd">        shape (n_win, nf).</span>
+<span class="sd">    :param U2: Window spectra of the second channel. Same shape as ``U1``.</span>
+<span class="sd">    :param n_avg: Number of consecutive windows over which the complex</span>
+<span class="sd">        cross-spectrum is averaged, defaults to 1.</span>
+<span class="sd">    :param averaging: ``'mean'`` or ``'median'`` (of the real and imaginary</span>
+<span class="sd">        parts separately), defaults to 'mean'.</span>
+<span class="sd">    :param amplitude_average: Average the complex cross-spectra</span>
+<span class="sd">        (``'power'``; the result is ``sqrt(|mean(u1 * conj(u2))|)``) or</span>
+<span class="sd">        their moduli (``'amplitude'``; the result is</span>
+<span class="sd">        ``mean(|u1 * conj(u2)|)``), defaults to 'power'.</span>
+<span class="sd">    :return: The cross-spectrogram of the shape (n_groups, nf).</span>
+<span class="sd">    :rtype: np.ndarray</span>
+<span class="sd">    """</span>
+    <span class="k">if</span> <span class="n">U1</span><span class="o">.</span><span class="n">shape</span> <span class="o">!=</span> <span class="n">U2</span><span class="o">.</span><span class="n">shape</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s1">'U1 and U2 must have the same shape.'</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">n_avg</span> <span class="o">&lt;</span> <span class="mi">1</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s1">'n_avg must be a positive integer.'</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">amplitude_average</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span><span class="s1">'power'</span><span class="p">,</span> <span class="s1">'amplitude'</span><span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">"amplitude_average='</span><span class="si">{</span><span class="n">amplitude_average</span><span class="si">}</span><span class="s2">' is unknown. Use "</span>
+            <span class="s2">"'power' or 'amplitude'."</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">n_avg</span> <span class="o">==</span> <span class="mi">1</span><span class="p">:</span>
+        <span class="c1"># nothing to average</span>
+        <span class="n">X</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">U1</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">conj</span><span class="p">(</span><span class="n">U2</span><span class="p">))</span>
+        <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">X</span><span class="p">)</span> <span class="k">if</span> <span class="n">amplitude_average</span> <span class="o">==</span> <span class="s1">'power'</span> <span class="k">else</span> <span class="n">X</span>
+    <span class="n">n_groups</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">U1</span><span class="p">)</span> <span class="o">//</span> <span class="n">n_avg</span>
+    <span class="n">X</span> <span class="o">=</span> <span class="p">(</span><span class="n">U1</span><span class="p">[:</span><span class="n">n_groups</span> <span class="o">*</span> <span class="n">n_avg</span><span class="p">]</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">conj</span><span class="p">(</span>
+        <span class="n">U2</span><span class="p">[:</span><span class="n">n_groups</span> <span class="o">*</span> <span class="n">n_avg</span><span class="p">]))</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="n">n_groups</span><span class="p">,</span> <span class="n">n_avg</span><span class="p">,</span> <span class="n">U1</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span>
+    <span class="k">if</span> <span class="n">amplitude_average</span> <span class="o">==</span> <span class="s1">'power'</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">_average</span><span class="p">(</span><span class="n">X</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="n">averaging</span><span class="p">)))</span>
+    <span class="k">return</span> <span class="n">_average</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">X</span><span class="p">),</span> <span class="mi">1</span><span class="p">,</span> <span class="n">averaging</span><span class="p">)</span></div>
+
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_amplitude_spectrogram_ref</span><span class="p">(</span>
+    <span class="n">data</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">fs</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">win_len</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">2048</span><span class="p">,</span> <span class="n">overlap</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.5</span><span class="p">,</span>
+        <span class="n">n_avg</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">1</span><span class="p">,</span> <span class="n">averaging</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s1">'mean'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Tuple</span><span class="p">[</span>
+            <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Legacy reference implementation of :func:`amplitude_spectrogram`</span>
+<span class="sd">    (numpy fancy indexing and :func:`numpy.fft.rfft` on float64). Kept for</span>
+<span class="sd">    regression tests and benchmarks; not used in production.</span>
+<span class="sd">    """</span>
+    <span class="k">if</span> <span class="n">n_avg</span> <span class="o">&lt;</span> <span class="mi">1</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s1">'n_avg must be a positive integer.'</span><span class="p">)</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="nb">len</span><span class="p">(</span><span class="n">data</span><span class="p">):</span>
+        <span class="k">return</span> <span class="p">(</span>
+            <span class="n">np</span><span class="o">.</span><span class="n">empty</span><span class="p">((</span><span class="n">win_len</span> <span class="o">//</span> <span class="mi">2</span> <span class="o">+</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">)),</span> <span class="n">np</span><span class="o">.</span><span class="n">fft</span><span class="o">.</span><span class="n">rfftfreq</span><span class="p">(</span><span class="n">win_len</span><span class="p">,</span> <span class="mi">1</span> <span class="o">/</span> <span class="n">fs</span><span class="p">),</span>
+            <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([]))</span>
+    <span class="n">taper</span> <span class="o">=</span> <span class="n">get_window</span><span class="p">(</span><span class="s1">'hann'</span><span class="p">,</span> <span class="n">win_len</span><span class="p">)</span>
+    <span class="n">wins</span><span class="p">,</span> <span class="n">starts</span> <span class="o">=</span> <span class="n">_spectrogram_windows</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">win_len</span><span class="p">,</span> <span class="n">overlap</span><span class="p">,</span> <span class="n">taper</span><span class="p">)</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="nb">len</span><span class="p">(</span><span class="n">starts</span><span class="p">):</span>
+        <span class="k">return</span> <span class="p">(</span>
+            <span class="n">np</span><span class="o">.</span><span class="n">empty</span><span class="p">((</span><span class="n">win_len</span> <span class="o">//</span> <span class="mi">2</span> <span class="o">+</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">)),</span> <span class="n">np</span><span class="o">.</span><span class="n">fft</span><span class="o">.</span><span class="n">rfftfreq</span><span class="p">(</span><span class="n">win_len</span><span class="p">,</span> <span class="mi">1</span> <span class="o">/</span> <span class="n">fs</span><span class="p">),</span>
+            <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([]))</span>
+    <span class="n">U</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">fft</span><span class="o">.</span><span class="n">rfft</span><span class="p">(</span><span class="n">wins</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>  <span class="c1"># (n_win, nf), complex</span>
+    <span class="n">n_groups</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">starts</span><span class="p">)</span> <span class="o">//</span> <span class="n">n_avg</span>
+    <span class="n">U</span> <span class="o">=</span> <span class="n">U</span><span class="p">[:</span><span class="n">n_groups</span> <span class="o">*</span> <span class="n">n_avg</span><span class="p">]</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="n">n_groups</span><span class="p">,</span> <span class="n">n_avg</span><span class="p">,</span> <span class="n">U</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span>
+    <span class="n">A</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">_average</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">U</span><span class="p">)</span> <span class="o">**</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="n">averaging</span><span class="p">))</span>  <span class="c1"># (n_groups, nf)</span>
+    <span class="n">freqs</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">fft</span><span class="o">.</span><span class="n">rfftfreq</span><span class="p">(</span><span class="n">win_len</span><span class="p">,</span> <span class="n">d</span><span class="o">=</span><span class="mi">1</span> <span class="o">/</span> <span class="n">fs</span><span class="p">)</span>
+    <span class="n">times</span> <span class="o">=</span> <span class="n">starts</span><span class="p">[:</span><span class="n">n_groups</span> <span class="o">*</span> <span class="n">n_avg</span><span class="p">:</span><span class="n">n_avg</span><span class="p">]</span> <span class="o">/</span> <span class="n">fs</span>
+    <span class="k">return</span> <span class="n">A</span><span class="o">.</span><span class="n">T</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">float</span><span class="p">),</span> <span class="n">freqs</span><span class="p">,</span> <span class="n">times</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_cross_spectrogram_ref</span><span class="p">(</span>
+    <span class="n">data1</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">data2</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">fs</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">win_len</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">2048</span><span class="p">,</span>
+        <span class="n">overlap</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.5</span><span class="p">,</span> <span class="n">n_avg</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">1</span><span class="p">,</span>
+        <span class="n">averaging</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s1">'mean'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Tuple</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Legacy reference implementation of :func:`cross_spectrogram`. Kept for</span>
+<span class="sd">    regression tests and benchmarks; not used in production.</span>
+<span class="sd">    """</span>
+    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">data1</span><span class="p">)</span> <span class="o">!=</span> <span class="nb">len</span><span class="p">(</span><span class="n">data2</span><span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s1">'data1 and data2 must have the same length.'</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">n_avg</span> <span class="o">&lt;</span> <span class="mi">1</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s1">'n_avg must be a positive integer.'</span><span class="p">)</span>
+    <span class="n">freqs</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">fft</span><span class="o">.</span><span class="n">rfftfreq</span><span class="p">(</span><span class="n">win_len</span><span class="p">,</span> <span class="n">d</span><span class="o">=</span><span class="mi">1</span> <span class="o">/</span> <span class="n">fs</span><span class="p">)</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="nb">len</span><span class="p">(</span><span class="n">data1</span><span class="p">):</span>
+        <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">empty</span><span class="p">((</span><span class="nb">len</span><span class="p">(</span><span class="n">freqs</span><span class="p">),</span> <span class="mi">0</span><span class="p">)),</span> <span class="n">freqs</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([])</span>
+    <span class="n">taper</span> <span class="o">=</span> <span class="n">get_window</span><span class="p">(</span><span class="s1">'hann'</span><span class="p">,</span> <span class="n">win_len</span><span class="p">)</span>
+    <span class="n">wins1</span><span class="p">,</span> <span class="n">starts</span> <span class="o">=</span> <span class="n">_spectrogram_windows</span><span class="p">(</span><span class="n">data1</span><span class="p">,</span> <span class="n">win_len</span><span class="p">,</span> <span class="n">overlap</span><span class="p">,</span> <span class="n">taper</span><span class="p">)</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="nb">len</span><span class="p">(</span><span class="n">starts</span><span class="p">):</span>
+        <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">empty</span><span class="p">((</span><span class="nb">len</span><span class="p">(</span><span class="n">freqs</span><span class="p">),</span> <span class="mi">0</span><span class="p">)),</span> <span class="n">freqs</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([])</span>
+    <span class="n">wins2</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">_spectrogram_windows</span><span class="p">(</span><span class="n">data2</span><span class="p">,</span> <span class="n">win_len</span><span class="p">,</span> <span class="n">overlap</span><span class="p">,</span> <span class="n">taper</span><span class="p">)</span>
+    <span class="n">U1</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">fft</span><span class="o">.</span><span class="n">rfft</span><span class="p">(</span><span class="n">wins1</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+    <span class="n">U2</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">fft</span><span class="o">.</span><span class="n">rfft</span><span class="p">(</span><span class="n">wins2</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+    <span class="n">n_groups</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">starts</span><span class="p">)</span> <span class="o">//</span> <span class="n">n_avg</span>
+    <span class="n">X</span> <span class="o">=</span> <span class="p">(</span><span class="n">U1</span><span class="p">[:</span><span class="n">n_groups</span> <span class="o">*</span> <span class="n">n_avg</span><span class="p">]</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">conj</span><span class="p">(</span>
+        <span class="n">U2</span><span class="p">[:</span><span class="n">n_groups</span> <span class="o">*</span> <span class="n">n_avg</span><span class="p">]))</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="n">n_groups</span><span class="p">,</span> <span class="n">n_avg</span><span class="p">,</span> <span class="n">U1</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span>
+    <span class="n">A</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">_average</span><span class="p">(</span><span class="n">X</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="n">averaging</span><span class="p">)))</span>  <span class="c1"># (n_groups, nf)</span>
+    <span class="n">times</span> <span class="o">=</span> <span class="n">starts</span><span class="p">[:</span><span class="n">n_groups</span> <span class="o">*</span> <span class="n">n_avg</span><span class="p">:</span><span class="n">n_avg</span><span class="p">]</span> <span class="o">/</span> <span class="n">fs</span>
+    <span class="k">return</span> <span class="n">A</span><span class="o">.</span><span class="n">T</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">float</span><span class="p">),</span> <span class="n">freqs</span><span class="p">,</span> <span class="n">times</span>
+
+
+<div class="viewcode-block" id="split_spectrum">
+<a class="viewcode-back" href="../../../modules/API/API.html#seismic.spectroscopy.spectra.split_spectrum">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">split_spectrum</span><span class="p">(</span>
+    <span class="n">A</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">freqs</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">method</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s1">'gaussian'</span><span class="p">,</span>
+        <span class="n">smooth</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1.0</span><span class="p">,</span> <span class="n">width</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">float</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">order</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">4</span><span class="p">,</span>
+        <span class="n">band</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">]]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Tuple</span><span class="p">[</span>
+            <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Splits the spectrum ``A`` along the frequency axis into a smooth part</span>
+<span class="sd">    ``A_s`` and a fluctuating part ``A_f`` with ``A_s + A_f == A``</span>
+<span class="sd">    (Sens-Schoenfelder, 2026, GJI 247, ggag333, sec. 2).</span>
+
+<span class="sd">    The cut-offs are given in quefrency (i.e., in Hz^-1 = s), treating the</span>
+<span class="sd">    frequency spacing of ``freqs`` as the sample interval of the "signal"</span>
+<span class="sd">    ``A(f)``. A quefrency of q Hz^-1 corresponds to spectral features that</span>
+<span class="sd">    repeat every 1/q Hz.</span>
+
+<span class="sd">    :param A: The spectrum or spectrogram. The frequency axis has to be the</span>
+<span class="sd">        FIRST axis (i.e., shape (nf, ...)).</span>
+<span class="sd">    :type A: np.ndarray</span>
+<span class="sd">    :param freqs: The frequency axis in Hz (linear).</span>
+<span class="sd">    :type freqs: np.ndarray</span>
+<span class="sd">    :param method: Method to separate the smooth from the fluctuating part.</span>
+<span class="sd">        Can be one of:</span>
+
+<span class="sd">        * ``'gaussian'`` (default): ``A_s`` is ``A`` smoothed with a</span>
+<span class="sd">          Gaussian kernel of the standard deviation ``width`` (Hz) along</span>
+<span class="sd">          the frequency axis. Never produces a negative ``A_s`` for a</span>
+<span class="sd">          non-negative ``A``.</span>
+<span class="sd">        * ``'butterworth'``: zero-phase Butterworth filters (sosfiltfilt).</span>
+<span class="sd">          ``A_s`` is low-passed at the quefrency ``smooth`` (Hz^-1),</span>
+<span class="sd">          ``A_f = A - A_s`` is the corresponding high-pass. Note that the</span>
+<span class="sd">          filter can ring and produce negative values of ``A_s`` for</span>
+<span class="sd">          spectra with a large dynamic range (e.g., the microseism peak);</span>
+<span class="sd">          these bins are set to zero by :func:`normalise_fluctuations`.</span>
+<span class="sd">        * ``'moving_average'``: ``A_s`` is the moving average of ``A``</span>
+<span class="sd">          over ``width`` (Hz) along the frequency axis.</span>
+<span class="sd">        * ``'bandpass'``: ``A`` is band-passed in the QUEFRENCY band</span>
+<span class="sd">          ``band`` = (q_min, q_max) in Hz^-1 with a zero-phase Butterworth</span>
+<span class="sd">          filter of the order ``order``, and the band-passed spectrogram</span>
+<span class="sd">          IS the fluctuating part ``A_f`` (i.e., there is no explicit</span>
+<span class="sd">          ``A_s`` in this approach; ``A_s = A - A_f`` is only computed so</span>
+<span class="sd">          that ``A_s + A_f == A`` holds). This is equivalent to filtering</span>
+<span class="sd">          the spectrogram with, e.g.,</span>
+<span class="sd">          :meth:`~seismic.correlate.stream.CorrBulk.filter`.</span>
+
+<span class="sd">        , defaults to 'gaussian'.</span>
+
+<span class="sd">        If ``width`` is not given, it is derived from the quefrency</span>
+<span class="sd">        cut-off ``smooth`` (q) such that the transfer function of the</span>
+<span class="sd">        smoothing kernel drops to 0.5 at q, i.e., the same point as the</span>
+<span class="sd">        zero-phase (filtfilt) Butterworth filter:</span>
+
+<span class="sd">        * Gaussian: the transfer function is</span>
+<span class="sd">          :math:`\\exp(-2\\pi^2 \\sigma^2 q^2)`, so</span>
+<span class="sd">          :math:`\\sigma = \\sqrt{\\ln 2 / 2} / (\\pi q)</span>
+<span class="sd">          \\approx 0.187 / q` Hz (0.19 Hz for q = 1 Hz^-1).</span>
+<span class="sd">        * Moving average: the transfer function is</span>
+<span class="sd">          :math:`\\mathrm{sinc}(q L)`, which is 0.5 at</span>
+<span class="sd">          :math:`q L \\approx 0.603`, so :math:`L \\approx 0.603 / q` Hz.</span>
+<span class="sd">    :type method: str, optional</span>
+<span class="sd">    :param smooth: Quefrency cut-off in Hz^-1 (= s) separating the smooth</span>
+<span class="sd">        from the fluctuating part. Used by 'butterworth' and, if</span>
+<span class="sd">        ``width`` is None, to derive the kernel width of 'gaussian' and</span>
+<span class="sd">        'moving_average', defaults to 1.0.</span>
+<span class="sd">    :type smooth: float, optional</span>
+<span class="sd">    :param width: Width in Hz of the smoothing kernel (standard deviation</span>
+<span class="sd">        for 'gaussian', length for 'moving_average'). Ignored by</span>
+<span class="sd">        'butterworth' and 'bandpass'. If None, it is derived from</span>
+<span class="sd">        ``smooth`` (see above), defaults to None.</span>
+<span class="sd">    :type width: float, optional</span>
+<span class="sd">    :param order: Order of the Butterworth filter, defaults to 4.</span>
+<span class="sd">    :type order: int, optional</span>
+<span class="sd">    :param band: Quefrency band (q_min, q_max) in Hz^-1 for</span>
+<span class="sd">        ``method='bandpass'``, defaults to None.</span>
+<span class="sd">    :type band: Tuple[float, float], optional</span>
+<span class="sd">    :raises ValueError: for unknown methods or invalid filter parameters.</span>
+<span class="sd">    :return: The smooth part ``A_s`` and the fluctuating part ``A_f``</span>
+<span class="sd">        (for 'gaussian', 'butterworth', and 'moving_average':</span>
+<span class="sd">        ``A_f = A - A_s``; for 'bandpass': the band-passed ``A`` and</span>
+<span class="sd">        ``A_s = A - A_f``). Same shape as ``A``.</span>
+<span class="sd">    :rtype: Tuple[np.ndarray, np.ndarray]</span>
+<span class="sd">    """</span>
+    <span class="k">if</span> <span class="n">freqs</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">==</span> <span class="n">freqs</span><span class="p">[</span><span class="mi">0</span><span class="p">]:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s1">'The frequency axis must have a finite spacing.'</span><span class="p">)</span>
+    <span class="n">df</span> <span class="o">=</span> <span class="n">freqs</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">-</span> <span class="n">freqs</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+    <span class="n">A</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">A</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">method</span> <span class="o">==</span> <span class="s1">'butterworth'</span><span class="p">:</span>
+        <span class="c1"># treat the frequency axis as a time axis sampled with the</span>
+        <span class="c1"># interval df: the pseudo sampling rate is 1/df (in Hz^-1), so the</span>
+        <span class="c1"># pseudo Nyquist quefrency is 1/(2 df) and the normalised cut-off</span>
+        <span class="c1"># of a quefrency q (in Hz^-1) is q / (1/(2 df)) = 2 q df</span>
+        <span class="n">q_min</span> <span class="o">=</span> <span class="mi">1</span> <span class="o">/</span> <span class="p">(</span><span class="n">freqs</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">-</span> <span class="n">freqs</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
+        <span class="n">q_max</span> <span class="o">=</span> <span class="mi">1</span> <span class="o">/</span> <span class="p">(</span><span class="mi">2</span> <span class="o">*</span> <span class="n">df</span><span class="p">)</span>
+        <span class="n">wn</span> <span class="o">=</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">df</span> <span class="o">*</span> <span class="nb">float</span><span class="p">(</span><span class="n">smooth</span><span class="p">)</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">q_min</span> <span class="o">&lt;</span> <span class="nb">float</span><span class="p">(</span><span class="n">smooth</span><span class="p">)</span> <span class="o">&lt;</span> <span class="n">q_max</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s1">'The quefrency cut-off smooth=</span><span class="si">{</span><span class="n">smooth</span><span class="si">}</span><span class="s1"> Hz^-1 is outside of '</span>
+                <span class="sa">f</span><span class="s1">'the resolvable range (</span><span class="si">{</span><span class="n">q_min</span><span class="si">:</span><span class="s1">.4g</span><span class="si">}</span><span class="s1">, </span><span class="si">{</span><span class="n">q_max</span><span class="si">:</span><span class="s1">.4g</span><span class="si">}</span><span class="s1">) Hz^-1 '</span>
+                <span class="s1">'for the given frequency axis.'</span><span class="p">)</span>
+        <span class="n">sos</span> <span class="o">=</span> <span class="n">butter</span><span class="p">(</span><span class="n">order</span><span class="p">,</span> <span class="n">wn</span><span class="p">,</span> <span class="n">btype</span><span class="o">=</span><span class="s1">'lowpass'</span><span class="p">,</span> <span class="n">output</span><span class="o">=</span><span class="s1">'sos'</span><span class="p">)</span>
+        <span class="n">A_s</span> <span class="o">=</span> <span class="n">sosfiltfilt</span><span class="p">(</span><span class="n">sos</span><span class="p">,</span> <span class="n">A</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+    <span class="k">elif</span> <span class="n">method</span> <span class="o">==</span> <span class="s1">'bandpass'</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">band</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                <span class="s2">"method='bandpass' requires the quefrency band "</span>
+                <span class="s2">"band=(q_min, q_max) in Hz^-1."</span><span class="p">)</span>
+        <span class="n">q_lo</span><span class="p">,</span> <span class="n">q_hi</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">q</span><span class="p">)</span> <span class="k">for</span> <span class="n">q</span> <span class="ow">in</span> <span class="n">band</span><span class="p">)</span>
+        <span class="n">q_min</span> <span class="o">=</span> <span class="mi">1</span> <span class="o">/</span> <span class="p">(</span><span class="n">freqs</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">-</span> <span class="n">freqs</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
+        <span class="n">q_max</span> <span class="o">=</span> <span class="mi">1</span> <span class="o">/</span> <span class="p">(</span><span class="mi">2</span> <span class="o">*</span> <span class="n">df</span><span class="p">)</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">q_min</span> <span class="o">&lt;</span> <span class="n">q_lo</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s1">'The lower quefrency bound q_min=</span><span class="si">{</span><span class="n">q_lo</span><span class="si">}</span><span class="s1"> Hz^-1 is outside '</span>
+                <span class="sa">f</span><span class="s1">'of the resolvable range (</span><span class="si">{</span><span class="n">q_min</span><span class="si">:</span><span class="s1">.4g</span><span class="si">}</span><span class="s1">, </span><span class="si">{</span><span class="n">q_max</span><span class="si">:</span><span class="s1">.4g</span><span class="si">}</span><span class="s1">) Hz^-1 '</span>
+                <span class="s1">'for the given frequency axis.'</span><span class="p">)</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">q_hi</span> <span class="o">&lt;</span> <span class="n">q_max</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s1">'The upper quefrency bound q_max=</span><span class="si">{</span><span class="n">q_hi</span><span class="si">}</span><span class="s1"> Hz^-1 is outside '</span>
+                <span class="sa">f</span><span class="s1">'of the resolvable range (</span><span class="si">{</span><span class="n">q_min</span><span class="si">:</span><span class="s1">.4g</span><span class="si">}</span><span class="s1">, </span><span class="si">{</span><span class="n">q_max</span><span class="si">:</span><span class="s1">.4g</span><span class="si">}</span><span class="s1">) Hz^-1 '</span>
+                <span class="s1">'for the given frequency axis.'</span><span class="p">)</span>
+        <span class="n">sos</span> <span class="o">=</span> <span class="n">butter</span><span class="p">(</span>
+            <span class="n">order</span><span class="p">,</span> <span class="p">[</span><span class="mi">2</span> <span class="o">*</span> <span class="n">df</span> <span class="o">*</span> <span class="n">q_lo</span><span class="p">,</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">df</span> <span class="o">*</span> <span class="n">q_hi</span><span class="p">],</span> <span class="n">btype</span><span class="o">=</span><span class="s1">'bandpass'</span><span class="p">,</span>
+            <span class="n">output</span><span class="o">=</span><span class="s1">'sos'</span><span class="p">)</span>
+        <span class="n">A_f</span> <span class="o">=</span> <span class="n">sosfiltfilt</span><span class="p">(</span><span class="n">sos</span><span class="p">,</span> <span class="n">A</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">A</span> <span class="o">-</span> <span class="n">A_f</span><span class="p">,</span> <span class="n">A_f</span>
+    <span class="k">elif</span> <span class="n">method</span> <span class="o">==</span> <span class="s1">'gaussian'</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">width</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">width</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span> <span class="o">/</span> <span class="mi">2</span><span class="p">)</span> <span class="o">/</span> <span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">pi</span> <span class="o">*</span> <span class="nb">float</span><span class="p">(</span><span class="n">smooth</span><span class="p">))</span>
+        <span class="n">A_s</span> <span class="o">=</span> <span class="n">gaussian_filter1d</span><span class="p">(</span><span class="n">A</span><span class="p">,</span> <span class="n">sigma</span><span class="o">=</span><span class="nb">float</span><span class="p">(</span><span class="n">width</span><span class="p">)</span> <span class="o">/</span> <span class="n">df</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+    <span class="k">elif</span> <span class="n">method</span> <span class="o">==</span> <span class="s1">'moving_average'</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">width</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">width</span> <span class="o">=</span> <span class="mf">0.603</span> <span class="o">/</span> <span class="nb">float</span><span class="p">(</span><span class="n">smooth</span><span class="p">)</span>
+        <span class="n">n</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="nb">round</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">width</span><span class="p">)</span> <span class="o">/</span> <span class="n">df</span><span class="p">))</span>
+        <span class="k">if</span> <span class="n">n</span> <span class="o">&lt;</span> <span class="mi">1</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s1">'The width (</span><span class="si">{</span><span class="n">width</span><span class="si">}</span><span class="s1"> Hz) is smaller than the frequency '</span>
+                <span class="sa">f</span><span class="s1">'spacing (</span><span class="si">{</span><span class="n">df</span><span class="si">}</span><span class="s1"> Hz).'</span><span class="p">)</span>
+        <span class="n">A_s</span> <span class="o">=</span> <span class="n">uniform_filter1d</span><span class="p">(</span><span class="n">A</span><span class="p">,</span> <span class="n">size</span><span class="o">=</span><span class="n">n</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">mode</span><span class="o">=</span><span class="s1">'nearest'</span><span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">"method='</span><span class="si">{</span><span class="n">method</span><span class="si">}</span><span class="s2">' is unknown. Use 'butterworth', 'gaussian', "</span>
+            <span class="s2">"'moving_average', or 'bandpass'."</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">A_s</span><span class="p">,</span> <span class="n">A</span> <span class="o">-</span> <span class="n">A_s</span></div>
+
+
+
+<div class="viewcode-block" id="normalise_fluctuations">
+<a class="viewcode-back" href="../../../modules/API/API.html#seismic.spectroscopy.spectra.normalise_fluctuations">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">normalise_fluctuations</span><span class="p">(</span>
+    <span class="n">A_f</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">A_s</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span>
+        <span class="n">A_s_ref</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Normalises the fluctuating part of the spectrum (eq. 12 in</span>
+<span class="sd">    Sens-Schoenfelder, 2026, GJI 247, ggag333):</span>
+
+<span class="sd">    .. math::</span>
+
+<span class="sd">        A_{f,norm} = A_f \\cdot \\sqrt{A_s \\cdot A_{s,ref}} / A_s</span>
+
+<span class="sd">    where :math:`A_{s,ref}` defaults to the temporal mean of :math:`A_s`.</span>
+
+<span class="sd">    :param A_f: The fluctuating part of the spectrogram. The frequency axis</span>
+<span class="sd">        has to be the first axis. Shape (nf, n_times).</span>
+<span class="sd">    :type A_f: np.ndarray</span>
+<span class="sd">    :param A_s: The smooth part of the spectrogram. Same shape as ``A_f``.</span>
+<span class="sd">    :type A_s: np.ndarray</span>
+<span class="sd">    :param A_s_ref: The smooth part of the reference spectrogram in form of</span>
+<span class="sd">        a 1D array over frequency. Defaults to the temporal mean of</span>
+<span class="sd">        ``A_s``, defaults to None.</span>
+<span class="sd">    :type A_s_ref: np.ndarray, optional</span>
+<span class="sd">    :return: The normalised fluctuating spectrogram.</span>
+<span class="sd">    :rtype: np.ndarray</span>
+<span class="sd">    """</span>
+    <span class="k">if</span> <span class="n">A_s_ref</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">A_s_ref</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">nanmean</span><span class="p">(</span><span class="n">A_s</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+    <span class="n">A_s_ref</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">A_s_ref</span><span class="p">)</span>
+    <span class="k">with</span> <span class="n">np</span><span class="o">.</span><span class="n">errstate</span><span class="p">(</span><span class="n">divide</span><span class="o">=</span><span class="s1">'ignore'</span><span class="p">,</span> <span class="n">invalid</span><span class="o">=</span><span class="s1">'ignore'</span><span class="p">):</span>
+        <span class="n">fac</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">A_s</span> <span class="o">*</span> <span class="n">A_s_ref</span><span class="p">[:,</span> <span class="kc">None</span><span class="p">])</span> <span class="o">/</span> <span class="n">A_s</span>
+    <span class="n">fac</span><span class="p">[</span><span class="o">~</span><span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">fac</span><span class="p">)]</span> <span class="o">=</span> <span class="mi">0</span>
+    <span class="k">return</span> <span class="n">A_f</span> <span class="o">*</span> <span class="n">fac</span></div>
+
+
+
+<div class="viewcode-block" id="normalise_energy">
+<a class="viewcode-back" href="../../../modules/API/API.html#seismic.spectroscopy.spectra.normalise_energy">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">normalise_energy</span><span class="p">(</span>
+        <span class="n">A</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">freqs</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span>
+        <span class="n">band</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">]]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Per-column RMS ('energy') normalisation of the (fluctuating part of</span>
+<span class="sd">    the) spectrogram over the frequency band ``band``: every time step is</span>
+<span class="sd">    divided by one scalar, the root-mean-square of its amplitudes inside</span>
+<span class="sd">    the band. An alternative to the frequency-dependent normalisation of</span>
+<span class="sd">    eq. 12 (see :func:`normalise_fluctuations`).</span>
+
+<span class="sd">    :param A: The spectrogram. The frequency axis has to be the first</span>
+<span class="sd">        axis. Shape (nf, n_times).</span>
+<span class="sd">    :type A: np.ndarray</span>
+<span class="sd">    :param freqs: The frequency axis of ``A`` in Hz (linear).</span>
+<span class="sd">    :type freqs: np.ndarray</span>
+<span class="sd">    :param band: The frequency band (f_min, f_max) in Hz used for the RMS.</span>
+<span class="sd">        Defaults to the entire frequency axis, defaults to None.</span>
+<span class="sd">    :type band: Tuple[float, float], optional</span>
+<span class="sd">    :raises ValueError: If the band does not intersect the frequency axis.</span>
+<span class="sd">    :return: The normalised spectrogram. Same shape as ``A``.</span>
+<span class="sd">    :rtype: np.ndarray</span>
+<span class="sd">    """</span>
+    <span class="k">if</span> <span class="n">band</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">band</span> <span class="o">=</span> <span class="p">(</span><span class="n">freqs</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">freqs</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">])</span>
+    <span class="n">sel</span> <span class="o">=</span> <span class="p">(</span><span class="n">freqs</span> <span class="o">&gt;=</span> <span class="n">band</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">freqs</span> <span class="o">&lt;=</span> <span class="n">band</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">any</span><span class="p">(</span><span class="n">sel</span><span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s1">'The normalisation band </span><span class="si">{</span><span class="n">band</span><span class="si">}</span><span class="s1"> Hz does not intersect the '</span>
+            <span class="sa">f</span><span class="s1">'frequency axis (</span><span class="si">{</span><span class="n">freqs</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="si">}</span><span class="s1"> - </span><span class="si">{</span><span class="n">freqs</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span><span class="si">}</span><span class="s1"> Hz).'</span><span class="p">)</span>
+    <span class="n">A</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">A</span><span class="p">)</span>
+    <span class="k">with</span> <span class="n">np</span><span class="o">.</span><span class="n">errstate</span><span class="p">(</span><span class="n">divide</span><span class="o">=</span><span class="s1">'ignore'</span><span class="p">,</span> <span class="n">invalid</span><span class="o">=</span><span class="s1">'ignore'</span><span class="p">):</span>
+        <span class="n">rms</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">nanmean</span><span class="p">(</span><span class="n">A</span><span class="p">[</span><span class="n">sel</span><span class="p">]</span> <span class="o">**</span> <span class="mi">2</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">))</span>
+        <span class="n">out</span> <span class="o">=</span> <span class="n">A</span> <span class="o">/</span> <span class="n">rms</span><span class="p">[</span><span class="kc">None</span><span class="p">,</span> <span class="p">:]</span>
+    <span class="n">out</span><span class="p">[</span><span class="o">~</span><span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">out</span><span class="p">)]</span> <span class="o">=</span> <span class="mi">0</span>
+    <span class="k">return</span> <span class="n">out</span></div>
+
+
+
+<div class="viewcode-block" id="spectral_stretch">
+<a class="viewcode-back" href="../../../modules/API/API.html#seismic.spectroscopy.spectra.spectral_stretch">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">spectral_stretch</span><span class="p">(</span>
+    <span class="n">A_f_norm</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">freqs</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">ref</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span>
+    <span class="n">freq_min</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1.5</span><span class="p">,</span> <span class="n">freq_max</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">5.0</span><span class="p">,</span> <span class="n">stretch_range</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.03</span><span class="p">,</span>
+        <span class="n">stretch_steps</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">1001</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Measures the spectral stretch (i.e., the relative velocity change) of</span>
+<span class="sd">    the normalised fluctuating spectrogram ``A_f_norm`` with respect to the</span>
+<span class="sd">    reference spectrum ``ref``.</span>
+
+<span class="sd">    The stretching is measured with</span>
+<span class="sd">    :func:`~seismic.monitor.stretch_mod.time_stretch_estimate` on a linear</span>
+<span class="sd">    frequency axis that starts at 0 Hz (i.e., the stretch origin is the DC</span>
+<span class="sd">    component) inside the band [``freq_min``, ``freq_max``] using</span>
+<span class="sd">    ``sides='single'``.</span>
+
+<span class="sd">    .. note::</span>
+
+<span class="sd">        Sign convention: a shift of spectral features towards higher</span>
+<span class="sd">        frequencies corresponds to a velocity increase</span>
+<span class="sd">        (df/f = dv/v). The returned ``value`` follows the same convention</span>
+<span class="sd">        as the time-domain stretching method of SeisMIC (i.e., it</span>
+<span class="sd">        corresponds to -dv/v, so that a velocity drop is plotted as a drop</span>
+<span class="sd">        by :meth:`seismic.monitor.dv.DV.plot`). The frequency stretching</span>
+<span class="sd">        measured by :func:`~seismic.monitor.stretch_mod.time_stretch_estimate`</span>
+<span class="sd">        is therefore inverted in sign here.</span>
+
+<span class="sd">    :param A_f_norm: The normalised fluctuating spectrogram with the</span>
+<span class="sd">        frequency axis as first axis. Shape (nf, n_times).</span>
+<span class="sd">    :type A_f_norm: np.ndarray</span>
+<span class="sd">    :param freqs: The frequency axis of ``A_f_norm`` in Hz (linear, the</span>
+<span class="sd">        first entry has to be 0 Hz).</span>
+<span class="sd">    :type freqs: np.ndarray</span>
+<span class="sd">    :param ref: The reference spectrum or spectrogram (normalised the same</span>
+<span class="sd">        way as ``A_f_norm``). 1D array of the length nf for a single</span>
+<span class="sd">        reference or 2D array of the shape (n_ref, nf) for multiple</span>
+<span class="sd">        reference spectra. Multiple references will be combined with</span>
+<span class="sd">        :func:`~seismic.monitor.stretch_mod.multi_ref_vchange_and_align`.</span>
+<span class="sd">    :type ref: np.ndarray</span>
+<span class="sd">    :param freq_min: Lower bound of the frequency band in Hz that is used</span>
+<span class="sd">        for the measurement, defaults to 1.5.</span>
+<span class="sd">    :type freq_min: float, optional</span>
+<span class="sd">    :param freq_max: Upper bound of the frequency band in Hz that is used</span>
+<span class="sd">        for the measurement, defaults to 5.0.</span>
+<span class="sd">    :type freq_max: float, optional</span>
+<span class="sd">    :param stretch_range: Maximum relative stretch to test, defaults to</span>
+<span class="sd">        0.03.</span>
+<span class="sd">    :type stretch_range: float, optional</span>
+<span class="sd">    :param stretch_steps: Number of stretch increments, defaults to 1001.</span>
+<span class="sd">    :type stretch_steps: int, optional</span>
+<span class="sd">    :raises ValueError: If the frequency axis does not start at 0 Hz or the</span>
+<span class="sd">        band is outside of the frequency axis.</span>
+<span class="sd">    :return: Dictionary with the keys ``value`` (the dv/v estimate in the</span>
+<span class="sd">        usual SeisMIC convention, i.e., -dv/v), ``corr``, ``sim_mat``,</span>
+<span class="sd">        ``second_axis``, ``value_type``, and ``method``. See</span>
+<span class="sd">        :func:`~seismic.monitor.stretch_mod.time_stretch_estimate` for</span>
+<span class="sd">        details.</span>
+<span class="sd">    :rtype: dict</span>
+<span class="sd">    """</span>
+    <span class="k">if</span> <span class="n">freqs</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">!=</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+            <span class="s2">"The frequency axis has to start at 0 Hz (the stretch origin), "</span>
+            <span class="sa">f</span><span class="s2">"but starts at </span><span class="si">{</span><span class="n">freqs</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="si">}</span><span class="s2"> Hz."</span><span class="p">)</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">freq_min</span> <span class="o">&lt;</span> <span class="n">freq_max</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s1">'freq_min must be smaller than freq_max.'</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">freq_max</span> <span class="o">&gt;</span> <span class="n">freqs</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s1">'freq_max=</span><span class="si">{</span><span class="n">freq_max</span><span class="si">}</span><span class="s1"> Hz is above the highest frequency '</span>
+            <span class="sa">f</span><span class="s1">'(</span><span class="si">{</span><span class="n">freqs</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span><span class="si">}</span><span class="s1"> Hz) of the spectrogram.'</span><span class="p">)</span>
+    <span class="c1"># the trace that is stretched has to start at 0 Hz, so we keep all</span>
+    <span class="c1"># frequencies up to freq_max and select the measurement window below</span>
+    <span class="n">imax</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">argmin</span><span class="p">(</span><span class="nb">abs</span><span class="p">(</span><span class="n">freqs</span> <span class="o">-</span> <span class="n">freq_max</span><span class="p">))</span> <span class="o">+</span> <span class="mi">1</span>
+    <span class="n">imin</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">argmin</span><span class="p">(</span><span class="nb">abs</span><span class="p">(</span><span class="n">freqs</span> <span class="o">-</span> <span class="n">freq_min</span><span class="p">))</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">imin</span> <span class="o">&lt;</span> <span class="n">imax</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+            <span class="s1">'The measurement window is empty. Increase the frequency '</span>
+            <span class="s1">'resolution (i.e., the window length).'</span><span class="p">)</span>
+    <span class="n">A_f_norm</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">atleast_2d</span><span class="p">(</span><span class="n">A_f_norm</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">A_f_norm</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">!=</span> <span class="nb">len</span><span class="p">(</span><span class="n">freqs</span><span class="p">):</span>
+        <span class="c1"># a single spectrum was passed as 1D array</span>
+        <span class="n">A_f_norm</span> <span class="o">=</span> <span class="n">A_f_norm</span><span class="o">.</span><span class="n">T</span>
+    <span class="n">mat</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">nan_to_num</span><span class="p">(</span><span class="n">A_f_norm</span><span class="p">[:</span><span class="n">imax</span><span class="p">,</span> <span class="p">:]</span><span class="o">.</span><span class="n">T</span><span class="p">)</span>  <span class="c1"># (n_times, nf)</span>
+    <span class="n">ref</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">atleast_2d</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">nan_to_num</span><span class="p">(</span><span class="n">ref</span><span class="p">))[:,</span> <span class="p">:</span><span class="n">imax</span><span class="p">]</span>
+    <span class="c1"># time window: indices of the band [freq_min, freq_max]</span>
+    <span class="n">tw</span> <span class="o">=</span> <span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="n">imin</span><span class="p">,</span> <span class="n">imax</span><span class="p">,</span> <span class="mi">1</span><span class="p">)]</span>
+    <span class="k">if</span> <span class="n">ref</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">==</span> <span class="mi">1</span><span class="p">:</span>
+        <span class="n">ref</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">squeeze</span><span class="p">(</span><span class="n">ref</span><span class="p">)</span>
+        <span class="n">dv</span> <span class="o">=</span> <span class="n">time_stretch_estimate</span><span class="p">(</span>
+            <span class="n">mat</span><span class="p">,</span> <span class="n">ref_trc</span><span class="o">=</span><span class="n">ref</span><span class="p">,</span> <span class="n">tw</span><span class="o">=</span><span class="n">tw</span><span class="p">,</span> <span class="n">stretch_range</span><span class="o">=</span><span class="n">stretch_range</span><span class="p">,</span>
+            <span class="n">stretch_steps</span><span class="o">=</span><span class="n">stretch_steps</span><span class="p">,</span> <span class="n">sides</span><span class="o">=</span><span class="s1">'single'</span><span class="p">,</span> <span class="n">remove_nans</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+        <span class="n">sim_mat</span> <span class="o">=</span> <span class="n">dv</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'sim_mat'</span><span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">dv</span> <span class="o">=</span> <span class="n">multi_ref_vchange_and_align</span><span class="p">(</span>
+            <span class="n">mat</span><span class="p">,</span> <span class="n">ref</span><span class="p">,</span> <span class="n">tw</span><span class="o">=</span><span class="n">tw</span><span class="p">,</span> <span class="n">stretch_range</span><span class="o">=</span><span class="n">stretch_range</span><span class="p">,</span>
+            <span class="n">stretch_steps</span><span class="o">=</span><span class="n">stretch_steps</span><span class="p">,</span> <span class="n">sides</span><span class="o">=</span><span class="s1">'single'</span><span class="p">,</span> <span class="n">remove_nans</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+        <span class="n">sim_mat</span> <span class="o">=</span> <span class="n">dv</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'sim_mat'</span><span class="p">)</span>
+    <span class="c1"># The stretch measured on the frequency axis corresponds to +dv/v,</span>
+    <span class="c1"># whereas SeisMIC's convention is to store -dv/v. Invert the sign of</span>
+    <span class="c1"># the stretch axis and reverse it (and the similarity matrix along it),</span>
+    <span class="c1"># so that ``second_axis`` stays ascending like in the time-domain</span>
+    <span class="c1"># methods; otherwise :meth:`~seismic.monitor.dv.DV.plot` shows the</span>
+    <span class="c1"># similarity matrix with an inverted (negative-up) dv/v axis.</span>
+    <span class="n">dv</span><span class="p">[</span><span class="s1">'value'</span><span class="p">]</span> <span class="o">=</span> <span class="o">-</span><span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">dv</span><span class="p">[</span><span class="s1">'value'</span><span class="p">])</span>
+    <span class="n">dv</span><span class="p">[</span><span class="s1">'second_axis'</span><span class="p">]</span> <span class="o">=</span> <span class="o">-</span><span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">dv</span><span class="p">[</span><span class="s1">'second_axis'</span><span class="p">])[::</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span>
+    <span class="k">if</span> <span class="n">sim_mat</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">np</span><span class="o">.</span><span class="n">size</span><span class="p">(</span><span class="n">sim_mat</span><span class="p">):</span>
+        <span class="n">sim_mat</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">sim_mat</span><span class="p">)</span>
+        <span class="n">dv</span><span class="p">[</span><span class="s1">'sim_mat'</span><span class="p">]</span> <span class="o">=</span> <span class="n">sim_mat</span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="p">::</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span>
+    <span class="k">return</span> <span class="n">dv</span></div>
+
+</pre></div>
+
+                </article>
+              
+              
+              
+              
+              
+                <footer class="prev-next-footer d-print-none">
+                  
+<div class="prev-next-area">
+</div>
+                </footer>
+              
+            </div>
+            
+            
+              
+            
+          </div>
+          <footer class="bd-footer-content">
+            
+          </footer>
+        
+      </main>
+    </div>
+  </div>
+  
+  <!-- Scripts loaded after <body> so the DOM is not blocked -->
+  <script defer src="../../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08"></script>
+<script defer src="../../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08"></script>
+
+  <footer class="bd-footer">
+<div class="bd-footer__inner bd-page-width">
+  
+    <div class="footer-items__start">
+      
+        <div class="footer-item">
+
+  <p class="copyright">
+    
+      © Copyright 2026, The SeisMIC development team..
+      <br/>
+    
+  </p>
+</div>
+      
+        <div class="footer-item">
+
+  <p class="sphinx-version">
+    Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> 9.1.1.
+  </p>
+</div>
+      
+    </div>
+  
+  
+  
+    <div class="footer-items__end">
+      
+        <div class="footer-item">
+<p class="theme-version">
+  <!-- # L10n: Setting the PST URL as an argument as this does not need to be localized -->
+  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.25.0.
+</p></div>
+      
+    </div>
+  
+</div>
+
+  </footer>
+  </body>
+</html>

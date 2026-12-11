@@ -13,14 +13,14 @@
         click dv "../monitor/dv.html" "DV"
         classDef active fill:#f666, stroke-width:4px, stroke:#f06;
 
-Computing your first Noise Correlations
+Computing Your First Noise Correlations
 ---------------------------------------
 
 After having downloaded your data as shown `here <../trace_data/waveform.html#download-data>`_ (or retrieved seismic data any other way),
 we are ready to compute our first noise correlations!
 In **SeisMIC**, parameters for the *preprocessing*, the *correlation*, and, subsequently,
-measuring the *change in seismic velocity* are provided as a *.yaml* file or as a python *dictionary*.
-An example for such a *.yaml* file is shown below (and provided in the repository as ``params_example.yaml``).
+measuring the *change in seismic velocity* are provided as a *.yaml* file or as a Python *dictionary*.
+An example of such a *.yaml* file is shown below (and provided in the repository as ``params_example.yaml``).
 
 Setting the parameters
 ++++++++++++++++++++++
@@ -61,12 +61,12 @@ Setting the parameters
         # For "component" only strings are allowed (no lists!)
         component: 'Z'  # Use * or ? or None to allow all components
 
-    #### parameters for correlation (emperical Green's function creation)
+    #### parameters for correlation (empirical Green's function creation)
     co:
         # subdirectory of 'proj_dir' to store correlation
         # type: string
         subdir : 'corr'
-        # times sequences to read for cliping or muting on stream basis
+        # times sequences to read for clipping or muting on stream basis
         # These should be long enough for the reference (e.g. the standard
         # deviation) to be rather independent of the parts to remove
         # type: string
@@ -92,15 +92,26 @@ Setting the parameters
         # Method to combine different traces
         # Options are: 'betweenStations', 'betweenComponents', 'autoComponents', 'allSimpleCombinations', or 'allCombinations'
         combination_method : 'betweenStations'
-    
+
+        # Evaluate the correlation kernel on a CUDA GPU (requires CuPy).
+        # Results agree with the CPU path to float32 round-off, not bitwise.
+        # Only the kernel runs on the GPU; still start one MPI rank per
+        # CPU core. See the section 'Running the correlation on a GPU'.
+        # type: bool
+        gpu : False
+        # Device memory budget per rank in GiB for a correlation chunk
+        # on the GPU. Only used if gpu : True.
+        # type: float [GiB]
+        gpu_mem_gb : 2.0
+
         # If you want only specific combinations to be computed enter them here
         # In the form [Net0-Net1.Stat0-Stat1] or [Net0-Net1.Stat0-Stat1.Cha0-Cha1]
-        # This option will only be consider if combination_method == 'betweenStations'
+        # This option will only be considered if combination_method == 'betweenStations'
         # Comment or set == None if not in use
         xcombinations : None
 
         # preprocessing of the original length time series
-        # these function work on an obspy.Stream object given as first argument
+        # these functions work on an obspy.Stream object given as first argument
         # and return an obspy.Stream object.
         # available preimplemented functions are in seismic.correlate.preprocessing_stream
         preProcessing : [
@@ -116,14 +127,6 @@ Setting the parameters
                         #         'mute_value':3}}
                         ]
         # subdivision of the read sequences for correlation
-        # if this is set the stream processing will happen on the hourly subdivision. This has the
-        # advantage that data that already exists will not need to be preprocessed again
-        # On the other hand, computing a whole new database might be slower
-        # Recommended to be set to True if:
-        # a) You update your database and a lot of the data is already available (up to a magnitude faster)
-        # b) corr_len is close to read_len
-        # Is automatically set to False if no existing correlations are found
-        preprocess_subdiv: True
         # type: presence of this key
         subdivision:
             # type: float [seconds]
@@ -134,7 +137,7 @@ Setting the parameters
             # type: boolean
             recombine_subdivision : True
             # delete
-            # type: booblean
+            # type: boolean
             delete_subdivision : False
 
         # parameters for correlation preprocessing
@@ -169,6 +172,9 @@ Setting the parameters
                     'lengthToSave':100,
                     'center_correlation':True,      # make sure zero correlation time is in the center
                     'normalize_correlation':True,
+                    # optional: write the correlations every K correlation
+                    # windows instead of once per read_len period (default)
+                    #'write_every':10,
                     'combinations':[]
                     }
 
@@ -181,7 +187,7 @@ Setting the parameters
         # Plotting
         plot_vel_change : True
 
-        ### Definition of calender time windows for the time difference measurements
+        ### Definition of calendar time windows for the time difference measurements
         start_date : '2015-05-01 00:00:00.0'   # %Y-%m-%dT%H:%M:%S.%fZ'
         end_date : '2016-01-01 00:00:00.0'
         win_len : 86400                         # length of window in which EGFs are stacked
@@ -211,7 +217,7 @@ Setting the parameters
         #### Reference trace extraction
         #  win_inc : Length in days of each reference time window to be used for trace extraction
         # If == 0, only one trace will be extracted
-        # If > 0, mutliple reference traces will be used for the dv calculation
+        # If > 0, multiple reference traces will be used for the dv calculation
         # Can also be a list if the length of the windows should vary
         # See seismic.correlate.stream.CorrBulk.extract_multi_trace for details on arguments
         dt_ref : {'win_inc' : 0, 'method': 'mean', 'percentile': 50}
@@ -233,7 +239,7 @@ Setting the parameters
     # subfolder for storage of time difference results
         subdir : 'wfc'
 
-        ### Definition of calender time windows for the time difference measurements
+        ### Definition of calendar time windows for the time difference measurements
         start_date : '2015-05-01 00:00:00.0'   # %Y-%m-%dT%H:%M:%S.%fZ'
         end_date : '2016-01-01 00:00:00.0'
         win_len : 86400                         # length of window in which EGFs are stacked
@@ -252,7 +258,7 @@ Setting the parameters
         #### Reference trace extraction
         #  win_inc : Length in days of each reference time window to be used for trace extraction
         # If == 0, only one trace will be extracted
-        # If > 0, mutliple reference traces will be used for the dv calculation
+        # If > 0, multiple reference traces will be used for the dv calculation
         # Can also be a list if the length of the windows should vary
         # See seismic.correlate.stream.CorrBulk.extract_multi_trace for details on arguments
         dt_ref : {'win_inc' : 0, 'method': 'mean', 'percentile': 50}
@@ -269,8 +275,8 @@ Setting the parameters
 
 
 
-This might look a little intimidating at first glancec, but it is actually quite straight-forward.
-To achieve a better understanding of what each of the parameters do, let's have a close look at them individually.
+This might look a little intimidating at first glance, but it is actually quite straightforward.
+To better understand what each of the parameters does, let's have a closer look at them individually.
 
 Project Wide Parameters
 =======================
@@ -301,15 +307,15 @@ Project Wide Parameters
     sds_fmtstr : '{year}/{network}/{station}/{channel}.{sds_type}/{network}.{station}.{location}.{channel}.{sds_type}.{year}.{doy:03d}'
 
 
-Those are parameters that govern the logging and the file-structure. ``proj_dir`` is the root directory, we have chosen when initialising our 
+These parameters govern the logging and the file structure. ``proj_dir`` is the root directory that we chose when initialising our 
 :py:class:`~seismic.trace_data.waveform.Store_Client` as shown `here <../trace_data/waveform.html#download-data>`_ .
 ``fig_dir`` and ``log_dir`` are just subdirectories for figures and logs, respectively, and the log level decides how much will actually be logged.
-In most cases, *WARNING* is the appropriate choice - everything below will start spitting out a lot of information.
+In most cases, *WARNING* is the appropriate choice; everything below will start spitting out a lot of information.
 ``stationxml_file`` is the path to the stationxml files, and ``sds_dir`` is the directory where the mseed files are stored.
 ``sds_fmtstr`` is the format string for the mseed files. The default is the standard for 
 `SeisComP Data Structure (SDS) <https://www.seiscomp.de/seiscomp3/doc/applications/slarchive/SDS.html>`_.
-Leave these parameters to the default values if you used SeisMIC to download the data.
-However, if you want to use your own local data base, you will have to adjust these parameters 
+Leave these parameters at their default values if you used SeisMIC to download the data.
+However, if you want to use your own local database, you will have to adjust these parameters 
 accordingly. Wildcards are permitted.
 
 The `sds_fmtstr` defines the naming pattern of the mseed files. The following placeholders (everything
@@ -338,7 +344,7 @@ Network Specific Parameters
         # For "component" only strings are allowed (no lists!)
         component: 'Z'  # Use * or ? or None to allow all components
 
-Here, we decide which data to use (i.e., which data the correlator will look for and read in). All parameters accept wildcards. Network and Station can be strings or lists.
+Here, we decide which data to use (i.e., which data the correlator will look for and read in). All parameters accept wildcards. Network and station can be strings or lists.
 
 .. note::
 
@@ -354,12 +360,12 @@ Let's start by getting the most obvious parameters out of the way:
 .. code-block:: yaml
     :linenos:
 
-    #### parameters for correlation (emperical Green's function creation)
+    #### parameters for correlation (empirical Green's function creation)
     co:
         # subdirectory of 'proj_dir' to store correlation
         # type: string
         subdir : 'corr'
-        # times sequences to read for cliping or muting on stream basis
+        # times sequences to read for clipping or muting on stream basis
         # These should be long enough for the reference (e.g. the standard
         # deviation) to be rather independent of the parts to remove
         # type: string
@@ -374,13 +380,13 @@ Let's start by getting the most obvious parameters out of the way:
         read_inc : 86400
 
 + ``subdir`` The directory to save the correlations in (correlations are generally saved in hdf5 format).
-+ ``read_start`` and ``read_end`` are the earliest and latest dates that you want to read
-+ ``read_len`` the length that will be read in. Usually, you have one *mseed* file per day. **To avoid having to read several files, you will want that to be a bit less than a day**
-+ ``read_inc`` is the increment between each reading interval
++ ``read_start`` and ``read_end`` are the earliest and latest dates that you want to read.
++ ``read_len`` is the length that will be read in. Usually, you have one *mseed* file per day. **To avoid having to read several files, you will want this to be a bit less than a day.**
++ ``read_inc`` is the increment between each reading interval.
 
 .. note::
     
-    Neither ``read_len`` nor ``read_inc`` are deciding about the correlation length.
+    Neither ``read_len`` nor ``read_inc`` determines the correlation length.
 
 .. code-block:: yaml
     :linenos:
@@ -397,36 +403,36 @@ Let's start by getting the most obvious parameters out of the way:
   
         # If you want only specific combinations to be computed enter them here
         # In the form [Net0-Net0.Stat0-Stat1]
-        # This option will only be consider if combination_method == 'betweenStations'
+        # This option will only be considered if combination_method == 'betweenStations'
         # Comment or set == None if not in use
         xcombinations : None
 
-+ ``Sampling_rate`` is the new sampling rate you will want your data to have. **SeisMIC** will take care of anti-alias filtering and determine whether data can be decimated.
-+ ``remove_response`` if you want the data to be corrected for the instrument response, set this to ``True``. Instrument response removal in obspy is unfortunately quite expensive..
++ ``sampling_rate`` is the new sampling rate you will want your data to have. **SeisMIC** will take care of anti-alias filtering and determine whether data can be decimated.
++ ``remove_response``: If you want the data to be corrected for the instrument response, set this to ``True``. Instrument response removal in ObsPy is unfortunately quite expensive.
 + ``combination_method`` decides which components you will want to correlate. See :py:func:`~seismic.correlate.correlate.calc_cross_combis` for allowed options.
-+ ``xcombinations`` If you want to save some computational resources and only compute specific combinations, use this function. If you want to limit the maximum distance between stations to cross-correlate you can use :py:meth:`seismic.correlate.correlate.Correlator.find_interstat_dist` to compute this parameter
++ ``xcombinations``: If you want to save some computational resources and only compute specific combinations, use this parameter. If you want to limit the maximum distance between stations to cross-correlate, you can use :py:meth:`seismic.correlate.correlate.Correlator.find_interstat_dist` to compute this parameter.
 
 
 Preprocessing Arguments
 #######################
 
 **SeisMIC** is coded in a manner that makes it easy for the user to pass custom preprocessing functions. Custom functions can be defined in the three parameters ``preProcessing``, ``TDpreProcessing``, and ``FDpreprocessing``.
-All these parameters expect a ``list`` of ``dictionaries`` as input. Each dictionary must have the keys ``function`` and ``args``. The value for function is a string describing the complete import path of the preprocessing function in the form **'package.module.sobmodule.function'**.
+All these parameters expect a ``list`` of ``dictionaries`` as input. Each dictionary must have the keys ``function`` and ``args``. The value for function is a string describing the complete import path of the preprocessing function in the form **'package.module.submodule.function'**.
 ``args`` is simply a keyword argument dictionary that will be passed to the function.
 
 **SeisMIC** comes with a number of preprocessing functions. If you are creating a custom preprocessing function, it is probably a good idea to have a look at these first in order to understand the required syntax.
-Preprocecssing is generally done in three steps:
+Preprocessing is generally done in three steps:
 
-**Preprocessing "on per stream basis"**
+**Preprocessing on a per-stream basis**
 All functions here take an `obspy stream <https://docs.obspy.org/master/packages/autogen/obspy.core.stream.Stream.html>`_ as input and return the processed stream.
-An over view of available stream preprocessing functions can  be found in :mod:`~seismic.correlate.preprocessing_stream`.
+An overview of available stream preprocessing functions can be found in :mod:`~seismic.correlate.preprocessing_stream`.
 
 
 .. code-block:: yaml
     :linenos:
 
         # preprocessing of the original length time series
-        # these function work on an obspy.Stream object given as first argument
+        # these functions work on an obspy.Stream object given as first argument
         # and return an obspy.Stream object.
         preProcessing : [
                         {'function':'seismic.correlate.preprocessing_stream.detrend_st',
@@ -448,7 +454,7 @@ An over view of available stream preprocessing functions can  be found in :mod:`
 
 
 **Preprocessing on arrays in time and frequency domain**
-The functions to use have to be provided in ``corr_args['TDpreProcecssing']`` and ``corr_args['FDpreProcecssing']``.
+The functions to use have to be provided in ``corr_args['TDpreProcessing']`` and ``corr_args['FDpreProcessing']``.
 A custom function would need to take a matrix as input, where each column is one waveform in time or frequency domain.
 Additionally, the ``args`` dictionary and a ``params`` dictionary will be passed.
 
@@ -489,11 +495,11 @@ Additionally, the ``args`` dictionary and a ``params`` dictionary will be passed
 Arguments for the actual correlation
 ####################################
 
-``Subdivision`` is the parameter that decides about the length and increment of the noise recordings to be preprocessed and correlated.
+``subdivision`` is the parameter that determines the length and increment of the noise recordings to be preprocessed and correlated.
 If ``recombine_subdivision=True``, the correlations will be stacked to ``read_len``.
 
-+ ``LengthToSave`` is the length of each correlation function in seconds
-+ ``Center_Correlation`` If True, zero-lag will always be in the middle of the function.
++ ``lengthToSave`` is the length of each correlation function in seconds.
++ ``center_correlation``: If True, zero-lag will always be in the middle of the function.
 + ``normalize_correlation``: Normalise the correlation by the absolute maximum?
 
 
@@ -511,7 +517,7 @@ If ``recombine_subdivision=True``, the correlations will be stacked to ``read_le
             # type: boolean
             recombine_subdivision : True
             # delete
-            # type: booblean
+            # type: boolean
             delete_subdivision : False
 
         # parameters for correlation preprocessing
@@ -519,7 +525,72 @@ If ``recombine_subdivision=True``, the correlations will be stacked to ``read_le
         corr_args : {'lengthToSave':100,
                     'center_correlation':True,      # make sure zero correlation time is in the center
                     'normalize_correlation':True,
+                    # optional: write the correlations every K correlation
+                    # windows instead of once per read_len period (default)
+                    #'write_every':10,
                     'combinations':[]
                     }
 
-The rest of the yaml file will be discussed at a later points. Now, let's actually start the computation!
+The rest of the yaml file will be discussed later. Now, let's actually start the computation!
+
+Running the correlation on a GPU
+================================
+
+The correlation kernel can optionally be evaluated on a CUDA GPU using
+`CuPy <https://cupy.dev/>`_. Install the CuPy package that matches your CUDA
+version, for example:
+
+.. code-block:: bash
+
+    pip install "seismic[gpu]"           # installs cupy-cuda12x
+    # or, equivalently:
+    pip install "cupy-cuda12x[ctk]"
+
+For other CUDA versions, install the matching ``cupy-cudaXXx`` package
+instead (see the
+`CuPy installation guide <https://docs.cupy.dev/en/stable/install.html>`_).
+
+To enable it, set ``gpu: True`` in the ``co`` section and, optionally,
+adjust ``gpu_mem_gb`` (the device memory budget per rank in GiB, default
+2). Lower it if several MPI ranks share one GPU and run out of device
+memory:
+
+.. code-block:: yaml
+
+    co:
+        # evaluate the correlation kernel on a CUDA GPU
+        # type: bool
+        gpu : True
+        # device memory budget per rank in GiB
+        # type: float [GiB]
+        gpu_mem_gb : 2.0
+
+Only the correlation kernel itself runs on the GPU; reading and
+preprocessing stay on the CPU. Therefore, start **one MPI rank per CPU
+core**, not one per GPU. The ranks are assigned round robin over the
+visible GPUs (control the assignment with ``CUDA_VISIBLE_DEVICES``). On a
+typical SLURM cluster, such a job looks like:
+
+.. code-block:: bash
+
+    #SBATCH -n 33
+    #SBATCH --cpus-per-task=1
+    #SBATCH --gpus=1
+
+    # optional: start the CUDA MPS daemon so that many ranks can share
+    # the GPU efficiently
+    nvidia-cuda-mps-control -d
+
+    # ... run the correlation ...
+
+    # stop MPS after the run
+    echo quit | nvidia-cuda-mps-control
+
+On five months of real data (33 ranks, one GPU), a run took 43 min instead of
+4 h 38 min on the CPU.
+
+.. warning::
+
+    GPU results agree with the CPU path to within float32 round-off
+    (~1e-6 relative), but are not bitwise identical. Do not mix
+    GPU-computed and CPU-computed correlations in the same database.

@@ -44,7 +44,7 @@ Managing headers
 
 seismic.correlate.preprocessing_stream
 ++++++++++++++++++++++++++++++++++++++
-Preprocessing functions that are executed on Obspy Streams
+Preprocessing functions that are executed on ObsPy Streams
 
 .. automodule:: seismic.correlate.preprocessing_stream
     :members:
@@ -52,7 +52,7 @@ Preprocessing functions that are executed on Obspy Streams
 
 seismic.correlate.preprocessing_td
 ++++++++++++++++++++++++++++++++++
-Preprocessing functions that are executed in Time Domain
+Preprocessing functions that are executed in the time domain
 
 .. automodule:: seismic.correlate.preprocessing_td
     :members:
@@ -60,7 +60,7 @@ Preprocessing functions that are executed in Time Domain
 
 seismic.correlate.preprocessing_fd
 ++++++++++++++++++++++++++++++++++
-Preprocessing functions that are executed in Frequency Domain
+Preprocessing functions that are executed in the frequency domain
 
 .. automodule:: seismic.correlate.preprocessing_fd
     :members:
@@ -71,7 +71,7 @@ seismic.db
 
 seismic.db.corr_hdf5
 ++++++++++++++++++++
-Save your Correlations in h5 format.
+Save your correlations in hdf5 format.
 
 .. automodule:: seismic.db.corr_hdf5
     :members:
@@ -98,8 +98,8 @@ Module to handle velocity change objects.
 
 seismic.monitor.spatial
 +++++++++++++++++++++++
-Module to invert velocity change time series from a set of correlations to a spatial velocity field. Base on the algorithm proposed in
-[Obermann et al. (2013)](https://doi.org/10.1002/2013JB010399).
+Module to invert velocity change time series from a set of correlations to a spatial velocity field. Based on the algorithm proposed in
+`Obermann et al. (2013) <https://doi.org/10.1002/2013JB010399>`_.
 
 .. automodule:: seismic.monitor.spatial
     :members:
@@ -137,8 +137,54 @@ Trim correlation matrices.
     :members:
     :show-inheritance:
 
+seismic.spectroscopy
+--------------------
+
+seismic.spectroscopy.spectra
+++++++++++++++++++++++++++++
+Core functions of the ambient noise spectroscopy: amplitude and
+cross-spectrograms, split of the spectrum into smooth and fluctuating
+parts, normalisation, and the spectral stretching.
+
+.. automodule:: seismic.spectroscopy.spectra
+    :members:
+    :show-inheritance:
+
+seismic.spectroscopy.db
++++++++++++++++++++++++
+Manages the hdf5 files that hold the spectrograms.
+
+.. automodule:: seismic.spectroscopy.db
+    :members:
+    :show-inheritance:
+
+seismic.spectroscopy.spectroscope
++++++++++++++++++++++++++++++++++
+The Spectroscope: computation of spectrograms and velocity changes from the
+fluctuating part of the spectrum.
+
+.. automodule:: seismic.spectroscopy.spectroscope
+    :members:
+    :show-inheritance:
+
+seismic.spectroscopy.stats
+++++++++++++++++++++++++++
+Headers for spectrograms (spectral counterpart of CorrStats).
+
+.. automodule:: seismic.spectroscopy.stats
+    :members:
+    :show-inheritance:
+
 seismic.plot
 ------------
+
+seismic.plot.plot_availability
+++++++++++++++++++++++++++++++
+Plot the availability of raw data, responses, and correlations.
+
+.. automodule:: seismic.plot.plot_availability
+    :members:
+    :show-inheritance:
 
 seismic.plot.plot_correlation
 +++++++++++++++++++++++++++++
@@ -193,6 +239,14 @@ seismic.utils
 
 Collection of tools
 
+seismic.utils.availability
+++++++++++++++++++++++++++
+Helpers for the data availability tables
+
+.. automodule:: seismic.utils.availability
+    :members:
+    :show-inheritance:
+
 seismic.utils.io
 ++++++++++++++++
 Load correlations produced by MIIC
@@ -203,7 +257,7 @@ Load correlations produced by MIIC
 
 seismic.utils.fetch_func_from_str
 +++++++++++++++++++++++++++++++++
-Import and Return a function
+Import and return a function
 
 .. automodule:: seismic.utils.fetch_func_from_str
     :members:

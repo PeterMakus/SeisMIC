@@ -1,9 +1,7 @@
-
-
 <!DOCTYPE html>
 
 
-<html lang="en" data-content_root="" >
+<html lang="en" data-content_root="./" >
 
   <head>
     <meta charset="utf-8" />
@@ -16,213 +14,74 @@
     document.documentElement.dataset.mode = localStorage.getItem("mode") || "";
     document.documentElement.dataset.theme = localStorage.getItem("theme") || "";
   </script>
+  <!--
+    this give us a css class that will be invisible only if js is disabled
+  -->
+  <noscript>
+    <style>
+      .pst-js-only { display: none !important; }
+
+    </style>
+  </noscript>
   
   <!-- Loaded before other Sphinx assets -->
-  <link href="_static/styles/theme.css?digest=dfe6caa3a7d634c4db9b" rel="stylesheet" />
-<link href="_static/styles/bootstrap.css?digest=dfe6caa3a7d634c4db9b" rel="stylesheet" />
-<link href="_static/styles/pydata-sphinx-theme.css?digest=dfe6caa3a7d634c4db9b" rel="stylesheet" />
+  <link href="_static/styles/theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+<link href="_static/styles/pydata-sphinx-theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
 
+    <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=8f2a1f02" />
+    <link rel="stylesheet" type="text/css" href="_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="_static/mystnb.11b39860a7a0cbfd473a3ad8a317855267ff0bd372690045ca344a6b62be495e.css" />
   
-  <link href="_static/vendor/fontawesome/6.5.2/css/all.min.css?digest=dfe6caa3a7d634c4db9b" rel="stylesheet" />
-  <link rel="preload" as="font" type="font/woff2" crossorigin href="_static/vendor/fontawesome/6.5.2/webfonts/fa-solid-900.woff2" />
-<link rel="preload" as="font" type="font/woff2" crossorigin href="_static/vendor/fontawesome/6.5.2/webfonts/fa-brands-400.woff2" />
-<link rel="preload" as="font" type="font/woff2" crossorigin href="_static/vendor/fontawesome/6.5.2/webfonts/fa-regular-400.woff2" />
-
-    <link rel="stylesheet" type="text/css" href="_static/pygments.css" />
-    <link rel="stylesheet" type="text/css" href="_static/copybutton.css" />
-  
+  <!-- So that users can add custom icons -->
+  <script defer src="_static/scripts/fontawesome.js?digest=635c5482e65e7b04ff08"></script>
   <!-- Pre-loaded scripts that we'll load fully later -->
-  <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=dfe6caa3a7d634c4db9b" />
-<link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=dfe6caa3a7d634c4db9b" />
-  <script src="_static/vendor/fontawesome/6.5.2/js/all.min.js?digest=dfe6caa3a7d634c4db9b"></script>
+  <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
+<link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script data-url_root="./" id="documentation_options" src="_static/documentation_options.js"></script>
-    <script src="_static/jquery.js"></script>
-    <script src="_static/underscore.js"></script>
-    <script src="_static/_sphinx_javascript_frameworks_compat.js"></script>
-    <script src="_static/doctools.js"></script>
-    <script src="_static/sphinx_highlight.js"></script>
-    <script src="_static/clipboard.min.js"></script>
-    <script src="_static/copybutton.js"></script>
-    <script type="module" src="https://cdn.jsdelivr.net/npm/mermaid@11.12.1/dist/mermaid.esm.min.mjs"></script>
-    <script type="module" src="https://cdn.jsdelivr.net/npm/@mermaid-js/layout-elk@0.2.0/dist/mermaid-layout-elk.esm.min.mjs"></script>
-    <script type="module">import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11.12.1/dist/mermaid.esm.min.mjs";import elkLayouts from "https://cdn.jsdelivr.net/npm/@mermaid-js/layout-elk@0.2.0/dist/mermaid-layout-elk.esm.min.mjs";mermaid.registerLayoutLoaders(elkLayouts);mermaid.initialize({startOnLoad:false});</script>
-    <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
+    <script src="_static/documentation_options.js?v=8d563738"></script>
+    <script src="_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="_static/clipboard.min.js?v=a7894cd8"></script>
+    <script src="_static/copybutton.js?v=f281be69"></script>
     <script type="module">import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11.12.1/dist/mermaid.esm.min.mjs";
 
-const defaultStyle = document.createElement('style');
-defaultStyle.textContent = `pre.mermaid {
-    /* Same as .mermaid-container > pre */
-    display: block;
-    width: 100%;
-}
 
-pre.mermaid > svg {
-    /* Same as .mermaid-container > pre > svg */
-    height: 500px;
-    width: 100%;
-    max-width: 100% !important;
-}
-`;
-document.head.appendChild(defaultStyle);
 
-const fullscreenStyle = document.createElement('style');
-fullscreenStyle.textContent = `.mermaid-container {
-    display: flex;
-    flex-direction: row;
-    width: 100%;
-}
 
-.mermaid-container > pre {
-    display: block;
-    width: 100%;
-}
 
-.mermaid-container > pre > svg {
-    height: 500px;
-    width: 100%;
-    max-width: 100% !important;
-}
+const initStyles = () => {
+    const defaultStyle = document.createElement('style');
+    defaultStyle.textContent = "pre.mermaid {\n    /* Same as .mermaid-container > pre */\n    display: block;\n    width: 100%;\n}\n\npre.mermaid > svg {\n    /* Same as .mermaid-container > pre > svg */\n    height: 500px;\n    width: 100%;\n    max-width: 100% !important;\n}";
+    document.head.appendChild(defaultStyle);
 
-.mermaid-fullscreen-btn {
-    width: 28px;
-    height: 28px;
-    background: rgba(255, 255, 255, 0.95);
-    border: 1px solid rgba(0, 0, 0, 0.3);
-    border-radius: 4px;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    transition: all 0.2s;
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
-    font-size: 14px;
-    line-height: 1;
-    padding: 0;
-    color: #333;
+    const fullscreenStyle = document.createElement('style');
+    fullscreenStyle.textContent = ".mermaid-container {\n    position: relative;\n    display: flex;\n    flex-direction: row;\n    width: 100%;\n}\n\n.mermaid-container > pre {\n    display: block;\n    width: 100%;\n}\n\n.mermaid-container > pre > svg {\n    height: 500px;\n    width: 100%;\n    max-width: 100% !important;\n}\n\n.mermaid-fullscreen-btn {\n    position: absolute;\n    width: 28px;\n    height: 28px;\n    background: rgba(255, 255, 255, 0.95);\n    border: 1px solid rgba(0, 0, 0, 0.3);\n    border-radius: 4px;\n    cursor: pointer;\n    display: flex;\n    align-items: center;\n    justify-content: center;\n    transition: all 0.2s;\n    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);\n    font-size: 14px;\n    line-height: 1;\n    padding: 0;\n    color: #333;\n}\n\n.mermaid-fullscreen-btn:hover {\n    opacity: 100% !important;\n    background: rgba(255, 255, 255, 1);\n    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.3);\n    transform: scale(1.1);\n}\n\n.mermaid-fullscreen-btn.dark-theme {\n    background: rgba(50, 50, 50, 0.95);\n    border: 1px solid rgba(255, 255, 255, 0.3);\n    color: #e0e0e0;\n}\n\n.mermaid-fullscreen-btn.dark-theme:hover {\n    background: rgba(60, 60, 60, 1);\n    box-shadow: 0 3px 10px rgba(255, 255, 255, 0.2);\n}\n\n.mermaid-fullscreen-modal {\n    display: none;\n    position: fixed !important;\n    top: 0 !important;\n    left: 0 !important;\n    width: 95vw;\n    height: 100vh;\n    background: rgba(255, 255, 255, 0.98);\n    z-index: 9999;\n    padding: 20px;\n    overflow: auto;\n}\n\n.mermaid-fullscreen-modal.dark-theme {\n    background: rgba(0, 0, 0, 0.98);\n}\n\n.mermaid-fullscreen-modal.active {\n    display: flex;\n    align-items: center;\n    justify-content: center;\n}\n\n.mermaid-container-fullscreen {\n    position: relative;\n    width: 95vw;\n    height: 90vh;\n    max-width: 95vw;\n    max-height: 90vh;\n    background: white;\n    border-radius: 8px;\n    padding: 20px;\n    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);\n    overflow: auto;\n    display: flex;\n    align-items: center;\n    justify-content: center;\n}\n\n.mermaid-container-fullscreen.dark-theme {\n    background: #1a1a1a;\n    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.8);\n}\n\n.mermaid-container-fullscreen pre.mermaid {\n    width: 100%;\n    height: 100%;\n    display: flex;\n    align-items: center;\n    justify-content: center;\n}\n\n.mermaid-container-fullscreen .mermaid svg {\n    height: 100% !important;\n    width: 100% !important;\n    cursor: grab;\n}\n\n.mermaid-fullscreen-close {\n    position: fixed !important;\n    top: 20px !important;\n    right: 20px !important;\n    width: 40px;\n    height: 40px;\n    background: rgba(255, 255, 255, 0.95);\n    border: 1px solid rgba(0, 0, 0, 0.2);\n    border-radius: 50%;\n    cursor: pointer;\n    z-index: 10000;\n    display: flex;\n    align-items: center;\n    justify-content: center;\n    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);\n    transition: all 0.2s;\n    font-size: 24px;\n    line-height: 1;\n    color: #333;\n}\n\n.mermaid-fullscreen-close:hover {\n    background: white;\n    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4);\n    transform: scale(1.1);\n}\n\n.mermaid-fullscreen-close.dark-theme {\n    background: rgba(50, 50, 50, 0.95);\n    border: 1px solid rgba(255, 255, 255, 0.2);\n    color: #e0e0e0;\n}\n\n.mermaid-fullscreen-close.dark-theme:hover {\n    background: rgba(60, 60, 60, 1);\n    box-shadow: 0 6px 16px rgba(255, 255, 255, 0.2);\n}\n\n.mermaid-fullscreen-modal .mermaid-fullscreen-btn {\n    display: none !important;\n}";
+    document.head.appendChild(fullscreenStyle);
 }
-
-.mermaid-fullscreen-btn:hover {
-    opacity: 100% !important;
-    background: rgba(255, 255, 255, 1);
-    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.3);
-    transform: scale(1.1);
-}
-
-.mermaid-fullscreen-btn.dark-theme {
-    background: rgba(50, 50, 50, 0.95);
-    border: 1px solid rgba(255, 255, 255, 0.3);
-    color: #e0e0e0;
-}
-
-.mermaid-fullscreen-btn.dark-theme:hover {
-    background: rgba(60, 60, 60, 1);
-    box-shadow: 0 3px 10px rgba(255, 255, 255, 0.2);
-}
-
-.mermaid-fullscreen-modal {
-    display: none;
-    position: fixed !important;
-    top: 0 !important;
-    left: 0 !important;
-    width: 95vw;
-    height: 100vh;
-    background: rgba(255, 255, 255, 0.98);
-    z-index: 9999;
-    padding: 20px;
-    overflow: auto;
-}
-
-.mermaid-fullscreen-modal.dark-theme {
-    background: rgba(0, 0, 0, 0.98);
-}
-
-.mermaid-fullscreen-modal.active {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-}
-
-.mermaid-container-fullscreen {
-    position: relative;
-    width: 95vw;
-    height: 90vh;
-    max-width: 95vw;
-    max-height: 90vh;
-    background: white;
-    border-radius: 8px;
-    padding: 20px;
-    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
-    overflow: auto;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-}
-
-.mermaid-container-fullscreen.dark-theme {
-    background: #1a1a1a;
-    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.8);
-}
-
-.mermaid-container-fullscreen pre.mermaid {
-    width: 100%;
-    height: 100%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-}
-
-.mermaid-container-fullscreen .mermaid svg {
-    height: 100% !important;
-    width: 100% !important;
-    cursor: grab;
-}
-
-.mermaid-fullscreen-close {
-    position: fixed !important;
-    top: 20px !important;
-    right: 20px !important;
-    width: 40px;
-    height: 40px;
-    background: rgba(255, 255, 255, 0.95);
-    border: 1px solid rgba(0, 0, 0, 0.2);
-    border-radius: 50%;
-    cursor: pointer;
-    z-index: 10000;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
-    transition: all 0.2s;
-    font-size: 24px;
-    line-height: 1;
-    color: #333;
-}
-
-.mermaid-fullscreen-close:hover {
-    background: white;
-    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4);
-    transform: scale(1.1);
-}
-
-.mermaid-fullscreen-close.dark-theme {
-    background: rgba(50, 50, 50, 0.95);
-    border: 1px solid rgba(255, 255, 255, 0.2);
-    color: #e0e0e0;
-}
-
-.mermaid-fullscreen-close.dark-theme:hover {
-    background: rgba(60, 60, 60, 1);
-    box-shadow: 0 6px 16px rgba(255, 255, 255, 0.2);
-}
-
-.mermaid-fullscreen-modal .mermaid-fullscreen-btn {
-    display: none !important;
-}`;
-document.head.appendChild(fullscreenStyle);
 
 // Detect if page has dark background
 const isDarkTheme = () => {
+    // We use a set of heuristics:
+    // 1. Check for common dark mode classes or attributes
+    // 2. Check computed background color brightness
+    if (document.documentElement.classList.contains('dark') ||
+        document.documentElement.getAttribute('data-theme') === 'dark' ||
+        document.body.classList.contains('dark') ||
+        document.body.getAttribute('data-theme') === 'dark') {
+        // console.log("Dark theme detected via class/attribute");
+        return true;
+    }
+    if (document.documentElement.classList.contains('light') ||
+        document.documentElement.getAttribute('data-theme') === 'light' ||
+        document.body.classList.contains('light') ||
+        document.body.getAttribute('data-theme') === 'light') {
+        // console.log("Light theme detected via class/attribute");
+        return false;
+    }
+    if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+        // console.log("Dark theme detected via prefers-color-scheme");
+        return true;
+    }
     const bgColor = window.getComputedStyle(document.body).backgroundColor;
     const match = bgColor.match(/rgb\((\d+),\s*(\d+),\s*(\d+)/);
     if (match) {
@@ -230,51 +89,178 @@ const isDarkTheme = () => {
         const g = parseInt(match[2]);
         const b = parseInt(match[3]);
         const brightness = (r * 299 + g * 587 + b * 114) / 1000;
+        // console.log("Background color brightness:", brightness);
         return brightness < 128;
     }
+    // console.log("No dark or light theme detected, defaulting to light theme");
     return false;
 };
 
-const load = async () => {
-    await mermaid.run();
+let darkTheme = isDarkTheme();
+let modal = null;
+let modalContent = null;
+let previousScrollOffset = [window.scrollX, window.scrollY];
+let _lazyObserver = null;
+let _renderQueue = Promise.resolve();
+let closeModal = () => {};
 
-    const all_mermaids = document.querySelectorAll(".mermaid");
-    const mermaids_processed = document.querySelectorAll(".mermaid[data-processed='true']");
+document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && modal?.classList.contains('active')) {
+        closeModal();
+    }
+});
 
-    if ("False" === "True") {
-        const mermaids_to_add_zoom = -1 === -1 ? all_mermaids.length : -1;
-        if(mermaids_to_add_zoom > 0) {
-            var svgs = d3.selectAll("");
-            if(all_mermaids.length !== mermaids_processed.length) {
-                setTimeout(load, 200);
-                return;
-            } else if(svgs.size() !== mermaids_to_add_zoom) {
-                setTimeout(load, 200);
-                return;
+// Apply d3 zoom to each SVG. Idempotent: an SVG already wrapped is skipped,
+// so this is safe to call both for the initial batch and for diagrams that
+// render lazily once they become visible.
+const addZoomToSvgs = (svgs) => {
+    svgs.each(function() {
+        if (this.getAttribute('data-zoom-applied') === 'true') return;
+        var svg = d3.select(this);
+        svg.html("<g class='wrapper'>" + svg.html() + "</g>");
+        var inner = svg.select("g");
+        var zoom = d3.zoom().on("zoom", function(event) {
+            inner.attr("transform", event.transform);
+        });
+        svg.call(zoom);
+        this.setAttribute('data-zoom-applied', 'true');
+    });
+};
+
+const runMermaid = async (rerun) => {
+    console.log("Running mermaid diagrams, rerun =", rerun);
+    // clear all existing mermaid charts
+    let all_mermaids = document.querySelectorAll(".mermaid");
+
+    if (rerun) {
+        // Disconnect any previous lazy rendering observer
+        if (_lazyObserver) {
+            _lazyObserver.disconnect();
+            _lazyObserver = null;
+        }
+
+        all_mermaids.forEach((el) => {
+            el.removeAttribute('data-mermaid-deferred');
+            el.removeAttribute('data-mermaid-render-failed');
+            if(!el.hasAttribute("data-original-code")) {
+                // store original code
+                // console.log(`Storing original code for first run: `, el.innerHTML);
+                el.setAttribute('data-original-code', el.innerHTML);
+            }
+            if(el.getAttribute("data-processed") === "true") {
+                // remove and restore original
+                el.removeAttribute("data-processed");
+                // console.log(`Restoring original code for re-run: `, el.getAttribute('data-original-code'));
+                el.innerHTML = el.getAttribute('data-original-code');
             } else {
-                svgs.each(function() {
-                    var svg = d3.select(this);
-                    svg.html("<g class='wrapper'>" + svg.html() + "</g>");
-                    var inner = svg.select("g");
-                    var zoom = d3.zoom().on("zoom", function(event) {
-                        inner.attr("transform", event.transform);
-                    });
-                    svg.call(zoom);
-                });
+                // store original code
+                // console.log(`Storing original code for re-run: `, el.innerHTML);
+                el.setAttribute('data-original-code', el.innerHTML);
+            }
+        });
+
+        // Separate visible and hidden elements. Mermaid's layout engine measures
+        // text dimensions via the DOM, which fails for elements hidden by a parent
+        // (e.g., Reveal.js non-active slides, sphinx-design unopened tabs),
+        // producing broken SVGs. Render visible elements now, defer hidden ones.
+        const visible = [];
+        const hidden = [];
+        all_mermaids.forEach((el) => {
+            // offsetParent is null for display:none ancestors.
+            // getClientRects().length > 0 catches position:fixed elements
+            // (which also have null offsetParent but are still visible).
+            if (el.offsetParent !== null || el.getClientRects().length > 0) {
+                visible.push(el);
+            } else {
+                hidden.push(el);
+                el.setAttribute('data-mermaid-deferred', 'true');
+            }
+        });
+
+        if (visible.length > 0) {
+            try {
+                await mermaid.run({ nodes: visible });
+            } catch (e) {
+                console.error("Mermaid rendering failed:", e);
             }
         }
-    } else if(all_mermaids.length !== mermaids_processed.length) {
+
+        // Lazily render hidden elements when they become visible.
+        // Uses a promise chain (_renderQueue) to serialize rendering,
+        // since IntersectionObserver may report multiple entries at once
+        // and mermaid.run() is not safe to call concurrently.
+        if (hidden.length > 0) {
+            if (typeof IntersectionObserver === 'undefined') {
+                console.warn("IntersectionObserver not available; hidden mermaid diagrams will not render.");
+            } else {
+                _renderQueue = Promise.resolve();
+                _lazyObserver = new IntersectionObserver((entries) => {
+                    for (const entry of entries) {
+                        if (entry.isIntersecting && entry.target.getAttribute("data-processed") !== "true") {
+                            _lazyObserver.unobserve(entry.target);
+                            const el = entry.target;
+                            _renderQueue = _renderQueue.then(async () => {
+                                try {
+                                    await mermaid.run({ nodes: [el] });
+                                    el.removeAttribute('data-mermaid-deferred');
+                                    // Apply zoom to the now-rendered diagram, matching
+                                    // the decoration visible diagrams receive.
+                                    if (false) {
+                                        addZoomToSvgs(d3.selectAll("").select(function() {
+                                            return this.querySelector("svg");
+                                        }));
+                                    }
+                                } catch (e) {
+                                    console.error("Mermaid deferred rendering failed:", e);
+                                    el.removeAttribute('data-mermaid-deferred');
+                                    el.setAttribute('data-mermaid-render-failed', 'true');
+                                }
+                            });
+                        }
+                    }
+                });
+                hidden.forEach((el) => _lazyObserver.observe(el));
+            }
+        }
+    }
+
+    all_mermaids = document.querySelectorAll(".mermaid");
+    // Exclude deferred (hidden) and render-failed elements from completion checks
+    const mermaids_active = document.querySelectorAll(".mermaid:not([data-mermaid-deferred]):not([data-mermaid-render-failed])");
+    const mermaids_processed = document.querySelectorAll(".mermaid:not([data-mermaid-deferred]):not([data-mermaid-render-failed])[data-processed='true']");
+
+    if (false) {
+        const mermaids_to_add_zoom = 0 === -1 ? mermaids_active.length : 0;
+        if(mermaids_to_add_zoom > 0) {
+            var svgs = d3.selectAll("").select(function() {
+                return this.querySelector("svg");
+            });
+            // Wait until every active (visible) diagram has rendered. Deferred
+            // diagrams are excluded, so a fixed d3_node_count that counts a
+            // hidden diagram no longer loops forever waiting for its SVG.
+            if(mermaids_active.length !== mermaids_processed.length) {
+                setTimeout(() => runMermaid(false), 200);
+                return;
+            }
+            addZoomToSvgs(svgs);
+        }
+    } else if(mermaids_active.length !== mermaids_processed.length) {
         // Wait for mermaid to process all diagrams
-        setTimeout(load, 200);
+        setTimeout(() => runMermaid(false), 200);
         return;
     }
 
-    const darkTheme = isDarkTheme();
-
     // Stop here if not adding fullscreen capability
-    if ("True" !== "True") return;
+    if (!true) return;
 
-    const modal = document.createElement('div');
+    if (modal !== null ) {
+        // Destroy existing modal
+        modal.remove();
+        modal = null;
+        modalContent = null;
+    }
+
+    modal = document.createElement('div');
     modal.className = 'mermaid-fullscreen-modal' + (darkTheme ? ' dark-theme' : '');
     modal.setAttribute('role', 'dialog');
     modal.setAttribute('aria-modal', 'true');
@@ -285,12 +271,10 @@ const load = async () => {
     `;
     document.body.appendChild(modal);
 
-    const modalContent = modal.querySelector('.mermaid-container-fullscreen');
+    modalContent = modal.querySelector('.mermaid-container-fullscreen');
     const closeBtn = modal.querySelector('.mermaid-fullscreen-close');
 
-    let previousScrollOffset = [window.scrollX, window.scrollY];
-
-    const closeModal = () => {
+    closeModal = () => {
         modal.classList.remove('active');
         modalContent.innerHTML = '';
         document.body.style.overflow = ''
@@ -301,17 +285,14 @@ const load = async () => {
     modal.addEventListener('click', (e) => {
         if (e.target === modal) closeModal();
     });
-    document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape' && modal.classList.contains('active')) {
-            closeModal();
-        }
-    });
-
-    const allButtons = [];
-
     document.querySelectorAll('.mermaid').forEach((mermaidDiv) => {
         if (mermaidDiv.parentNode.classList.contains('mermaid-container') ||
             mermaidDiv.closest('.mermaid-fullscreen-modal')) {
+            // Already processed, adjust button class if needed
+            const existingBtn = mermaidDiv.parentNode.querySelector('.mermaid-fullscreen-btn');
+            if (existingBtn) {
+                existingBtn.className = 'mermaid-fullscreen-btn' + (darkTheme ? ' dark-theme' : '');
+            }
             return;
         }
 
@@ -323,8 +304,8 @@ const load = async () => {
         const fullscreenBtn = document.createElement('button');
         fullscreenBtn.className = 'mermaid-fullscreen-btn' + (darkTheme ? ' dark-theme' : '');
         fullscreenBtn.setAttribute('aria-label', 'View diagram in fullscreen');
-        fullscreenBtn.textContent = '⛶';
-        fullscreenBtn.style.opacity = '50%';
+        fullscreenBtn.textContent = "\u26f6";
+        fullscreenBtn.style.opacity = "50%";
 
         // Calculate dynamic position based on diagram's margin and padding
         const diagramStyle = window.getComputedStyle(mermaidDiv);
@@ -336,7 +317,7 @@ const load = async () => {
         fullscreenBtn.style.right = `${marginRight + paddingRight + 4}px`;
 
         fullscreenBtn.addEventListener('click', () => {
-            previousScrollOffset = [window.scroll, window.scrollY];
+            previousScrollOffset = [window.scrollX, window.scrollY];
             const clone = mermaidDiv.cloneNode(true);
             modalContent.innerHTML = '';
             modalContent.appendChild(clone);
@@ -348,9 +329,9 @@ const load = async () => {
                 svg.style.width = '100%';
                 svg.style.height = 'auto';
                 svg.style.maxWidth = '100%';
-                svg.style.sdisplay = 'block';
+                svg.style.display = 'block';
 
-                if ("False" === "True") {
+                if (false) {
                     setTimeout(() => {
                         const g = svg.querySelector('g');
                         if (g) {
@@ -369,79 +350,89 @@ const load = async () => {
             modal.classList.add('active');
             document.body.style.overflow = 'hidden';
         });
-
         container.appendChild(fullscreenBtn);
-        allButtons.push(fullscreenBtn);
-    });
-
-    // Update theme classes when theme changes
-    const updateTheme = () => {
-        const dark = isDarkTheme();
-        allButtons.forEach(btn => {
-            if (dark) {
-                btn.classList.add('dark-theme');
-            } else {
-                btn.classList.remove('dark-theme');
-            }
-        });
-        if (dark) {
-            modal.classList.add('dark-theme');
-            modalContent.classList.add('dark-theme');
-            closeBtn.classList.add('dark-theme');
-        } else {
-            modal.classList.remove('dark-theme');
-            modalContent.classList.remove('dark-theme');
-            closeBtn.classList.remove('dark-theme');
-        }
-    };
-
-    // Watch for theme changes
-    const observer = new MutationObserver(updateTheme);
-    observer.observe(document.documentElement, {
-        attributes: true,
-        attributeFilter: ['class', 'style', 'data-theme']
-    });
-    observer.observe(document.body, {
-        attributes: true,
-        attributeFilter: ['class', 'style']
     });
 };
 
+
+
+const load = async () => {
+    initStyles();
+
+
+    await runMermaid(true);
+
+    const reRunIfThemeChanges = async () => {
+        const newDarkTheme = isDarkTheme();
+        if (newDarkTheme !== darkTheme) {
+            darkTheme = newDarkTheme;
+            console.log("Theme change detected, re-running mermaid with", darkTheme ? "dark" : "default", "theme");
+            await mermaid.initialize(
+                {...{"startOnLoad": false},
+                ...{ darkMode: darkTheme, theme: darkTheme ? "dark" : "default" },
+                }
+            );
+            await runMermaid(true);
+        }
+    };
+
+    // Update theme classes when theme changes
+    const themeObserver = new MutationObserver(reRunIfThemeChanges);
+    themeObserver.observe(document.documentElement, {
+        attributes: true,
+        attributeFilter: ['class', 'style', 'data-theme']
+    });
+    themeObserver.observe(document.body, {
+        attributes: true,
+        attributeFilter: ['class', 'style', 'data-theme']
+    });
+};
+
+
+
+
+
+console.log("Initializing mermaid with", darkTheme ? "dark" : "default", "theme");
+mermaid.initialize(
+    {...{"startOnLoad": false},
+    ...{ darkMode: darkTheme, theme: darkTheme ? "dark" : "default" },
+    }
+);
+
 window.addEventListener("load", load);
-</script>
+window.runMermaid = runMermaid;</script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'genindex';</script>
+    <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
+    <link rel="icon" href="_static/favicon.ico"/>
     <link rel="index" title="Index" href="#" />
     <link rel="search" title="Search" href="search.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
+  <meta name="docsearch:version" content="" />
+  
+    
+    <script src="_static/searchtools.js"></script>
+    <script src="_static/language_data.js"></script>
+    <script src="searchindex.js"></script>
+  
   </head>
-  
-  
-  <body data-bs-spy="scroll" data-bs-target=".bd-toc-nav" data-offset="180" data-bs-root-margin="0px 0px -60%" data-default-mode="">
-
+  <body data-default-mode="">
   
   
   <div id="pst-skip-link" class="skip-link d-print-none"><a href="#main-content">Skip to main content</a></div>
+
   
   <div id="pst-scroll-pixel-helper"></div>
   
   <button type="button" class="btn rounded-pill" id="pst-back-to-top">
     <i class="fa-solid fa-arrow-up"></i>Back to top</button>
-
   
-  <input type="checkbox"
-          class="sidebar-toggle"
-          id="pst-primary-sidebar-checkbox"/>
-  <label class="overlay overlay-primary" for="pst-primary-sidebar-checkbox"></label>
   
-  <input type="checkbox"
-          class="sidebar-toggle"
-          id="pst-secondary-sidebar-checkbox"/>
-  <label class="overlay overlay-secondary" for="pst-secondary-sidebar-checkbox"></label>
   
-  <div class="search-button__wrapper">
-    <div class="search-button__overlay"></div>
-    <div class="search-button__search-container">
+  
+  <dialog id="pst-search-dialog">
+    
 <form class="bd-search d-flex align-items-center"
       action="search.html"
       method="get">
@@ -449,7 +440,6 @@ window.addEventListener("load", load);
   <input type="search"
          class="form-control"
          name="q"
-         id="search-input"
          placeholder="Search the docs ..."
          aria-label="Search the docs ..."
          autocomplete="off"
@@ -457,17 +447,17 @@ window.addEventListener("load", load);
          autocapitalize="off"
          spellcheck="false"/>
   <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
-</form></div>
-  </div>
+</form>
+  </dialog>
 
   <div class="pst-async-banner-revealer d-none">
   <aside id="bd-header-version-warning" class="d-none d-print-none" aria-label="Version warning"></aside>
 </div>
 
   
-    <header class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
+    <header id="pst-header" class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
 <div class="bd-header__inner bd-page-width">
-  <button class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="Site navigation">
+  <button type="button" class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="Site navigation" aria-expanded="false" aria-controls="pst-primary-sidebar-modal">
     <span class="fa-solid fa-bars"></span>
   </button>
   
@@ -491,8 +481,8 @@ window.addEventListener("load", load);
       
     
     
-    <img src="_static/seismic_logo_small.png" class="logo__image only-light" alt=" - Home"/>
-    <script>document.write(`<img src="_static/seismic_logo_small.png" class="logo__image only-dark" alt=" - Home"/>`);</script>
+    <img src="_static/seismic_logo.svg" class="logo__image only-light" alt="SeisMIC"/>
+    <img src="_static/seismic_logo_dark.svg" class="logo__image only-dark pst-js-only" alt="SeisMIC"/>
   
   
 </a></div>
@@ -542,7 +532,9 @@ window.addEventListener("load", load);
 </li>
 
             <li class="nav-item dropdown">
-                <button class="btn dropdown-toggle nav-item" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-controls="pst-nav-more-links">
+                <button class="btn dropdown-toggle nav-item" type="button"
+                data-bs-toggle="dropdown" aria-expanded="false"
+                aria-controls="pst-nav-more-links">
                     More
                 </button>
                 <ul id="pst-nav-more-links" class="dropdown-menu">
@@ -550,6 +542,13 @@ window.addEventListener("load", load);
 <li class=" ">
   <a class="nav-link dropdown-item nav-internal" href="modules/monitor.html">
     Monitor Velocity Changes
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="modules/spectroscopy.html">
+    Ambient Noise Spectroscopy
   </a>
 </li>
 
@@ -581,29 +580,28 @@ window.addEventListener("load", load);
         <div class="navbar-item navbar-persistent--container">
           
 
- <script>
- document.write(`
-   <button class="btn search-button-field search-button__button" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
-    <i class="fa-solid fa-magnifying-glass"></i>
-    <span class="search-button__default-text">Search</span>
-    <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
-   </button>
- `);
- </script>
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
         </div>
       
       
         <div class="navbar-item">
 
-<script>
-document.write(`
-  <button class="btn btn-sm nav-link pst-navbar-icon theme-switch-button" title="light/dark" aria-label="light/dark" data-bs-placement="bottom" data-bs-toggle="tooltip">
-    <i class="theme-switch fa-solid fa-sun fa-lg" data-mode="light"></i>
-    <i class="theme-switch fa-solid fa-moon fa-lg" data-mode="dark"></i>
-    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto"></i>
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto" title="System Settings"></i>
   </button>
-`);
-</script></div>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg me-1"></i>Dark</button></li>
+  </ul>
+</div></div>
       
         <div class="navbar-item"><ul class="navbar-icon-links"
     aria-label="Icon Links">
@@ -616,8 +614,7 @@ document.write(`
           
           
           
-          <a href="https://github.com/PeterMakus/SeisMIC" title="GitHub" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-brands fa-square-github fa-lg" aria-hidden="true"></i>
-            <span class="sr-only">GitHub</span></a>
+          <a href="https://github.com/PeterMakus/SeisMIC" title="GitHub" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-brands fa-square-github fa-lg" aria-hidden="true"></i><span class="visually-hidden">GitHub</span></a>
         </li>
 </ul></div>
       
@@ -628,15 +625,11 @@ document.write(`
   
     <div class="navbar-persistent--mobile">
 
- <script>
- document.write(`
-   <button class="btn search-button-field search-button__button" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
-    <i class="fa-solid fa-magnifying-glass"></i>
-    <span class="search-button__default-text">Search</span>
-    <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
-   </button>
- `);
- </script>
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
     </div>
   
 
@@ -653,7 +646,8 @@ document.write(`
       
         
       
-      <div class="bd-sidebar-primary bd-sidebar hide-on-wide">
+      <dialog id="pst-primary-sidebar-modal" tabindex="-1"></dialog>
+      <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar hide-on-wide">
         
 
   
@@ -711,6 +705,13 @@ document.write(`
 
 
 <li class="nav-item ">
+  <a class="nav-link nav-internal" href="modules/spectroscopy.html">
+    Ambient Noise Spectroscopy
+  </a>
+</li>
+
+
+<li class="nav-item ">
   <a class="nav-link nav-internal" href="modules/API.html">
     SeisMIC API
   </a>
@@ -735,15 +736,18 @@ document.write(`
         
           <div class="navbar-item">
 
-<script>
-document.write(`
-  <button class="btn btn-sm nav-link pst-navbar-icon theme-switch-button" title="light/dark" aria-label="light/dark" data-bs-placement="bottom" data-bs-toggle="tooltip">
-    <i class="theme-switch fa-solid fa-sun fa-lg" data-mode="light"></i>
-    <i class="theme-switch fa-solid fa-moon fa-lg" data-mode="dark"></i>
-    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto"></i>
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto" title="System Settings"></i>
   </button>
-`);
-</script></div>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg me-1"></i>Dark</button></li>
+  </ul>
+</div></div>
         
           <div class="navbar-item"><ul class="navbar-icon-links"
     aria-label="Icon Links">
@@ -756,8 +760,7 @@ document.write(`
           
           
           
-          <a href="https://github.com/PeterMakus/SeisMIC" title="GitHub" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-brands fa-square-github fa-lg" aria-hidden="true"></i>
-            <span class="sr-only">GitHub</span></a>
+          <a href="https://github.com/PeterMakus/SeisMIC" title="GitHub" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-brands fa-square-github fa-lg" aria-hidden="true"></i><span class="visually-hidden">GitHub</span></a>
         </li>
 </ul></div>
         
@@ -767,9 +770,14 @@ document.write(`
   
   
   <div class="sidebar-primary-items__end sidebar-primary__section">
+      <div class="sidebar-primary-item">
+<div id="ethical-ad-placement"
+      class="flat"
+      data-ea-publisher="readthedocs"
+      data-ea-type="readthedocs-sidebar"
+      data-ea-manual="true">
+</div></div>
   </div>
-  
-  <div id="rtd-footer-container"></div>
 
 
       </div>
@@ -800,6 +808,7 @@ document.write(`
  | <a href="#G"><strong>G</strong></a>
  | <a href="#H"><strong>H</strong></a>
  | <a href="#I"><strong>I</strong></a>
+ | <a href="#J"><strong>J</strong></a>
  | <a href="#L"><strong>L</strong></a>
  | <a href="#M"><strong>M</strong></a>
  | <a href="#N"><strong>N</strong></a>
@@ -820,16 +829,22 @@ document.write(`
 </li>
       <li><a href="modules/API/API.html#seismic.db.corr_hdf5.DBHandler.add_correlation">add_correlation() (seismic.db.corr_hdf5.DBHandler method)</a>
 </li>
+      <li><a href="modules/API/API.html#seismic.spectroscopy.db.SpecDBHandler.add_options">add_options() (seismic.spectroscopy.db.SpecDBHandler method)</a>
+</li>
+      <li><a href="modules/API/API.html#seismic.spectroscopy.db.SpecDBHandler.add_spectrogram">add_spectrogram() (seismic.spectroscopy.db.SpecDBHandler method)</a>
+</li>
       <li><a href="modules/API/API.html#seismic.monitor.spatial.align_dv_curves">align_dv_curves() (in module seismic.monitor.spatial)</a>
 </li>
       <li><a href="modules/API/API.html#seismic.monitor.spatial.DVGrid.align_dvs_to_grid">align_dvs_to_grid() (seismic.monitor.spatial.DVGrid method)</a>
 </li>
       <li><a href="modules/API/API.html#seismic.db.corr_hdf5.all_traces_recursive">all_traces_recursive() (in module seismic.db.corr_hdf5)</a>
 </li>
-      <li><a href="modules/API/API.html#seismic.correlate.stream.alphabetical_correlation">alphabetical_correlation() (in module seismic.correlate.stream)</a>
-</li>
   </ul></td>
   <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="modules/API/API.html#seismic.correlate.stream.alphabetical_correlation">alphabetical_correlation() (in module seismic.correlate.stream)</a>
+</li>
+      <li><a href="modules/API/API.html#seismic.spectroscopy.spectra.amplitude_spectrogram">amplitude_spectrogram() (in module seismic.spectroscopy.spectra)</a>
+</li>
       <li><a href="modules/API/API.html#seismic.monitor.post_corr_process.apply_shift">apply_shift() (in module seismic.monitor.post_corr_process)</a>
 </li>
       <li><a href="modules/API/API.html#seismic.monitor.post_corr_process.apply_stretch">apply_stretch() (in module seismic.monitor.post_corr_process)</a>
@@ -849,6 +864,8 @@ document.write(`
 <table style="width: 100%" class="indextable genindextable"><tr>
   <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="modules/API/API.html#seismic.correlate.correlate.calc_cross_combis">calc_cross_combis() (in module seismic.correlate.correlate)</a>
+</li>
+      <li><a href="modules/API/API.html#seismic.correlate.correlate.check_for_missing_channels">check_for_missing_channels() (in module seismic.correlate.correlate)</a>
 </li>
       <li><a href="modules/API/API.html#seismic.correlate.preprocessing_td.clip">clip() (in module seismic.correlate.preprocessing_td)</a>
 
@@ -882,12 +899,22 @@ document.write(`
 </li>
       <li><a href="modules/API/API.html#seismic.monitor.spatial.DVGrid.compute_resolution">compute_resolution() (seismic.monitor.spatial.DVGrid method)</a>
 </li>
+      <li><a href="modules/API/API.html#seismic.spectroscopy.spectroscope.Spectroscope.compute_spectra">compute_spectra() (seismic.spectroscopy.spectroscope.Spectroscope method)</a>
+</li>
       <li><a href="modules/API/API.html#seismic.trace_data.waveform.Store_Client.compute_spectrogram">compute_spectrogram() (seismic.trace_data.waveform.Store_Client method)</a>
 </li>
       <li><a href="modules/API/API.html#seismic.monitor.monitor.Monitor.compute_velocity_change">compute_velocity_change() (seismic.monitor.monitor.Monitor method)</a>
+
+      <ul>
+        <li><a href="modules/API/API.html#seismic.spectroscopy.spectroscope.Spectroscope.compute_velocity_change">(seismic.spectroscopy.spectroscope.Spectroscope method)</a>
 </li>
+      </ul></li>
       <li><a href="modules/API/API.html#seismic.monitor.monitor.Monitor.compute_velocity_change_bulk">compute_velocity_change_bulk() (seismic.monitor.monitor.Monitor method)</a>
+
+      <ul>
+        <li><a href="modules/API/API.html#seismic.spectroscopy.spectroscope.Spectroscope.compute_velocity_change_bulk">(seismic.spectroscopy.spectroscope.Spectroscope method)</a>
 </li>
+      </ul></li>
       <li><a href="modules/API/API.html#seismic.monitor.monitor.Monitor.compute_waveform_coherence">compute_waveform_coherence() (seismic.monitor.monitor.Monitor method)</a>
 </li>
       <li><a href="modules/API/API.html#seismic.monitor.monitor.Monitor.compute_waveform_coherence_bulk">compute_waveform_coherence_bulk() (seismic.monitor.monitor.Monitor method)</a>
@@ -912,10 +939,10 @@ document.write(`
 </li>
       <li><a href="modules/API/API.html#seismic.monitor.post_corr_process.corr_mat_decimate">corr_mat_decimate() (in module seismic.monitor.post_corr_process)</a>
 </li>
-      <li><a href="modules/API/API.html#seismic.monitor.post_corr_process.corr_mat_envelope">corr_mat_envelope() (in module seismic.monitor.post_corr_process)</a>
-</li>
   </ul></td>
   <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="modules/API/API.html#seismic.monitor.post_corr_process.corr_mat_envelope">corr_mat_envelope() (in module seismic.monitor.post_corr_process)</a>
+</li>
       <li><a href="modules/API/API.html#seismic.monitor.post_corr_process.corr_mat_extract_trace">corr_mat_extract_trace() (in module seismic.monitor.post_corr_process)</a>
 </li>
       <li><a href="modules/API/API.html#seismic.monitor.post_corr_process.corr_mat_filter">corr_mat_filter() (in module seismic.monitor.post_corr_process)</a>
@@ -980,6 +1007,12 @@ document.write(`
 </li>
       <li><a href="modules/API/API.html#seismic.monitor.stretch_mod.create_shifted_ref_mat">create_shifted_ref_mat() (in module seismic.monitor.stretch_mod)</a>
 </li>
+      <li><a href="modules/API/API.html#seismic.spectroscopy.spectra.cross_spectrogram">cross_spectrogram() (in module seismic.spectroscopy.spectra)</a>
+</li>
+      <li><a href="modules/API/API.html#seismic.spectroscopy.spectra.cross_spectrogram_from_spectra">cross_spectrogram_from_spectra() (in module seismic.spectroscopy.spectra)</a>
+</li>
+      <li><a href="modules/API/API.html#seismic.correlate.preprocessing_stream.cut_start_end">cut_start_end() (in module seismic.correlate.preprocessing_stream)</a>
+</li>
   </ul></td>
 </tr></table>
 
@@ -990,6 +1023,8 @@ document.write(`
 </li>
       <li><a href="modules/API/API.html#seismic.db.corr_hdf5.DBHandler">DBHandler (class in seismic.db.corr_hdf5)</a>
 </li>
+      <li><a href="modules/API/API.html#seismic.spectroscopy.spectra.DEFAULT_CHUNK_SIZE">DEFAULT_CHUNK_SIZE (in module seismic.spectroscopy.spectra)</a>
+</li>
       <li><a href="modules/API/API.html#seismic.correlate.stats.CorrStats.defaults">defaults (seismic.correlate.stats.CorrStats attribute)</a>
 </li>
       <li><a href="modules/API/API.html#seismic.correlate.preprocessing_td.demean">demean() (in module seismic.correlate.preprocessing_td)</a>
@@ -998,10 +1033,10 @@ document.write(`
 </li>
       <li><a href="modules/API/API.html#seismic.correlate.preprocessing_td.detrend_scipy">detrend_scipy() (in module seismic.correlate.preprocessing_td)</a>
 </li>
-      <li><a href="modules/API/API.html#seismic.correlate.preprocessing_stream.detrend_st">detrend_st() (in module seismic.correlate.preprocessing_stream)</a>
-</li>
   </ul></td>
   <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="modules/API/API.html#seismic.correlate.preprocessing_stream.detrend_st">detrend_st() (in module seismic.correlate.preprocessing_stream)</a>
+</li>
       <li><a href="modules/API/API.html#seismic.correlate.preprocessing_td.detrendqr">detrendqr() (in module seismic.correlate.preprocessing_td)</a>
 </li>
       <li><a href="modules/API/API.html#seismic.utils.miic_utils.discard_short_traces">discard_short_traces() (in module seismic.utils.miic_utils)</a>
@@ -1054,10 +1089,12 @@ document.write(`
 </li>
       <li><a href="modules/API/API.html#seismic.utils.miic_utils.filter_stat_dist">filter_stat_dist() (in module seismic.utils.miic_utils)</a>
 </li>
-      <li><a href="modules/API/API.html#seismic.correlate.stream.CorrBulk.find_clock_shift">find_clock_shift() (seismic.correlate.stream.CorrBulk method)</a>
-</li>
       <li><a href="modules/API/API.html#seismic.correlate.correlate.Correlator.find_existing_times">find_existing_times() (seismic.correlate.correlate.Correlator method)</a>
+
+      <ul>
+        <li><a href="modules/API/API.html#seismic.spectroscopy.spectroscope.Spectroscope.find_existing_times">(seismic.spectroscopy.spectroscope.Spectroscope method)</a>
 </li>
+      </ul></li>
   </ul></td>
   <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="modules/API/API.html#seismic.correlate.correlate.Correlator.find_interstat_dist">find_interstat_dist() (seismic.correlate.correlate.Correlator method)</a>
@@ -1084,19 +1121,33 @@ document.write(`
 </li>
       <li><a href="modules/API/API.html#seismic.monitor.spatial.geo2cart">geo2cart() (in module seismic.monitor.spatial)</a>
 </li>
+      <li><a href="modules/API/API.html#seismic.utils.raw_analysis.ResponseSpectrumCache.get">get() (seismic.utils.raw_analysis.ResponseSpectrumCache method)</a>
+</li>
       <li><a href="modules/API/API.html#seismic.trace_data.waveform.get_abs_sds_path">get_abs_sds_path() (in module seismic.trace_data.waveform)</a>
 </li>
       <li><a href="modules/API/API.html#seismic.db.corr_hdf5.DBHandler.get_available_channels">get_available_channels() (seismic.db.corr_hdf5.DBHandler method)</a>
+
+      <ul>
+        <li><a href="modules/API/API.html#seismic.spectroscopy.db.SpecDBHandler.get_available_channels">(seismic.spectroscopy.db.SpecDBHandler method)</a>
 </li>
+      </ul></li>
       <li><a href="modules/API/API.html#seismic.db.corr_hdf5.DBHandler.get_available_starttimes">get_available_starttimes() (seismic.db.corr_hdf5.DBHandler method)</a>
+
+      <ul>
+        <li><a href="modules/API/API.html#seismic.spectroscopy.db.SpecDBHandler.get_available_starttimes">(seismic.spectroscopy.db.SpecDBHandler method)</a>
 </li>
+      </ul></li>
       <li><a href="modules/API/API.html#seismic.trace_data.waveform.Store_Client.get_available_stations">get_available_stations() (seismic.trace_data.waveform.Store_Client method)</a>
 </li>
       <li><a href="modules/API/API.html#seismic.db.corr_hdf5.DBHandler.get_corr_options">get_corr_options() (seismic.db.corr_hdf5.DBHandler method)</a>
 </li>
+      <li><a href="modules/API/API.html#seismic.db.corr_hdf5.get_correlation_availability">get_correlation_availability() (in module seismic.db.corr_hdf5)</a>
+</li>
   </ul></td>
   <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="modules/API/API.html#seismic.db.corr_hdf5.DBHandler.get_data">get_data() (seismic.db.corr_hdf5.DBHandler method)</a>
+</li>
+      <li><a href="modules/API/API.html#seismic.trace_data.waveform.Store_Client.get_data_availability">get_data_availability() (seismic.trace_data.waveform.Store_Client method)</a>
 </li>
       <li><a href="modules/API/API.html#seismic.trace_data.waveform.get_day_in_folder">get_day_in_folder() (in module seismic.trace_data.waveform)</a>
 </li>
@@ -1104,7 +1155,13 @@ document.write(`
 </li>
       <li><a href="modules/API/API.html#seismic.logfactory.get_handlers_by_name">get_handlers_by_name() (in module seismic.logfactory)</a>
 </li>
+      <li><a href="modules/API/API.html#seismic.spectroscopy.db.SpecDBHandler.get_options">get_options() (seismic.spectroscopy.db.SpecDBHandler method)</a>
+</li>
+      <li><a href="modules/API/API.html#seismic.trace_data.waveform.Store_Client.get_response_availability">get_response_availability() (seismic.trace_data.waveform.Store_Client method)</a>
+</li>
       <li><a href="modules/API/API.html#seismic.trace_data.waveform.get_sdsfmtst_with_doy_as_wildcard">get_sdsfmtst_with_doy_as_wildcard() (in module seismic.trace_data.waveform)</a>
+</li>
+      <li><a href="modules/API/API.html#seismic.spectroscopy.db.SpecDBHandler.get_spectrogram">get_spectrogram() (seismic.spectroscopy.db.SpecDBHandler method)</a>
 </li>
       <li><a href="modules/API/API.html#seismic.utils.miic_utils.get_valid_traces">get_valid_traces() (in module seismic.utils.miic_utils)</a>
 </li>
@@ -1120,10 +1177,16 @@ document.write(`
 <h2 id="H">H</h2>
 <table style="width: 100%" class="indextable genindextable"><tr>
   <td style="width: 33%; vertical-align: top;"><ul>
-      <li><a href="modules/API/API.html#seismic.plot.plot_correlation.heat_plot_corr_dist">heat_plot_corr_dist() (in module seismic.plot.plot_correlation)</a>
+      <li><a href="modules/API/API.html#seismic.correlate.stats.HEADER_CONVENTION_LEGACY_MARKER">HEADER_CONVENTION_LEGACY_MARKER (in module seismic.correlate.stats)</a>
+</li>
+      <li><a href="modules/API/API.html#seismic.correlate.stats.HEADER_CONVENTION_MARKER">HEADER_CONVENTION_MARKER (in module seismic.correlate.stats)</a>
 </li>
   </ul></td>
   <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="modules/API/API.html#seismic.correlate.stats.HEADER_CONVENTION_SINCE">HEADER_CONVENTION_SINCE (in module seismic.correlate.stats)</a>
+</li>
+      <li><a href="modules/API/API.html#seismic.plot.plot_correlation.heat_plot_corr_dist">heat_plot_corr_dist() (in module seismic.plot.plot_correlation)</a>
+</li>
       <li><a href="modules/API/API.html#seismic.plot.plot_correlation.heat_plot_corr_start">heat_plot_corr_start() (in module seismic.plot.plot_correlation)</a>
 </li>
   </ul></td>
@@ -1147,9 +1210,19 @@ document.write(`
   </ul></td>
 </tr></table>
 
+<h2 id="J">J</h2>
+<table style="width: 100%" class="indextable genindextable"><tr>
+  <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="modules/API/API.html#seismic.utils.miic_utils.json_default">json_default() (in module seismic.utils.miic_utils)</a>
+</li>
+  </ul></td>
+</tr></table>
+
 <h2 id="L">L</h2>
 <table style="width: 100%" class="indextable genindextable"><tr>
   <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="modules/API/API.html#seismic.utils.miic_utils.literal_eval_with_numpy_scalars">literal_eval_with_numpy_scalars() (in module seismic.utils.miic_utils)</a>
+</li>
       <li><a href="modules/API/API.html#seismic.utils.miic_utils.load_header_from_np_array">load_header_from_np_array() (in module seismic.utils.miic_utils)</a>
 </li>
   </ul></td>
@@ -1174,6 +1247,10 @@ document.write(`
         <li><a href="modules/API/API.html#seismic.correlate.stream.CorrBulk.measure_shift">(seismic.correlate.stream.CorrBulk method)</a>
 </li>
       </ul></li>
+      <li><a href="modules/API/API.html#seismic.utils.availability.merge_intervals">merge_intervals() (in module seismic.utils.availability)</a>
+</li>
+      <li><a href="modules/API/API.html#seismic.correlate.correlate.MIN_COMBS_PER_RANK_FOR_HASH_SPLIT">MIN_COMBS_PER_RANK_FOR_HASH_SPLIT (in module seismic.correlate.correlate)</a>
+</li>
       <li><a href="modules/API/API.html#seismic.correlate.stream.CorrBulk.mirror">mirror() (seismic.correlate.stream.CorrBulk method)</a>
 </li>
       <li>
@@ -1210,6 +1287,8 @@ document.write(`
 </li>
         <li><a href="modules/API/API.html#module-seismic.monitor.wfc">seismic.monitor.wfc</a>
 </li>
+        <li><a href="modules/API/API.html#module-seismic.plot.plot_availability">seismic.plot.plot_availability</a>
+</li>
         <li><a href="modules/API/API.html#module-seismic.plot.plot_correlation">seismic.plot.plot_correlation</a>
 </li>
         <li><a href="modules/API/API.html#module-seismic.plot.plot_dv">seismic.plot.plot_dv</a>
@@ -1222,7 +1301,17 @@ document.write(`
 </li>
         <li><a href="modules/API/API.html#module-seismic.plot.plot_wfc">seismic.plot.plot_wfc</a>
 </li>
+        <li><a href="modules/API/API.html#module-seismic.spectroscopy.db">seismic.spectroscopy.db</a>
+</li>
+        <li><a href="modules/API/API.html#module-seismic.spectroscopy.spectra">seismic.spectroscopy.spectra</a>
+</li>
+        <li><a href="modules/API/API.html#module-seismic.spectroscopy.spectroscope">seismic.spectroscopy.spectroscope</a>
+</li>
+        <li><a href="modules/API/API.html#module-seismic.spectroscopy.stats">seismic.spectroscopy.stats</a>
+</li>
         <li><a href="modules/API/API.html#module-seismic.trace_data.waveform">seismic.trace_data.waveform</a>
+</li>
+        <li><a href="modules/API/API.html#module-seismic.utils.availability">seismic.utils.availability</a>
 </li>
         <li><a href="modules/API/API.html#module-seismic.utils.fetch_func_from_str">seismic.utils.fetch_func_from_str</a>
 </li>
@@ -1253,8 +1342,12 @@ document.write(`
 </li>
       <li><a href="modules/API/API.html#seismic.utils.miic_utils.nan_moving_av">nan_moving_av() (in module seismic.utils.miic_utils)</a>
 </li>
+      <li><a href="modules/API/API.html#seismic.spectroscopy.spectra.normalise_energy">normalise_energy() (in module seismic.spectroscopy.spectra)</a>
+</li>
   </ul></td>
   <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="modules/API/API.html#seismic.spectroscopy.spectra.normalise_fluctuations">normalise_fluctuations() (in module seismic.spectroscopy.spectra)</a>
+</li>
       <li><a href="modules/API/API.html#seismic.correlate.stream.CorrBulk.normalize">normalize() (seismic.correlate.stream.CorrBulk method)</a>
 </li>
       <li><a href="modules/API/API.html#seismic.correlate.preprocessing_td.normalizeStandardDeviation">normalizeStandardDeviation() (in module seismic.correlate.preprocessing_td)</a>
@@ -1281,9 +1374,13 @@ document.write(`
       </ul></li>
       <li><a href="modules/API/API.html#seismic.plot.plot_correlation.plot_corr_bulk">plot_corr_bulk() (in module seismic.plot.plot_correlation)</a>
 </li>
+      <li><a href="modules/API/API.html#seismic.plot.plot_availability.plot_correlation_availability">plot_correlation_availability() (in module seismic.plot.plot_availability)</a>
+</li>
       <li><a href="modules/API/API.html#seismic.plot.plot_correlation.plot_cst">plot_cst() (in module seismic.plot.plot_correlation)</a>
 </li>
       <li><a href="modules/API/API.html#seismic.plot.plot_correlation.plot_ctr">plot_ctr() (in module seismic.plot.plot_correlation)</a>
+</li>
+      <li><a href="modules/API/API.html#seismic.plot.plot_availability.plot_data_availability">plot_data_availability() (in module seismic.plot.plot_availability)</a>
 </li>
       <li><a href="modules/API/API.html#seismic.plot.plot_dv.plot_dv">plot_dv() (in module seismic.plot.plot_dv)</a>
 </li>
@@ -1294,6 +1391,8 @@ document.write(`
       <li><a href="modules/API/API.html#seismic.plot.plot_multidv.plot_multiple_dv">plot_multiple_dv() (in module seismic.plot.plot_multidv)</a>
 </li>
       <li><a href="modules/API/API.html#seismic.plot.plot_spectrum.plot_spct_series">plot_spct_series() (in module seismic.plot.plot_spectrum)</a>
+</li>
+      <li><a href="modules/API/API.html#seismic.plot.plot_spectrum.plot_spectrogram_split">plot_spectrogram_split() (in module seismic.plot.plot_spectrum)</a>
 </li>
       <li><a href="modules/API/API.html#seismic.plot.plot_dv.plot_technical_dv">plot_technical_dv() (in module seismic.plot.plot_dv)</a>
 </li>
@@ -1306,6 +1405,8 @@ document.write(`
       <li><a href="modules/API/API.html#seismic.correlate.correlate.preprocess_stream">preprocess_stream() (in module seismic.correlate.correlate)</a>
 </li>
       <li><a href="modules/API/API.html#seismic.monitor.spatial.probability">probability() (in module seismic.monitor.spatial)</a>
+</li>
+      <li><a href="modules/API/API.html#seismic.utils.raw_analysis.ResponseSpectrumCache.put">put() (seismic.utils.raw_analysis.ResponseSpectrumCache method)</a>
 </li>
       <li><a href="modules/API/API.html#seismic.correlate.correlate.Correlator.pxcorr">pxcorr() (seismic.correlate.correlate.Correlator method)</a>
 </li>
@@ -1333,10 +1434,10 @@ document.write(`
 </li>
       <li><a href="modules/API/API.html#seismic.correlate.stats.CorrStats.readonly">readonly (seismic.correlate.stats.CorrStats attribute)</a>
 </li>
-  </ul></td>
-  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="modules/API/API.html#seismic.plot.plot_utils.remove_all">remove_all() (in module seismic.plot.plot_utils)</a>
 </li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="modules/API/API.html#seismic.db.corr_hdf5.DBHandler.remove_data">remove_data() (seismic.db.corr_hdf5.DBHandler method)</a>
 </li>
       <li><a href="modules/API/API.html#seismic.logfactory.remove_duplicate_handlers">remove_duplicate_handlers() (in module seismic.logfactory)</a>
@@ -1350,6 +1451,10 @@ document.write(`
       <li><a href="modules/API/API.html#seismic.utils.miic_utils.resample_or_decimate">resample_or_decimate() (in module seismic.utils.miic_utils)</a>
 </li>
       <li><a href="modules/API/API.html#seismic.correlate.stream.CorrBulk.resample_time_axis">resample_time_axis() (seismic.correlate.stream.CorrBulk method)</a>
+</li>
+      <li><a href="modules/API/API.html#seismic.utils.raw_analysis.ResponseSpectrumCache">ResponseSpectrumCache (class in seismic.utils.raw_analysis)</a>
+</li>
+      <li><a href="modules/API/API.html#seismic.utils.availability.rows_to_table">rows_to_table() (in module seismic.utils.availability)</a>
 </li>
   </ul></td>
 </tr></table>
@@ -1477,6 +1582,13 @@ document.write(`
 </li>
       </ul></li>
       <li>
+    seismic.plot.plot_availability
+
+      <ul>
+        <li><a href="modules/API/API.html#module-seismic.plot.plot_availability">module</a>
+</li>
+      </ul></li>
+      <li>
     seismic.plot.plot_correlation
 
       <ul>
@@ -1497,8 +1609,6 @@ document.write(`
         <li><a href="modules/API/API.html#module-seismic.plot.plot_multidv">module</a>
 </li>
       </ul></li>
-  </ul></td>
-  <td style="width: 33%; vertical-align: top;"><ul>
       <li>
     seismic.plot.plot_spectrum
 
@@ -1521,10 +1631,47 @@ document.write(`
 </li>
       </ul></li>
       <li>
+    seismic.spectroscopy.db
+
+      <ul>
+        <li><a href="modules/API/API.html#module-seismic.spectroscopy.db">module</a>
+</li>
+      </ul></li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
+      <li>
+    seismic.spectroscopy.spectra
+
+      <ul>
+        <li><a href="modules/API/API.html#module-seismic.spectroscopy.spectra">module</a>
+</li>
+      </ul></li>
+      <li>
+    seismic.spectroscopy.spectroscope
+
+      <ul>
+        <li><a href="modules/API/API.html#module-seismic.spectroscopy.spectroscope">module</a>
+</li>
+      </ul></li>
+      <li>
+    seismic.spectroscopy.stats
+
+      <ul>
+        <li><a href="modules/API/API.html#module-seismic.spectroscopy.stats">module</a>
+</li>
+      </ul></li>
+      <li>
     seismic.trace_data.waveform
 
       <ul>
         <li><a href="modules/API/API.html#module-seismic.trace_data.waveform">module</a>
+</li>
+      </ul></li>
+      <li>
+    seismic.utils.availability
+
+      <ul>
+        <li><a href="modules/API/API.html#module-seismic.utils.availability">module</a>
 </li>
       </ul></li>
       <li>
@@ -1569,6 +1716,8 @@ document.write(`
 </li>
       <li><a href="modules/API/API.html#seismic.logfactory.set_consoleHandler">set_consoleHandler() (in module seismic.logfactory)</a>
 </li>
+      <li><a href="modules/API/API.html#seismic.plot.plot_utils.set_english_locale">set_english_locale() (in module seismic.plot.plot_utils)</a>
+</li>
       <li><a href="modules/API/API.html#seismic.logfactory.set_fileHandler">set_fileHandler() (in module seismic.logfactory)</a>
 </li>
       <li><a href="modules/API/API.html#seismic.logfactory.LoggingMPIBaseClass.set_logger">set_logger() (seismic.logfactory.LoggingMPIBaseClass method)</a>
@@ -1591,7 +1740,19 @@ document.write(`
 </li>
       <li><a href="modules/API/API.html#seismic.utils.raw_analysis.spct_series_welch">spct_series_welch() (in module seismic.utils.raw_analysis)</a>
 </li>
+      <li><a href="modules/API/API.html#seismic.spectroscopy.db.SpecDBHandler">SpecDBHandler (class in seismic.spectroscopy.db)</a>
+</li>
+      <li><a href="modules/API/API.html#seismic.spectroscopy.stats.SpecStats">SpecStats (class in seismic.spectroscopy.stats)</a>
+</li>
+      <li><a href="modules/API/API.html#seismic.spectroscopy.spectra.spectral_stretch">spectral_stretch() (in module seismic.spectroscopy.spectra)</a>
+</li>
       <li><a href="modules/API/API.html#seismic.correlate.preprocessing_fd.spectralWhitening">spectralWhitening() (in module seismic.correlate.preprocessing_fd)</a>
+</li>
+      <li><a href="modules/API/API.html#seismic.spectroscopy.db.SpectrogramDataBase">SpectrogramDataBase (class in seismic.spectroscopy.db)</a>
+</li>
+      <li><a href="modules/API/API.html#seismic.spectroscopy.spectroscope.Spectroscope">Spectroscope (class in seismic.spectroscopy.spectroscope)</a>
+</li>
+      <li><a href="modules/API/API.html#seismic.spectroscopy.spectra.split_spectrum">split_spectrum() (in module seismic.spectroscopy.spectra)</a>
 </li>
       <li><a href="modules/API/API.html#seismic.correlate.correlate.st_to_np_array">st_to_np_array() (in module seismic.correlate.correlate)</a>
 </li>
@@ -1617,6 +1778,8 @@ document.write(`
 <h2 id="T">T</h2>
 <table style="width: 100%" class="indextable genindextable"><tr>
   <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="modules/API/API.html#seismic.utils.availability.table_to_rows">table_to_rows() (in module seismic.utils.availability)</a>
+</li>
       <li><a href="modules/API/API.html#seismic.correlate.preprocessing_td.taper">taper() (in module seismic.correlate.preprocessing_td)</a>
 
       <ul>
@@ -1633,10 +1796,10 @@ document.write(`
 </li>
       <li><a href="modules/API/API.html#seismic.monitor.stretch_mod.time_shift_estimate">time_shift_estimate() (in module seismic.monitor.stretch_mod)</a>
 </li>
-      <li><a href="modules/API/API.html#seismic.monitor.stretch_mod.time_stretch_apply">time_stretch_apply() (in module seismic.monitor.stretch_mod)</a>
-</li>
   </ul></td>
   <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="modules/API/API.html#seismic.monitor.stretch_mod.time_stretch_apply">time_stretch_apply() (in module seismic.monitor.stretch_mod)</a>
+</li>
       <li><a href="modules/API/API.html#seismic.monitor.stretch_mod.time_stretch_estimate">time_stretch_estimate() (in module seismic.monitor.stretch_mod)</a>
 </li>
       <li><a href="modules/API/API.html#seismic.monitor.stretch_mod.time_windows_creation">time_windows_creation() (in module seismic.monitor.stretch_mod)</a>
@@ -1660,10 +1823,6 @@ document.write(`
 <table style="width: 100%" class="indextable genindextable"><tr>
   <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="modules/API/API.html#seismic.monitor.post_corr_process.unicode_to_string">unicode_to_string() (in module seismic.monitor.post_corr_process)</a>
-</li>
-  </ul></td>
-  <td style="width: 33%; vertical-align: top;"><ul>
-      <li><a href="modules/API/API.html#seismic.utils.miic_utils.utcdatetime2str">utcdatetime2str() (in module seismic.utils.miic_utils)</a>
 </li>
   </ul></td>
 </tr></table>
@@ -1729,8 +1888,8 @@ document.write(`
   </div>
   
   <!-- Scripts loaded after <body> so the DOM is not blocked -->
-  <script src="_static/scripts/bootstrap.js?digest=dfe6caa3a7d634c4db9b"></script>
-<script src="_static/scripts/pydata-sphinx-theme.js?digest=dfe6caa3a7d634c4db9b"></script>
+  <script defer src="_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08"></script>
+<script defer src="_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08"></script>
 
   <footer class="bd-footer">
 <div class="bd-footer__inner bd-page-width">
@@ -1741,7 +1900,7 @@ document.write(`
 
   <p class="copyright">
     
-      © Copyright 2025, The SeisMIC development team..
+      © Copyright 2026, The SeisMIC development team..
       <br/>
     
   </p>
@@ -1750,8 +1909,7 @@ document.write(`
         <div class="footer-item">
 
   <p class="sphinx-version">
-    Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> 5.3.0.
-    <br/>
+    Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> 9.1.1.
   </p>
 </div>
       
@@ -1763,7 +1921,8 @@ document.write(`
       
         <div class="footer-item">
 <p class="theme-version">
-  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.15.4.
+  <!-- # L10n: Setting the PST URL as an argument as this does not need to be localized -->
+  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.25.0.
 </p></div>
       
     </div>

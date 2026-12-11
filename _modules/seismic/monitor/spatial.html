@@ -1,9 +1,7 @@
-
-
 <!DOCTYPE html>
 
 
-<html lang="en" data-content_root="" >
+<html lang="en" data-content_root="../../../" >
 
   <head>
     <meta charset="utf-8" />
@@ -16,213 +14,74 @@
     document.documentElement.dataset.mode = localStorage.getItem("mode") || "";
     document.documentElement.dataset.theme = localStorage.getItem("theme") || "";
   </script>
+  <!--
+    this give us a css class that will be invisible only if js is disabled
+  -->
+  <noscript>
+    <style>
+      .pst-js-only { display: none !important; }
+
+    </style>
+  </noscript>
   
   <!-- Loaded before other Sphinx assets -->
-  <link href="../../../_static/styles/theme.css?digest=dfe6caa3a7d634c4db9b" rel="stylesheet" />
-<link href="../../../_static/styles/bootstrap.css?digest=dfe6caa3a7d634c4db9b" rel="stylesheet" />
-<link href="../../../_static/styles/pydata-sphinx-theme.css?digest=dfe6caa3a7d634c4db9b" rel="stylesheet" />
+  <link href="../../../_static/styles/theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+<link href="../../../_static/styles/pydata-sphinx-theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
 
+    <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=8f2a1f02" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/mystnb.11b39860a7a0cbfd473a3ad8a317855267ff0bd372690045ca344a6b62be495e.css" />
   
-  <link href="../../../_static/vendor/fontawesome/6.5.2/css/all.min.css?digest=dfe6caa3a7d634c4db9b" rel="stylesheet" />
-  <link rel="preload" as="font" type="font/woff2" crossorigin href="../../../_static/vendor/fontawesome/6.5.2/webfonts/fa-solid-900.woff2" />
-<link rel="preload" as="font" type="font/woff2" crossorigin href="../../../_static/vendor/fontawesome/6.5.2/webfonts/fa-brands-400.woff2" />
-<link rel="preload" as="font" type="font/woff2" crossorigin href="../../../_static/vendor/fontawesome/6.5.2/webfonts/fa-regular-400.woff2" />
-
-    <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css" />
-    <link rel="stylesheet" type="text/css" href="../../../_static/copybutton.css" />
-  
+  <!-- So that users can add custom icons -->
+  <script defer src="../../../_static/scripts/fontawesome.js?digest=635c5482e65e7b04ff08"></script>
   <!-- Pre-loaded scripts that we'll load fully later -->
-  <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=dfe6caa3a7d634c4db9b" />
-<link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=dfe6caa3a7d634c4db9b" />
-  <script src="../../../_static/vendor/fontawesome/6.5.2/js/all.min.js?digest=dfe6caa3a7d634c4db9b"></script>
+  <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
+<link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script data-url_root="../../../" id="documentation_options" src="../../../_static/documentation_options.js"></script>
-    <script src="../../../_static/jquery.js"></script>
-    <script src="../../../_static/underscore.js"></script>
-    <script src="../../../_static/_sphinx_javascript_frameworks_compat.js"></script>
-    <script src="../../../_static/doctools.js"></script>
-    <script src="../../../_static/sphinx_highlight.js"></script>
-    <script src="../../../_static/clipboard.min.js"></script>
-    <script src="../../../_static/copybutton.js"></script>
-    <script type="module" src="https://cdn.jsdelivr.net/npm/mermaid@11.12.1/dist/mermaid.esm.min.mjs"></script>
-    <script type="module" src="https://cdn.jsdelivr.net/npm/@mermaid-js/layout-elk@0.2.0/dist/mermaid-layout-elk.esm.min.mjs"></script>
-    <script type="module">import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11.12.1/dist/mermaid.esm.min.mjs";import elkLayouts from "https://cdn.jsdelivr.net/npm/@mermaid-js/layout-elk@0.2.0/dist/mermaid-layout-elk.esm.min.mjs";mermaid.registerLayoutLoaders(elkLayouts);mermaid.initialize({startOnLoad:false});</script>
-    <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
+    <script src="../../../_static/documentation_options.js?v=8d563738"></script>
+    <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../../../_static/clipboard.min.js?v=a7894cd8"></script>
+    <script src="../../../_static/copybutton.js?v=f281be69"></script>
     <script type="module">import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11.12.1/dist/mermaid.esm.min.mjs";
 
-const defaultStyle = document.createElement('style');
-defaultStyle.textContent = `pre.mermaid {
-    /* Same as .mermaid-container > pre */
-    display: block;
-    width: 100%;
-}
 
-pre.mermaid > svg {
-    /* Same as .mermaid-container > pre > svg */
-    height: 500px;
-    width: 100%;
-    max-width: 100% !important;
-}
-`;
-document.head.appendChild(defaultStyle);
 
-const fullscreenStyle = document.createElement('style');
-fullscreenStyle.textContent = `.mermaid-container {
-    display: flex;
-    flex-direction: row;
-    width: 100%;
-}
 
-.mermaid-container > pre {
-    display: block;
-    width: 100%;
-}
 
-.mermaid-container > pre > svg {
-    height: 500px;
-    width: 100%;
-    max-width: 100% !important;
-}
+const initStyles = () => {
+    const defaultStyle = document.createElement('style');
+    defaultStyle.textContent = "pre.mermaid {\n    /* Same as .mermaid-container > pre */\n    display: block;\n    width: 100%;\n}\n\npre.mermaid > svg {\n    /* Same as .mermaid-container > pre > svg */\n    height: 500px;\n    width: 100%;\n    max-width: 100% !important;\n}";
+    document.head.appendChild(defaultStyle);
 
-.mermaid-fullscreen-btn {
-    width: 28px;
-    height: 28px;
-    background: rgba(255, 255, 255, 0.95);
-    border: 1px solid rgba(0, 0, 0, 0.3);
-    border-radius: 4px;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    transition: all 0.2s;
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
-    font-size: 14px;
-    line-height: 1;
-    padding: 0;
-    color: #333;
+    const fullscreenStyle = document.createElement('style');
+    fullscreenStyle.textContent = ".mermaid-container {\n    position: relative;\n    display: flex;\n    flex-direction: row;\n    width: 100%;\n}\n\n.mermaid-container > pre {\n    display: block;\n    width: 100%;\n}\n\n.mermaid-container > pre > svg {\n    height: 500px;\n    width: 100%;\n    max-width: 100% !important;\n}\n\n.mermaid-fullscreen-btn {\n    position: absolute;\n    width: 28px;\n    height: 28px;\n    background: rgba(255, 255, 255, 0.95);\n    border: 1px solid rgba(0, 0, 0, 0.3);\n    border-radius: 4px;\n    cursor: pointer;\n    display: flex;\n    align-items: center;\n    justify-content: center;\n    transition: all 0.2s;\n    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);\n    font-size: 14px;\n    line-height: 1;\n    padding: 0;\n    color: #333;\n}\n\n.mermaid-fullscreen-btn:hover {\n    opacity: 100% !important;\n    background: rgba(255, 255, 255, 1);\n    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.3);\n    transform: scale(1.1);\n}\n\n.mermaid-fullscreen-btn.dark-theme {\n    background: rgba(50, 50, 50, 0.95);\n    border: 1px solid rgba(255, 255, 255, 0.3);\n    color: #e0e0e0;\n}\n\n.mermaid-fullscreen-btn.dark-theme:hover {\n    background: rgba(60, 60, 60, 1);\n    box-shadow: 0 3px 10px rgba(255, 255, 255, 0.2);\n}\n\n.mermaid-fullscreen-modal {\n    display: none;\n    position: fixed !important;\n    top: 0 !important;\n    left: 0 !important;\n    width: 95vw;\n    height: 100vh;\n    background: rgba(255, 255, 255, 0.98);\n    z-index: 9999;\n    padding: 20px;\n    overflow: auto;\n}\n\n.mermaid-fullscreen-modal.dark-theme {\n    background: rgba(0, 0, 0, 0.98);\n}\n\n.mermaid-fullscreen-modal.active {\n    display: flex;\n    align-items: center;\n    justify-content: center;\n}\n\n.mermaid-container-fullscreen {\n    position: relative;\n    width: 95vw;\n    height: 90vh;\n    max-width: 95vw;\n    max-height: 90vh;\n    background: white;\n    border-radius: 8px;\n    padding: 20px;\n    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);\n    overflow: auto;\n    display: flex;\n    align-items: center;\n    justify-content: center;\n}\n\n.mermaid-container-fullscreen.dark-theme {\n    background: #1a1a1a;\n    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.8);\n}\n\n.mermaid-container-fullscreen pre.mermaid {\n    width: 100%;\n    height: 100%;\n    display: flex;\n    align-items: center;\n    justify-content: center;\n}\n\n.mermaid-container-fullscreen .mermaid svg {\n    height: 100% !important;\n    width: 100% !important;\n    cursor: grab;\n}\n\n.mermaid-fullscreen-close {\n    position: fixed !important;\n    top: 20px !important;\n    right: 20px !important;\n    width: 40px;\n    height: 40px;\n    background: rgba(255, 255, 255, 0.95);\n    border: 1px solid rgba(0, 0, 0, 0.2);\n    border-radius: 50%;\n    cursor: pointer;\n    z-index: 10000;\n    display: flex;\n    align-items: center;\n    justify-content: center;\n    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);\n    transition: all 0.2s;\n    font-size: 24px;\n    line-height: 1;\n    color: #333;\n}\n\n.mermaid-fullscreen-close:hover {\n    background: white;\n    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4);\n    transform: scale(1.1);\n}\n\n.mermaid-fullscreen-close.dark-theme {\n    background: rgba(50, 50, 50, 0.95);\n    border: 1px solid rgba(255, 255, 255, 0.2);\n    color: #e0e0e0;\n}\n\n.mermaid-fullscreen-close.dark-theme:hover {\n    background: rgba(60, 60, 60, 1);\n    box-shadow: 0 6px 16px rgba(255, 255, 255, 0.2);\n}\n\n.mermaid-fullscreen-modal .mermaid-fullscreen-btn {\n    display: none !important;\n}";
+    document.head.appendChild(fullscreenStyle);
 }
-
-.mermaid-fullscreen-btn:hover {
-    opacity: 100% !important;
-    background: rgba(255, 255, 255, 1);
-    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.3);
-    transform: scale(1.1);
-}
-
-.mermaid-fullscreen-btn.dark-theme {
-    background: rgba(50, 50, 50, 0.95);
-    border: 1px solid rgba(255, 255, 255, 0.3);
-    color: #e0e0e0;
-}
-
-.mermaid-fullscreen-btn.dark-theme:hover {
-    background: rgba(60, 60, 60, 1);
-    box-shadow: 0 3px 10px rgba(255, 255, 255, 0.2);
-}
-
-.mermaid-fullscreen-modal {
-    display: none;
-    position: fixed !important;
-    top: 0 !important;
-    left: 0 !important;
-    width: 95vw;
-    height: 100vh;
-    background: rgba(255, 255, 255, 0.98);
-    z-index: 9999;
-    padding: 20px;
-    overflow: auto;
-}
-
-.mermaid-fullscreen-modal.dark-theme {
-    background: rgba(0, 0, 0, 0.98);
-}
-
-.mermaid-fullscreen-modal.active {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-}
-
-.mermaid-container-fullscreen {
-    position: relative;
-    width: 95vw;
-    height: 90vh;
-    max-width: 95vw;
-    max-height: 90vh;
-    background: white;
-    border-radius: 8px;
-    padding: 20px;
-    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
-    overflow: auto;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-}
-
-.mermaid-container-fullscreen.dark-theme {
-    background: #1a1a1a;
-    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.8);
-}
-
-.mermaid-container-fullscreen pre.mermaid {
-    width: 100%;
-    height: 100%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-}
-
-.mermaid-container-fullscreen .mermaid svg {
-    height: 100% !important;
-    width: 100% !important;
-    cursor: grab;
-}
-
-.mermaid-fullscreen-close {
-    position: fixed !important;
-    top: 20px !important;
-    right: 20px !important;
-    width: 40px;
-    height: 40px;
-    background: rgba(255, 255, 255, 0.95);
-    border: 1px solid rgba(0, 0, 0, 0.2);
-    border-radius: 50%;
-    cursor: pointer;
-    z-index: 10000;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
-    transition: all 0.2s;
-    font-size: 24px;
-    line-height: 1;
-    color: #333;
-}
-
-.mermaid-fullscreen-close:hover {
-    background: white;
-    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4);
-    transform: scale(1.1);
-}
-
-.mermaid-fullscreen-close.dark-theme {
-    background: rgba(50, 50, 50, 0.95);
-    border: 1px solid rgba(255, 255, 255, 0.2);
-    color: #e0e0e0;
-}
-
-.mermaid-fullscreen-close.dark-theme:hover {
-    background: rgba(60, 60, 60, 1);
-    box-shadow: 0 6px 16px rgba(255, 255, 255, 0.2);
-}
-
-.mermaid-fullscreen-modal .mermaid-fullscreen-btn {
-    display: none !important;
-}`;
-document.head.appendChild(fullscreenStyle);
 
 // Detect if page has dark background
 const isDarkTheme = () => {
+    // We use a set of heuristics:
+    // 1. Check for common dark mode classes or attributes
+    // 2. Check computed background color brightness
+    if (document.documentElement.classList.contains('dark') ||
+        document.documentElement.getAttribute('data-theme') === 'dark' ||
+        document.body.classList.contains('dark') ||
+        document.body.getAttribute('data-theme') === 'dark') {
+        // console.log("Dark theme detected via class/attribute");
+        return true;
+    }
+    if (document.documentElement.classList.contains('light') ||
+        document.documentElement.getAttribute('data-theme') === 'light' ||
+        document.body.classList.contains('light') ||
+        document.body.getAttribute('data-theme') === 'light') {
+        // console.log("Light theme detected via class/attribute");
+        return false;
+    }
+    if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+        // console.log("Dark theme detected via prefers-color-scheme");
+        return true;
+    }
     const bgColor = window.getComputedStyle(document.body).backgroundColor;
     const match = bgColor.match(/rgb\((\d+),\s*(\d+),\s*(\d+)/);
     if (match) {
@@ -230,51 +89,178 @@ const isDarkTheme = () => {
         const g = parseInt(match[2]);
         const b = parseInt(match[3]);
         const brightness = (r * 299 + g * 587 + b * 114) / 1000;
+        // console.log("Background color brightness:", brightness);
         return brightness < 128;
     }
+    // console.log("No dark or light theme detected, defaulting to light theme");
     return false;
 };
 
-const load = async () => {
-    await mermaid.run();
+let darkTheme = isDarkTheme();
+let modal = null;
+let modalContent = null;
+let previousScrollOffset = [window.scrollX, window.scrollY];
+let _lazyObserver = null;
+let _renderQueue = Promise.resolve();
+let closeModal = () => {};
 
-    const all_mermaids = document.querySelectorAll(".mermaid");
-    const mermaids_processed = document.querySelectorAll(".mermaid[data-processed='true']");
+document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && modal?.classList.contains('active')) {
+        closeModal();
+    }
+});
 
-    if ("False" === "True") {
-        const mermaids_to_add_zoom = -1 === -1 ? all_mermaids.length : -1;
-        if(mermaids_to_add_zoom > 0) {
-            var svgs = d3.selectAll("");
-            if(all_mermaids.length !== mermaids_processed.length) {
-                setTimeout(load, 200);
-                return;
-            } else if(svgs.size() !== mermaids_to_add_zoom) {
-                setTimeout(load, 200);
-                return;
+// Apply d3 zoom to each SVG. Idempotent: an SVG already wrapped is skipped,
+// so this is safe to call both for the initial batch and for diagrams that
+// render lazily once they become visible.
+const addZoomToSvgs = (svgs) => {
+    svgs.each(function() {
+        if (this.getAttribute('data-zoom-applied') === 'true') return;
+        var svg = d3.select(this);
+        svg.html("<g class='wrapper'>" + svg.html() + "</g>");
+        var inner = svg.select("g");
+        var zoom = d3.zoom().on("zoom", function(event) {
+            inner.attr("transform", event.transform);
+        });
+        svg.call(zoom);
+        this.setAttribute('data-zoom-applied', 'true');
+    });
+};
+
+const runMermaid = async (rerun) => {
+    console.log("Running mermaid diagrams, rerun =", rerun);
+    // clear all existing mermaid charts
+    let all_mermaids = document.querySelectorAll(".mermaid");
+
+    if (rerun) {
+        // Disconnect any previous lazy rendering observer
+        if (_lazyObserver) {
+            _lazyObserver.disconnect();
+            _lazyObserver = null;
+        }
+
+        all_mermaids.forEach((el) => {
+            el.removeAttribute('data-mermaid-deferred');
+            el.removeAttribute('data-mermaid-render-failed');
+            if(!el.hasAttribute("data-original-code")) {
+                // store original code
+                // console.log(`Storing original code for first run: `, el.innerHTML);
+                el.setAttribute('data-original-code', el.innerHTML);
+            }
+            if(el.getAttribute("data-processed") === "true") {
+                // remove and restore original
+                el.removeAttribute("data-processed");
+                // console.log(`Restoring original code for re-run: `, el.getAttribute('data-original-code'));
+                el.innerHTML = el.getAttribute('data-original-code');
             } else {
-                svgs.each(function() {
-                    var svg = d3.select(this);
-                    svg.html("<g class='wrapper'>" + svg.html() + "</g>");
-                    var inner = svg.select("g");
-                    var zoom = d3.zoom().on("zoom", function(event) {
-                        inner.attr("transform", event.transform);
-                    });
-                    svg.call(zoom);
-                });
+                // store original code
+                // console.log(`Storing original code for re-run: `, el.innerHTML);
+                el.setAttribute('data-original-code', el.innerHTML);
+            }
+        });
+
+        // Separate visible and hidden elements. Mermaid's layout engine measures
+        // text dimensions via the DOM, which fails for elements hidden by a parent
+        // (e.g., Reveal.js non-active slides, sphinx-design unopened tabs),
+        // producing broken SVGs. Render visible elements now, defer hidden ones.
+        const visible = [];
+        const hidden = [];
+        all_mermaids.forEach((el) => {
+            // offsetParent is null for display:none ancestors.
+            // getClientRects().length > 0 catches position:fixed elements
+            // (which also have null offsetParent but are still visible).
+            if (el.offsetParent !== null || el.getClientRects().length > 0) {
+                visible.push(el);
+            } else {
+                hidden.push(el);
+                el.setAttribute('data-mermaid-deferred', 'true');
+            }
+        });
+
+        if (visible.length > 0) {
+            try {
+                await mermaid.run({ nodes: visible });
+            } catch (e) {
+                console.error("Mermaid rendering failed:", e);
             }
         }
-    } else if(all_mermaids.length !== mermaids_processed.length) {
+
+        // Lazily render hidden elements when they become visible.
+        // Uses a promise chain (_renderQueue) to serialize rendering,
+        // since IntersectionObserver may report multiple entries at once
+        // and mermaid.run() is not safe to call concurrently.
+        if (hidden.length > 0) {
+            if (typeof IntersectionObserver === 'undefined') {
+                console.warn("IntersectionObserver not available; hidden mermaid diagrams will not render.");
+            } else {
+                _renderQueue = Promise.resolve();
+                _lazyObserver = new IntersectionObserver((entries) => {
+                    for (const entry of entries) {
+                        if (entry.isIntersecting && entry.target.getAttribute("data-processed") !== "true") {
+                            _lazyObserver.unobserve(entry.target);
+                            const el = entry.target;
+                            _renderQueue = _renderQueue.then(async () => {
+                                try {
+                                    await mermaid.run({ nodes: [el] });
+                                    el.removeAttribute('data-mermaid-deferred');
+                                    // Apply zoom to the now-rendered diagram, matching
+                                    // the decoration visible diagrams receive.
+                                    if (false) {
+                                        addZoomToSvgs(d3.selectAll("").select(function() {
+                                            return this.querySelector("svg");
+                                        }));
+                                    }
+                                } catch (e) {
+                                    console.error("Mermaid deferred rendering failed:", e);
+                                    el.removeAttribute('data-mermaid-deferred');
+                                    el.setAttribute('data-mermaid-render-failed', 'true');
+                                }
+                            });
+                        }
+                    }
+                });
+                hidden.forEach((el) => _lazyObserver.observe(el));
+            }
+        }
+    }
+
+    all_mermaids = document.querySelectorAll(".mermaid");
+    // Exclude deferred (hidden) and render-failed elements from completion checks
+    const mermaids_active = document.querySelectorAll(".mermaid:not([data-mermaid-deferred]):not([data-mermaid-render-failed])");
+    const mermaids_processed = document.querySelectorAll(".mermaid:not([data-mermaid-deferred]):not([data-mermaid-render-failed])[data-processed='true']");
+
+    if (false) {
+        const mermaids_to_add_zoom = 0 === -1 ? mermaids_active.length : 0;
+        if(mermaids_to_add_zoom > 0) {
+            var svgs = d3.selectAll("").select(function() {
+                return this.querySelector("svg");
+            });
+            // Wait until every active (visible) diagram has rendered. Deferred
+            // diagrams are excluded, so a fixed d3_node_count that counts a
+            // hidden diagram no longer loops forever waiting for its SVG.
+            if(mermaids_active.length !== mermaids_processed.length) {
+                setTimeout(() => runMermaid(false), 200);
+                return;
+            }
+            addZoomToSvgs(svgs);
+        }
+    } else if(mermaids_active.length !== mermaids_processed.length) {
         // Wait for mermaid to process all diagrams
-        setTimeout(load, 200);
+        setTimeout(() => runMermaid(false), 200);
         return;
     }
 
-    const darkTheme = isDarkTheme();
-
     // Stop here if not adding fullscreen capability
-    if ("True" !== "True") return;
+    if (!true) return;
 
-    const modal = document.createElement('div');
+    if (modal !== null ) {
+        // Destroy existing modal
+        modal.remove();
+        modal = null;
+        modalContent = null;
+    }
+
+    modal = document.createElement('div');
     modal.className = 'mermaid-fullscreen-modal' + (darkTheme ? ' dark-theme' : '');
     modal.setAttribute('role', 'dialog');
     modal.setAttribute('aria-modal', 'true');
@@ -285,12 +271,10 @@ const load = async () => {
     `;
     document.body.appendChild(modal);
 
-    const modalContent = modal.querySelector('.mermaid-container-fullscreen');
+    modalContent = modal.querySelector('.mermaid-container-fullscreen');
     const closeBtn = modal.querySelector('.mermaid-fullscreen-close');
 
-    let previousScrollOffset = [window.scrollX, window.scrollY];
-
-    const closeModal = () => {
+    closeModal = () => {
         modal.classList.remove('active');
         modalContent.innerHTML = '';
         document.body.style.overflow = ''
@@ -301,17 +285,14 @@ const load = async () => {
     modal.addEventListener('click', (e) => {
         if (e.target === modal) closeModal();
     });
-    document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape' && modal.classList.contains('active')) {
-            closeModal();
-        }
-    });
-
-    const allButtons = [];
-
     document.querySelectorAll('.mermaid').forEach((mermaidDiv) => {
         if (mermaidDiv.parentNode.classList.contains('mermaid-container') ||
             mermaidDiv.closest('.mermaid-fullscreen-modal')) {
+            // Already processed, adjust button class if needed
+            const existingBtn = mermaidDiv.parentNode.querySelector('.mermaid-fullscreen-btn');
+            if (existingBtn) {
+                existingBtn.className = 'mermaid-fullscreen-btn' + (darkTheme ? ' dark-theme' : '');
+            }
             return;
         }
 
@@ -323,8 +304,8 @@ const load = async () => {
         const fullscreenBtn = document.createElement('button');
         fullscreenBtn.className = 'mermaid-fullscreen-btn' + (darkTheme ? ' dark-theme' : '');
         fullscreenBtn.setAttribute('aria-label', 'View diagram in fullscreen');
-        fullscreenBtn.textContent = '⛶';
-        fullscreenBtn.style.opacity = '50%';
+        fullscreenBtn.textContent = "\u26f6";
+        fullscreenBtn.style.opacity = "50%";
 
         // Calculate dynamic position based on diagram's margin and padding
         const diagramStyle = window.getComputedStyle(mermaidDiv);
@@ -336,7 +317,7 @@ const load = async () => {
         fullscreenBtn.style.right = `${marginRight + paddingRight + 4}px`;
 
         fullscreenBtn.addEventListener('click', () => {
-            previousScrollOffset = [window.scroll, window.scrollY];
+            previousScrollOffset = [window.scrollX, window.scrollY];
             const clone = mermaidDiv.cloneNode(true);
             modalContent.innerHTML = '';
             modalContent.appendChild(clone);
@@ -348,9 +329,9 @@ const load = async () => {
                 svg.style.width = '100%';
                 svg.style.height = 'auto';
                 svg.style.maxWidth = '100%';
-                svg.style.sdisplay = 'block';
+                svg.style.display = 'block';
 
-                if ("False" === "True") {
+                if (false) {
                     setTimeout(() => {
                         const g = svg.querySelector('g');
                         if (g) {
@@ -369,79 +350,89 @@ const load = async () => {
             modal.classList.add('active');
             document.body.style.overflow = 'hidden';
         });
-
         container.appendChild(fullscreenBtn);
-        allButtons.push(fullscreenBtn);
-    });
-
-    // Update theme classes when theme changes
-    const updateTheme = () => {
-        const dark = isDarkTheme();
-        allButtons.forEach(btn => {
-            if (dark) {
-                btn.classList.add('dark-theme');
-            } else {
-                btn.classList.remove('dark-theme');
-            }
-        });
-        if (dark) {
-            modal.classList.add('dark-theme');
-            modalContent.classList.add('dark-theme');
-            closeBtn.classList.add('dark-theme');
-        } else {
-            modal.classList.remove('dark-theme');
-            modalContent.classList.remove('dark-theme');
-            closeBtn.classList.remove('dark-theme');
-        }
-    };
-
-    // Watch for theme changes
-    const observer = new MutationObserver(updateTheme);
-    observer.observe(document.documentElement, {
-        attributes: true,
-        attributeFilter: ['class', 'style', 'data-theme']
-    });
-    observer.observe(document.body, {
-        attributes: true,
-        attributeFilter: ['class', 'style']
     });
 };
 
+
+
+const load = async () => {
+    initStyles();
+
+
+    await runMermaid(true);
+
+    const reRunIfThemeChanges = async () => {
+        const newDarkTheme = isDarkTheme();
+        if (newDarkTheme !== darkTheme) {
+            darkTheme = newDarkTheme;
+            console.log("Theme change detected, re-running mermaid with", darkTheme ? "dark" : "default", "theme");
+            await mermaid.initialize(
+                {...{"startOnLoad": false},
+                ...{ darkMode: darkTheme, theme: darkTheme ? "dark" : "default" },
+                }
+            );
+            await runMermaid(true);
+        }
+    };
+
+    // Update theme classes when theme changes
+    const themeObserver = new MutationObserver(reRunIfThemeChanges);
+    themeObserver.observe(document.documentElement, {
+        attributes: true,
+        attributeFilter: ['class', 'style', 'data-theme']
+    });
+    themeObserver.observe(document.body, {
+        attributes: true,
+        attributeFilter: ['class', 'style', 'data-theme']
+    });
+};
+
+
+
+
+
+console.log("Initializing mermaid with", darkTheme ? "dark" : "default", "theme");
+mermaid.initialize(
+    {...{"startOnLoad": false},
+    ...{ darkMode: darkTheme, theme: darkTheme ? "dark" : "default" },
+    }
+);
+
 window.addEventListener("load", load);
-</script>
+window.runMermaid = runMermaid;</script>
     <script>DOCUMENTATION_OPTIONS.pagename = '_modules/seismic/monitor/spatial';</script>
+    <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
+    <link rel="icon" href="../../../_static/favicon.ico"/>
     <link rel="index" title="Index" href="../../../genindex.html" />
     <link rel="search" title="Search" href="../../../search.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
+  <meta name="docsearch:version" content="" />
+  
+    
+    <script src="../../../_static/searchtools.js"></script>
+    <script src="../../../_static/language_data.js"></script>
+    <script src="../../../searchindex.js"></script>
+  
   </head>
-  
-  
-  <body data-bs-spy="scroll" data-bs-target=".bd-toc-nav" data-offset="180" data-bs-root-margin="0px 0px -60%" data-default-mode="">
-
+  <body data-default-mode="">
   
   
   <div id="pst-skip-link" class="skip-link d-print-none"><a href="#main-content">Skip to main content</a></div>
+
   
   <div id="pst-scroll-pixel-helper"></div>
   
   <button type="button" class="btn rounded-pill" id="pst-back-to-top">
     <i class="fa-solid fa-arrow-up"></i>Back to top</button>
-
   
-  <input type="checkbox"
-          class="sidebar-toggle"
-          id="pst-primary-sidebar-checkbox"/>
-  <label class="overlay overlay-primary" for="pst-primary-sidebar-checkbox"></label>
   
-  <input type="checkbox"
-          class="sidebar-toggle"
-          id="pst-secondary-sidebar-checkbox"/>
-  <label class="overlay overlay-secondary" for="pst-secondary-sidebar-checkbox"></label>
   
-  <div class="search-button__wrapper">
-    <div class="search-button__overlay"></div>
-    <div class="search-button__search-container">
+  
+  <dialog id="pst-search-dialog">
+    
 <form class="bd-search d-flex align-items-center"
       action="../../../search.html"
       method="get">
@@ -449,7 +440,6 @@ window.addEventListener("load", load);
   <input type="search"
          class="form-control"
          name="q"
-         id="search-input"
          placeholder="Search the docs ..."
          aria-label="Search the docs ..."
          autocomplete="off"
@@ -457,17 +447,17 @@ window.addEventListener("load", load);
          autocapitalize="off"
          spellcheck="false"/>
   <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
-</form></div>
-  </div>
+</form>
+  </dialog>
 
   <div class="pst-async-banner-revealer d-none">
   <aside id="bd-header-version-warning" class="d-none d-print-none" aria-label="Version warning"></aside>
 </div>
 
   
-    <header class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
+    <header id="pst-header" class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
 <div class="bd-header__inner bd-page-width">
-  <button class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="Site navigation">
+  <button type="button" class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="Site navigation" aria-expanded="false" aria-controls="pst-primary-sidebar-modal">
     <span class="fa-solid fa-bars"></span>
   </button>
   
@@ -491,8 +481,8 @@ window.addEventListener("load", load);
       
     
     
-    <img src="../../../_static/seismic_logo_small.png" class="logo__image only-light" alt=" - Home"/>
-    <script>document.write(`<img src="../../../_static/seismic_logo_small.png" class="logo__image only-dark" alt=" - Home"/>`);</script>
+    <img src="../../../_static/seismic_logo.svg" class="logo__image only-light" alt="SeisMIC"/>
+    <img src="../../../_static/seismic_logo_dark.svg" class="logo__image only-dark pst-js-only" alt="SeisMIC"/>
   
   
 </a></div>
@@ -542,7 +532,9 @@ window.addEventListener("load", load);
 </li>
 
             <li class="nav-item dropdown">
-                <button class="btn dropdown-toggle nav-item" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-controls="pst-nav-more-links">
+                <button class="btn dropdown-toggle nav-item" type="button"
+                data-bs-toggle="dropdown" aria-expanded="false"
+                aria-controls="pst-nav-more-links">
                     More
                 </button>
                 <ul id="pst-nav-more-links" class="dropdown-menu">
@@ -550,6 +542,13 @@ window.addEventListener("load", load);
 <li class=" ">
   <a class="nav-link dropdown-item nav-internal" href="../../../modules/monitor.html">
     Monitor Velocity Changes
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../../modules/spectroscopy.html">
+    Ambient Noise Spectroscopy
   </a>
 </li>
 
@@ -581,29 +580,28 @@ window.addEventListener("load", load);
         <div class="navbar-item navbar-persistent--container">
           
 
- <script>
- document.write(`
-   <button class="btn search-button-field search-button__button" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
-    <i class="fa-solid fa-magnifying-glass"></i>
-    <span class="search-button__default-text">Search</span>
-    <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
-   </button>
- `);
- </script>
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
         </div>
       
       
         <div class="navbar-item">
 
-<script>
-document.write(`
-  <button class="btn btn-sm nav-link pst-navbar-icon theme-switch-button" title="light/dark" aria-label="light/dark" data-bs-placement="bottom" data-bs-toggle="tooltip">
-    <i class="theme-switch fa-solid fa-sun fa-lg" data-mode="light"></i>
-    <i class="theme-switch fa-solid fa-moon fa-lg" data-mode="dark"></i>
-    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto"></i>
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto" title="System Settings"></i>
   </button>
-`);
-</script></div>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg me-1"></i>Dark</button></li>
+  </ul>
+</div></div>
       
         <div class="navbar-item"><ul class="navbar-icon-links"
     aria-label="Icon Links">
@@ -616,8 +614,7 @@ document.write(`
           
           
           
-          <a href="https://github.com/PeterMakus/SeisMIC" title="GitHub" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-brands fa-square-github fa-lg" aria-hidden="true"></i>
-            <span class="sr-only">GitHub</span></a>
+          <a href="https://github.com/PeterMakus/SeisMIC" title="GitHub" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-brands fa-square-github fa-lg" aria-hidden="true"></i><span class="visually-hidden">GitHub</span></a>
         </li>
 </ul></div>
       
@@ -628,15 +625,11 @@ document.write(`
   
     <div class="navbar-persistent--mobile">
 
- <script>
- document.write(`
-   <button class="btn search-button-field search-button__button" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
-    <i class="fa-solid fa-magnifying-glass"></i>
-    <span class="search-button__default-text">Search</span>
-    <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
-   </button>
- `);
- </script>
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
     </div>
   
 
@@ -653,7 +646,8 @@ document.write(`
       
         
       
-      <div class="bd-sidebar-primary bd-sidebar hide-on-wide">
+      <dialog id="pst-primary-sidebar-modal" tabindex="-1"></dialog>
+      <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar hide-on-wide">
         
 
   
@@ -711,6 +705,13 @@ document.write(`
 
 
 <li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../modules/spectroscopy.html">
+    Ambient Noise Spectroscopy
+  </a>
+</li>
+
+
+<li class="nav-item ">
   <a class="nav-link nav-internal" href="../../../modules/API.html">
     SeisMIC API
   </a>
@@ -735,15 +736,18 @@ document.write(`
         
           <div class="navbar-item">
 
-<script>
-document.write(`
-  <button class="btn btn-sm nav-link pst-navbar-icon theme-switch-button" title="light/dark" aria-label="light/dark" data-bs-placement="bottom" data-bs-toggle="tooltip">
-    <i class="theme-switch fa-solid fa-sun fa-lg" data-mode="light"></i>
-    <i class="theme-switch fa-solid fa-moon fa-lg" data-mode="dark"></i>
-    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto"></i>
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto" title="System Settings"></i>
   </button>
-`);
-</script></div>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg me-1"></i>Dark</button></li>
+  </ul>
+</div></div>
         
           <div class="navbar-item"><ul class="navbar-icon-links"
     aria-label="Icon Links">
@@ -756,8 +760,7 @@ document.write(`
           
           
           
-          <a href="https://github.com/PeterMakus/SeisMIC" title="GitHub" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-brands fa-square-github fa-lg" aria-hidden="true"></i>
-            <span class="sr-only">GitHub</span></a>
+          <a href="https://github.com/PeterMakus/SeisMIC" title="GitHub" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-brands fa-square-github fa-lg" aria-hidden="true"></i><span class="visually-hidden">GitHub</span></a>
         </li>
 </ul></div>
         
@@ -767,9 +770,14 @@ document.write(`
   
   
   <div class="sidebar-primary-items__end sidebar-primary__section">
+      <div class="sidebar-primary-item">
+<div id="ethical-ad-placement"
+      class="flat"
+      data-ea-publisher="readthedocs"
+      data-ea-type="readthedocs-sidebar"
+      data-ea-manual="true">
+</div></div>
   </div>
-  
-  <div id="rtd-footer-container"></div>
 
 
       </div>
@@ -787,20 +795,18 @@ document.write(`
       
         <div class="header-article-item">
 
-
-
 <nav aria-label="Breadcrumb" class="d-print-none">
   <ul class="bd-breadcrumbs">
     
     <li class="breadcrumb-item breadcrumb-home">
       <a href="../../../index.html" class="nav-link" aria-label="Home">
-        <i class="fa-solid fa-home"></i>
+        <i class="fa-solid fa-house"></i>
       </a>
     </li>
     
     <li class="breadcrumb-item"><a href="../../index.html" class="nav-link">Module code</a></li>
     
-    <li class="breadcrumb-item active" aria-current="page">seismic.moni...</li>
+    <li class="breadcrumb-item active" aria-current="page"><span class="ellipsis">seismic.monitor.spatial</span></li>
   </ul>
 </nav>
 </div>
@@ -818,7 +824,7 @@ document.write(`
                 <article class="bd-article">
                   
   <h1>Source code for seismic.monitor.spatial</h1><div class="highlight"><pre>
-<span></span><span class="sd">&#39;&#39;&#39;</span>
+<span></span><span class="sd">'''</span>
 <span class="sd">Spatial imaging by means of a Boltzmann-equation-based sensitivity kernel</span>
 <span class="sd">(see Obermann et al., 2013 and Paasschens, 1997)</span>
 
@@ -833,26 +839,28 @@ document.write(`
 <span class="sd">   Peter Makus (makus@gfz-potsdam.de)</span>
 
 <span class="sd">Created: Monday, 16th January 2023 10:53:31 am</span>
-<span class="sd">Last Modified: Tuesday, 5th March 2024 03:03:01 pm</span>
-<span class="sd">&#39;&#39;&#39;</span>
-<span class="kn">from</span> <span class="nn">typing</span> <span class="kn">import</span> <span class="n">Tuple</span><span class="p">,</span> <span class="n">Optional</span><span class="p">,</span> <span class="n">Iterator</span><span class="p">,</span> <span class="n">Iterable</span><span class="p">,</span> <span class="n">List</span>
-<span class="kn">import</span> <span class="nn">warnings</span>
-<span class="kn">import</span> <span class="nn">os</span>
+<span class="sd">Last Modified: Wednesday, 18th February 2026 10:02:01 am</span>
+<span class="sd">'''</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Tuple</span><span class="p">,</span> <span class="n">Optional</span><span class="p">,</span> <span class="n">Iterator</span><span class="p">,</span> <span class="n">Iterable</span><span class="p">,</span> <span class="n">List</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">warnings</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
 
-<span class="kn">import</span> <span class="nn">matplotlib</span> <span class="k">as</span> <span class="nn">mpl</span>
-<span class="kn">from</span> <span class="nn">matplotlib</span> <span class="kn">import</span> <span class="n">pyplot</span> <span class="k">as</span> <span class="n">plt</span>
-<span class="kn">import</span> <span class="nn">numpy</span> <span class="k">as</span> <span class="nn">np</span>
-<span class="kn">from</span> <span class="nn">obspy.geodetics.base</span> <span class="kn">import</span> <span class="n">locations2degrees</span> <span class="k">as</span> <span class="n">loc2deg</span>
-<span class="kn">from</span> <span class="nn">obspy.geodetics.base</span> <span class="kn">import</span> <span class="n">degrees2kilometers</span> <span class="k">as</span> <span class="n">deg2km</span>
-<span class="kn">from</span> <span class="nn">obspy</span> <span class="kn">import</span> <span class="n">UTCDateTime</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">matplotlib</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">mpl</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">matplotlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">pyplot</span> <span class="k">as</span> <span class="n">plt</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">obspy.geodetics.base</span><span class="w"> </span><span class="kn">import</span> <span class="n">locations2degrees</span> <span class="k">as</span> <span class="n">loc2deg</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">obspy.geodetics.base</span><span class="w"> </span><span class="kn">import</span> <span class="n">degrees2kilometers</span> <span class="k">as</span> <span class="n">deg2km</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">obspy</span><span class="w"> </span><span class="kn">import</span> <span class="n">UTCDateTime</span>
 
-<span class="kn">from</span> <span class="nn">seismic.monitor.dv</span> <span class="kn">import</span> <span class="n">DV</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">seismic.monitor.dv</span><span class="w"> </span><span class="kn">import</span> <span class="n">DV</span>
 
 
-<div class="viewcode-block" id="probability"><a class="viewcode-back" href="../../../modules/API/API.html#seismic.monitor.spatial.probability">[docs]</a><span class="k">def</span> <span class="nf">probability</span><span class="p">(</span>
+<div class="viewcode-block" id="probability">
+<a class="viewcode-back" href="../../../modules/API/API.html#seismic.monitor.spatial.probability">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">probability</span><span class="p">(</span>
     <span class="n">dist</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">|</span> <span class="nb">float</span><span class="p">,</span> <span class="n">t</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">|</span> <span class="nb">float</span><span class="p">,</span> <span class="n">vel</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
         <span class="n">mf_path</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">atol</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">|</span> <span class="nb">float</span><span class="p">:</span>
-    <span class="sd">&quot;&quot;&quot;</span>
+<span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Compute the probability for a wave with the given properties to pass</span>
 <span class="sd">    through a point at distance `dist`. Following the diffusion law.</span>
 
@@ -868,19 +876,19 @@ document.write(`
 <span class="sd">    :type mf_path: float</span>
 <span class="sd">    :return: The probability. In the same shape as ``dist``.</span>
 <span class="sd">    :rtype: np.ndarray | float</span>
-<span class="sd">    &quot;&quot;&quot;</span>
+<span class="sd">    """</span>
     <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">any</span><span class="p">(</span><span class="n">dist</span> <span class="o">&lt;</span> <span class="mi">0</span><span class="p">):</span>
-        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s1">&#39;Distances cannot be &lt; 0.&#39;</span><span class="p">)</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s1">'Distances cannot be &lt; 0.'</span><span class="p">)</span>
     <span class="c1"># Numpy float precision can be a problem if comparing to 0</span>
     <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">any</span><span class="p">(</span><span class="n">t</span> <span class="o">&lt;</span> <span class="o">-</span><span class="n">atol</span><span class="o">/</span><span class="n">vel</span><span class="p">):</span>
-        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s1">&#39;t has to be &gt;= 0&#39;</span><span class="p">)</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s1">'t has to be &gt;= 0'</span><span class="p">)</span>
     <span class="c1"># if t is an array and dist is a 2D array, create a 3D output</span>
-    <span class="c1"># by broacasting t onto a 3D array of shape (dist.shape[0], dist.shape[1],</span>
+    <span class="c1"># by broadcasting t onto a 3D array of shape (dist.shape[0], dist.shape[1],</span>
     <span class="c1"># t.shape[0])</span>
     <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">t</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">):</span>
         <span class="n">t</span> <span class="o">=</span> <span class="n">t</span><span class="p">[:,</span> <span class="n">np</span><span class="o">.</span><span class="n">newaxis</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">newaxis</span><span class="p">]</span>
     <span class="k">with</span> <span class="n">warnings</span><span class="o">.</span><span class="n">catch_warnings</span><span class="p">():</span>
-        <span class="n">warnings</span><span class="o">.</span><span class="n">simplefilter</span><span class="p">(</span><span class="s1">&#39;ignore&#39;</span><span class="p">)</span>
+        <span class="n">warnings</span><span class="o">.</span><span class="n">simplefilter</span><span class="p">(</span><span class="s1">'ignore'</span><span class="p">)</span>
         <span class="c1"># there will be loads of runtimeerrors because of inf and nan values</span>
         <span class="n">coherent</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">nan_to_num</span><span class="p">(</span>
             <span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="o">-</span><span class="n">vel</span><span class="o">*</span><span class="n">t</span><span class="o">/</span><span class="n">mf_path</span><span class="p">)</span><span class="o">/</span><span class="p">(</span><span class="mi">2</span><span class="o">*</span><span class="n">np</span><span class="o">.</span><span class="n">pi</span><span class="o">*</span><span class="n">dist</span><span class="p">),</span>
@@ -897,15 +905,18 @@ document.write(`
     <span class="k">return</span> <span class="n">prob</span></div>
 
 
-<div class="viewcode-block" id="compute_grid_dist"><a class="viewcode-back" href="../../../modules/API/API.html#seismic.monitor.spatial.compute_grid_dist">[docs]</a><span class="k">def</span> <span class="nf">compute_grid_dist</span><span class="p">(</span>
+
+<div class="viewcode-block" id="compute_grid_dist">
+<a class="viewcode-back" href="../../../modules/API/API.html#seismic.monitor.spatial.compute_grid_dist">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">compute_grid_dist</span><span class="p">(</span>
         <span class="n">x</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">y</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">x0</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">y0</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
-    <span class="sd">&quot;&quot;&quot;</span>
+<span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Compute the distance of each point on the grid x, y to x0, y0.</span>
 <span class="sd">    (2D)</span>
 
 <span class="sd">    :param x: X coordinate axis</span>
 <span class="sd">    :type x: np.ndarray</span>
-<span class="sd">    :param y: y coordiante axis</span>
+<span class="sd">    :param y: y coordinate axis</span>
 <span class="sd">    :type y: np.ndarray</span>
 <span class="sd">    :param x0: x-position of point</span>
 <span class="sd">    :type x0: float</span>
@@ -913,16 +924,19 @@ document.write(`
 <span class="sd">    :type y0: float</span>
 <span class="sd">    :return: distance matrix in form of a 2D matrix.</span>
 <span class="sd">    :rtype: np.ndarray</span>
-<span class="sd">    &quot;&quot;&quot;</span>
+<span class="sd">    """</span>
     <span class="n">X</span><span class="p">,</span> <span class="n">Y</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">meshgrid</span><span class="p">(</span><span class="n">x</span><span class="o">-</span><span class="n">x0</span><span class="p">,</span> <span class="n">y</span><span class="o">-</span><span class="n">y0</span><span class="p">)</span>
     <span class="n">d</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">X</span><span class="o">**</span><span class="mi">2</span> <span class="o">+</span> <span class="n">Y</span><span class="o">**</span><span class="mi">2</span><span class="p">)</span>
     <span class="k">return</span> <span class="n">d</span></div>
 
 
-<div class="viewcode-block" id="sensitivity_kernel"><a class="viewcode-back" href="../../../modules/API/API.html#seismic.monitor.spatial.sensitivity_kernel">[docs]</a><span class="k">def</span> <span class="nf">sensitivity_kernel</span><span class="p">(</span>
+
+<div class="viewcode-block" id="sensitivity_kernel">
+<a class="viewcode-back" href="../../../modules/API/API.html#seismic.monitor.spatial.sensitivity_kernel">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">sensitivity_kernel</span><span class="p">(</span>
     <span class="n">s1</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">s2</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">x</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">y</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">t</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
         <span class="n">dt</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>  <span class="n">vel</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">mf_path</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
-    <span class="sd">&quot;&quot;&quot;</span>
+<span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Computes a 2D surface-wave sensitivity kernel for an</span>
 <span class="sd">    ambient noise cross-correlation between two station ``s1`` and ``s2``.</span>
 <span class="sd">    The computation is based on a time-dependendent solution of the Boltzmann</span>
@@ -962,17 +976,17 @@ document.write(`
 <span class="sd">    :return: The sensitivity_kernel of the grid. Can be plotted against.\</span>
 <span class="sd">        np.meshgrid(x, y)</span>
 <span class="sd">    :rtype: np.ndarray</span>
-<span class="sd">    &quot;&quot;&quot;</span>
+<span class="sd">    """</span>
     <span class="n">atol</span> <span class="o">=</span> <span class="n">vel</span><span class="o">*</span><span class="n">dt</span><span class="o">/</span><span class="mi">2</span>
     <span class="k">if</span> <span class="n">dt</span> <span class="o">&lt;=</span> <span class="mi">0</span><span class="p">:</span>
-        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s1">&#39;dt has to be greater than 0.&#39;</span><span class="p">)</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s1">'dt has to be greater than 0.'</span><span class="p">)</span>
     <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">any</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">diff</span><span class="p">(</span><span class="n">x</span><span class="p">)</span> <span class="o">!=</span> <span class="n">x</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="o">-</span><span class="n">x</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span> <span class="ow">or</span> <span class="n">np</span><span class="o">.</span><span class="n">any</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">diff</span><span class="p">(</span><span class="n">y</span><span class="p">)</span> <span class="o">!=</span> <span class="n">y</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="o">-</span><span class="n">y</span><span class="p">[</span><span class="mi">0</span><span class="p">]):</span>
-        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s1">&#39;x and y have to be monotonously increasing arrays.&#39;</span><span class="p">)</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s1">'x and y have to be monotonously increasing arrays.'</span><span class="p">)</span>
     <span class="k">if</span> <span class="n">x</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="o">-</span><span class="n">x</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">&lt;</span> <span class="mi">2</span><span class="o">*</span><span class="n">vel</span><span class="o">*</span><span class="n">dt</span><span class="p">:</span>
         <span class="n">warnings</span><span class="o">.</span><span class="n">warn</span><span class="p">(</span>
-            <span class="s1">&#39;dt is too large for the grid spacing. This can lead to &#39;</span>
-            <span class="s1">&#39;artefacts in the kernel. dt should be smaller than &#39;</span>
-            <span class="s1">&#39;dx/(2*vel).&#39;</span><span class="p">)</span>
+            <span class="s1">'dt is too large for the grid spacing. This can lead to '</span>
+            <span class="s1">'artefacts in the kernel. dt should be smaller than '</span>
+            <span class="s1">'dx/(2*vel).'</span><span class="p">)</span>
     <span class="n">T</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">t</span> <span class="o">+</span> <span class="n">dt</span><span class="p">,</span> <span class="n">dt</span><span class="p">)</span>
     <span class="n">dist_s1_s2</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">s1</span><span class="o">-</span><span class="n">s2</span><span class="p">)</span>
     <span class="n">denom</span> <span class="o">=</span> <span class="n">probability</span><span class="p">(</span><span class="n">dist_s1_s2</span><span class="p">,</span> <span class="n">t</span><span class="p">,</span> <span class="n">vel</span><span class="p">,</span> <span class="n">mf_path</span><span class="p">,</span> <span class="n">atol</span><span class="o">=</span><span class="n">atol</span><span class="p">)</span>
@@ -980,7 +994,7 @@ document.write(`
     <span class="k">if</span> <span class="n">denom</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
         <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros_like</span><span class="p">(</span><span class="n">dist_s1_x0</span><span class="p">)</span>
     <span class="n">dist_s2_x0</span> <span class="o">=</span> <span class="n">compute_grid_dist</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">s2</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">s2</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span>
-    <span class="n">nom</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">trapz</span><span class="p">(</span>
+    <span class="n">nom</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">trapezoid</span><span class="p">(</span>
         <span class="p">[</span><span class="n">probability</span><span class="p">(</span>
             <span class="n">dist_s1_x0</span><span class="p">,</span> <span class="n">tt</span><span class="p">,</span> <span class="n">vel</span><span class="p">,</span> <span class="n">mf_path</span><span class="p">,</span> <span class="n">atol</span><span class="o">=</span><span class="n">atol</span><span class="p">)</span> <span class="o">*</span> <span class="n">probability</span><span class="p">(</span>
             <span class="n">dist_s2_x0</span><span class="p">,</span> <span class="n">t</span><span class="o">-</span><span class="n">tt</span><span class="p">,</span> <span class="n">vel</span><span class="p">,</span> <span class="n">mf_path</span><span class="p">,</span> <span class="n">atol</span><span class="o">=</span><span class="n">atol</span><span class="p">)</span> <span class="k">for</span> <span class="n">tt</span> <span class="ow">in</span> <span class="n">T</span><span class="p">],</span>
@@ -989,10 +1003,13 @@ document.write(`
     <span class="k">return</span> <span class="n">K</span></div>
 
 
-<div class="viewcode-block" id="data_variance"><a class="viewcode-back" href="../../../modules/API/API.html#seismic.monitor.spatial.data_variance">[docs]</a><span class="k">def</span> <span class="nf">data_variance</span><span class="p">(</span>
+
+<div class="viewcode-block" id="data_variance">
+<a class="viewcode-back" href="../../../modules/API/API.html#seismic.monitor.spatial.data_variance">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">data_variance</span><span class="p">(</span>
     <span class="n">corr</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">|</span> <span class="nb">float</span><span class="p">,</span> <span class="n">bandwidth</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">tw</span><span class="p">:</span> <span class="n">Tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">],</span>
         <span class="n">freq_c</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">|</span> <span class="nb">float</span><span class="p">:</span>
-    <span class="sd">&quot;&quot;&quot;</span>
+<span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Compute the variance of the velocity change data based on the coherence</span>
 <span class="sd">    value between stretched reference trace and correlation function.</span>
 
@@ -1009,17 +1026,17 @@ document.write(`
 <span class="sd">    :type freq_c: float</span>
 <span class="sd">    :return: Data Variance in the same shape as corr</span>
 <span class="sd">    :rtype: np.ndarray | float</span>
-<span class="sd">    &quot;&quot;&quot;</span>
+<span class="sd">    """</span>
     <span class="k">if</span> <span class="n">tw</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">&lt;</span> <span class="mi">0</span> <span class="ow">or</span> <span class="n">tw</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">&lt;</span> <span class="mi">0</span><span class="p">:</span>
-        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s1">&#39;Lapse time values have to be greater than 0s.&#39;</span><span class="p">)</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s1">'Lapse time values have to be greater than 0s.'</span><span class="p">)</span>
     <span class="k">if</span> <span class="n">tw</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">&gt;=</span> <span class="n">tw</span><span class="p">[</span><span class="mi">1</span><span class="p">]:</span>
         <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
-            <span class="s1">&#39;Lapse time values have to be in the form &#39;</span>
-            <span class="s1">&#39;Tuple[tw_start, tw_end] with tw_start &lt; tw_end.&#39;</span><span class="p">)</span>
+            <span class="s1">'Lapse time values have to be in the form '</span>
+            <span class="s1">'Tuple[tw_start, tw_end] with tw_start &lt; tw_end.'</span><span class="p">)</span>
     <span class="k">if</span> <span class="n">bandwidth</span> <span class="o">&lt;=</span> <span class="mi">0</span><span class="p">:</span>
-        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s1">&#39;The bandwidth has to be &gt; 0 Hz.&#39;</span><span class="p">)</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s1">'The bandwidth has to be &gt; 0 Hz.'</span><span class="p">)</span>
     <span class="k">if</span> <span class="n">freq_c</span> <span class="o">&lt;=</span> <span class="mi">0</span><span class="p">:</span>
-        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s1">&#39;The centre frequeny has to be &gt; 0 Hz.&#39;</span><span class="p">)</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s1">'The centre frequency has to be &gt; 0 Hz.'</span><span class="p">)</span>
     <span class="n">T</span> <span class="o">=</span> <span class="mi">1</span><span class="o">/</span><span class="n">bandwidth</span>
     <span class="n">p1</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="mi">1</span><span class="o">-</span><span class="n">corr</span><span class="o">**</span><span class="mi">2</span><span class="p">)</span><span class="o">/</span><span class="p">(</span><span class="mi">2</span><span class="o">*</span><span class="n">corr</span><span class="p">)</span>
     <span class="n">nom</span> <span class="o">=</span> <span class="mi">6</span><span class="o">*</span><span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">pi</span><span class="o">/</span><span class="mi">2</span><span class="p">)</span><span class="o">*</span><span class="n">T</span>
@@ -1028,10 +1045,13 @@ document.write(`
     <span class="k">return</span> <span class="n">p1</span><span class="o">*</span><span class="n">p2</span></div>
 
 
-<div class="viewcode-block" id="compute_cm"><a class="viewcode-back" href="../../../modules/API/API.html#seismic.monitor.spatial.compute_cm">[docs]</a><span class="k">def</span> <span class="nf">compute_cm</span><span class="p">(</span>
+
+<div class="viewcode-block" id="compute_cm">
+<a class="viewcode-back" href="../../../modules/API/API.html#seismic.monitor.spatial.compute_cm">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">compute_cm</span><span class="p">(</span>
     <span class="n">scaling_factor</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">corr_len</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">std_model</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
         <span class="n">dist</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">|</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">|</span> <span class="nb">float</span><span class="p">:</span>
-    <span class="sd">&quot;&quot;&quot;</span>
+<span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Computes the model variance for the dv/v grid.</span>
 
 <span class="sd">    (see Obermann et. al. 2013)</span>
@@ -1054,17 +1074,20 @@ document.write(`
 <span class="sd">    :return: Returns the model variance in the same shape as dist. I.e.,</span>
 <span class="sd">        NxN where N is the number of station combinations.</span>
 <span class="sd">    :rtype: np.ndarray</span>
-<span class="sd">    &quot;&quot;&quot;</span>
+<span class="sd">    """</span>
     <span class="n">p1</span> <span class="o">=</span> <span class="p">(</span><span class="n">std_model</span><span class="o">*</span><span class="n">scaling_factor</span><span class="o">/</span><span class="n">corr_len</span><span class="p">)</span><span class="o">**</span><span class="mi">2</span>
     <span class="n">smooth</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="o">-</span><span class="n">dist</span><span class="o">/</span><span class="n">corr_len</span><span class="p">)</span>
     <span class="k">return</span> <span class="n">p1</span><span class="o">*</span><span class="n">smooth</span></div>
 
 
-<div class="viewcode-block" id="geo2cart"><a class="viewcode-back" href="../../../modules/API/API.html#seismic.monitor.spatial.geo2cart">[docs]</a><span class="k">def</span> <span class="nf">geo2cart</span><span class="p">(</span>
+
+<div class="viewcode-block" id="geo2cart">
+<a class="viewcode-back" href="../../../modules/API/API.html#seismic.monitor.spatial.geo2cart">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">geo2cart</span><span class="p">(</span>
     <span class="n">lat</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">|</span> <span class="nb">float</span><span class="p">,</span> <span class="n">lon</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">|</span> <span class="nb">float</span><span class="p">,</span>
     <span class="n">lat0</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">lon0</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Tuple</span><span class="p">[</span>
         <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">|</span> <span class="nb">float</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">|</span> <span class="nb">float</span><span class="p">]:</span>
-    <span class="sd">&quot;&quot;&quot;</span>
+<span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Convert geographic coordinates to Northing and Easting for a local grid.</span>
 
 <span class="sd">    .. seealso::</span>
@@ -1081,11 +1104,11 @@ document.write(`
 <span class="sd">    :return: A tuple holding (Easting, Northing) in km and in the same shape</span>
 <span class="sd">        as ``lat`` and ``lon``.</span>
 <span class="sd">    :rtype: Tuple[np.ndarray, np.ndarray]</span>
-<span class="sd">    &quot;&quot;&quot;</span>
+<span class="sd">    """</span>
     <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">any</span><span class="p">(</span><span class="n">lat</span> <span class="o">&lt;</span> <span class="n">lat0</span><span class="p">)</span> <span class="ow">or</span> <span class="n">np</span><span class="o">.</span><span class="n">any</span><span class="p">(</span><span class="n">lon</span> <span class="o">&lt;</span> <span class="n">lon0</span><span class="p">):</span>
         <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
-            <span class="s1">&#39;Latitude and longitude have to be greater or equal than the &#39;</span>
-            <span class="s1">&#39;lower left corner of the grid.&#39;</span><span class="p">)</span>
+            <span class="s1">'Latitude and longitude have to be greater or equal than the '</span>
+            <span class="s1">'lower left corner of the grid.'</span><span class="p">)</span>
     <span class="c1"># Northing</span>
     <span class="n">y</span> <span class="o">=</span> <span class="n">deg2km</span><span class="p">(</span><span class="n">lat</span><span class="o">-</span><span class="n">lat0</span><span class="p">)</span>
     <span class="c1"># easting</span>
@@ -1093,14 +1116,17 @@ document.write(`
     <span class="k">return</span> <span class="n">x</span><span class="p">,</span> <span class="n">y</span></div>
 
 
-<div class="viewcode-block" id="DVGrid"><a class="viewcode-back" href="../../../modules/API/API.html#seismic.monitor.spatial.DVGrid">[docs]</a><span class="k">class</span> <span class="nc">DVGrid</span><span class="p">(</span><span class="nb">object</span><span class="p">):</span>
-    <span class="sd">&quot;&quot;&quot;</span>
+
+<div class="viewcode-block" id="DVGrid">
+<a class="viewcode-back" href="../../../modules/API/API.html#seismic.monitor.spatial.DVGrid">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">DVGrid</span><span class="p">(</span><span class="nb">object</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Object to handle spatially gridded DV objects.</span>
-<span class="sd">    &quot;&quot;&quot;</span>
-    <span class="k">def</span> <span class="fm">__init__</span><span class="p">(</span>
+<span class="sd">    """</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
         <span class="bp">self</span><span class="p">,</span> <span class="n">lat0</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">lon0</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">res</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">x</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">y</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
             <span class="n">dt</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">vel</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">mf_path</span><span class="p">:</span> <span class="nb">float</span><span class="p">):</span>
-        <span class="sd">&quot;&quot;&quot;</span>
+<span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        Initialises the grid to compute dv/v on. The grid will be in</span>
 <span class="sd">        Cartesian coordinates with the lower left boarder (lon0, lat0)</span>
 <span class="sd">        as reference point.</span>
@@ -1123,7 +1149,7 @@ document.write(`
 <span class="sd">        :type vel: float</span>
 <span class="sd">        :param mf_path: Mean free path of a wave</span>
 <span class="sd">        :type mf_path: float</span>
-<span class="sd">        &quot;&quot;&quot;</span>
+<span class="sd">        """</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">lat0</span> <span class="o">=</span> <span class="n">lat0</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">lon0</span> <span class="o">=</span> <span class="n">lon0</span>
 
@@ -1145,14 +1171,16 @@ document.write(`
         <span class="c1"># (x0, y0, x1, y1, tau)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">skernels</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">()</span>
 
-<div class="viewcode-block" id="DVGrid.forward_model"><a class="viewcode-back" href="../../../modules/API/API.html#seismic.monitor.spatial.DVGrid.forward_model">[docs]</a>    <span class="k">def</span> <span class="nf">forward_model</span><span class="p">(</span>
+<div class="viewcode-block" id="DVGrid.forward_model">
+<a class="viewcode-back" href="../../../modules/API/API.html#seismic.monitor.spatial.DVGrid.forward_model">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">forward_model</span><span class="p">(</span>
         <span class="bp">self</span><span class="p">,</span> <span class="n">dv_grid</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">dvs</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Iterable</span><span class="p">[</span><span class="n">DV</span><span class="p">]]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
         <span class="n">utc</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">UTCDateTime</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
         <span class="n">tw</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">]]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
         <span class="n">stat0</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Iterable</span><span class="p">[</span><span class="n">Tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">]]]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
         <span class="n">stat1</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Iterable</span><span class="p">[</span><span class="n">Tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">]]]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
             <span class="n">verbose</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
-        <span class="sd">&quot;&quot;&quot;</span>
+<span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        Solves the forward problem associated to the grid computation.</span>
 <span class="sd">        I.e., computes the velocity changes theoretically measured at each</span>
 <span class="sd">        station for a given dv/v grid.</span>
@@ -1161,7 +1189,7 @@ document.write(`
 <span class="sd">        :type dv_grid: np.ndarray</span>
 <span class="sd">        :param dvs: Iterator over :class:`~seismic.monitor.dv.DV` to</span>
 <span class="sd">            extract the parameters from. If this is defined ``utc`` has to</span>
-<span class="sd">            be defined as well. If it&#39;s None all other parameters have to be</span>
+<span class="sd">            be defined as well. If it's None all other parameters have to be</span>
 <span class="sd">            defined, defaults to None</span>
 <span class="sd">        :type dvs: Optional[Iterable[DV]], optional</span>
 <span class="sd">        :param utc: The time to extract the properties from the dv</span>
@@ -1184,10 +1212,10 @@ document.write(`
 <span class="sd">        :return: A vector with one dv/v value for each station combination</span>
 <span class="sd">            in the stat0-stat1 vectors.</span>
 <span class="sd">        :rtype: np.ndarray</span>
-<span class="sd">        &quot;&quot;&quot;</span>
+<span class="sd">        """</span>
         <span class="k">if</span> <span class="n">dv_grid</span><span class="o">.</span><span class="n">shape</span> <span class="o">!=</span> <span class="bp">self</span><span class="o">.</span><span class="n">xgrid</span><span class="o">.</span><span class="n">shape</span><span class="p">:</span>
             <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
-                <span class="s1">&#39;Modelled dvgrid must have same shape as self.&#39;</span><span class="p">)</span>
+                <span class="s1">'Modelled dvgrid must have same shape as self.'</span><span class="p">)</span>
         <span class="k">if</span> <span class="n">stat0</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">stat1</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">tw</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="n">slat0</span><span class="p">,</span> <span class="n">slon0</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="nb">list</span><span class="p">(</span><span class="nb">zip</span><span class="p">(</span><span class="o">*</span><span class="n">stat0</span><span class="p">)))</span>
             <span class="n">slat1</span><span class="p">,</span> <span class="n">slon1</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="nb">list</span><span class="p">(</span><span class="nb">zip</span><span class="p">(</span><span class="o">*</span><span class="n">stat1</span><span class="p">)))</span>
@@ -1197,7 +1225,7 @@ document.write(`
                 <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_extract_info_dvs</span><span class="p">(</span><span class="n">dvs</span><span class="p">,</span> <span class="n">utc</span><span class="p">,</span> <span class="n">verbose</span><span class="p">)</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span>
-                <span class="s1">&#39;Define either dv and utc or all other arguments.&#39;</span>
+                <span class="s1">'Define either dv and utc or all other arguments.'</span>
             <span class="p">)</span>
 
         <span class="n">tw</span> <span class="o">=</span> <span class="n">tw</span> <span class="ow">or</span> <span class="n">twe</span>
@@ -1205,14 +1233,17 @@ document.write(`
             <span class="n">slat0</span><span class="p">,</span> <span class="n">slon0</span><span class="p">,</span> <span class="n">slat1</span><span class="p">,</span> <span class="n">slon1</span><span class="p">,</span> <span class="p">(</span><span class="n">tw</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">+</span><span class="n">tw</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span><span class="o">/</span><span class="mi">2</span><span class="p">)</span>
         <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">dot</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">dv_grid</span><span class="o">.</span><span class="n">flatten</span><span class="p">())</span></div>
 
-<div class="viewcode-block" id="DVGrid.compute_dv_grid"><a class="viewcode-back" href="../../../modules/API/API.html#seismic.monitor.spatial.DVGrid.compute_dv_grid">[docs]</a>    <span class="k">def</span> <span class="nf">compute_dv_grid</span><span class="p">(</span>
+
+<div class="viewcode-block" id="DVGrid.compute_dv_grid">
+<a class="viewcode-back" href="../../../modules/API/API.html#seismic.monitor.spatial.DVGrid.compute_dv_grid">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">compute_dv_grid</span><span class="p">(</span>
         <span class="bp">self</span><span class="p">,</span> <span class="n">dvs</span><span class="p">:</span> <span class="n">Iterator</span><span class="p">[</span><span class="n">DV</span><span class="p">],</span> <span class="n">utc</span><span class="p">:</span> <span class="n">UTCDateTime</span><span class="p">,</span> <span class="n">scaling_factor</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
         <span class="n">corr_len</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">std_model</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
         <span class="n">tw</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">]]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
         <span class="n">freq0</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">float</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">freq1</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">float</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
         <span class="n">compute_resolution</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
             <span class="n">verbose</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
-        <span class="sd">&quot;&quot;&quot;</span>
+<span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        Perform a linear least-squares inversion of station specific velocity</span>
 <span class="sd">        changes (dv/v) at time ``t``.</span>
 
@@ -1271,7 +1302,7 @@ document.write(`
 <span class="sd">            respectively). Note this is actually an epsilon grid (meaning</span>
 <span class="sd">            it represents the stretch value i.e., -dv/v)</span>
 <span class="sd">        :rtype: np.ndarray</span>
-<span class="sd">        &quot;&quot;&quot;</span>
+<span class="sd">        """</span>
         <span class="n">vals</span><span class="p">,</span> <span class="n">corrs</span><span class="p">,</span> <span class="n">slat0</span><span class="p">,</span> <span class="n">slon0</span><span class="p">,</span> <span class="n">slat1</span><span class="p">,</span> <span class="n">slon1</span><span class="p">,</span> <span class="n">twe</span><span class="p">,</span> <span class="n">freq0e</span><span class="p">,</span> <span class="n">freq1e</span>\
             <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_extract_info_dvs</span><span class="p">(</span><span class="n">dvs</span><span class="p">,</span> <span class="n">utc</span><span class="p">,</span> <span class="n">verbose</span><span class="p">)</span>
         <span class="n">tw</span> <span class="o">=</span> <span class="n">tw</span> <span class="ow">or</span> <span class="n">twe</span>
@@ -1279,8 +1310,8 @@ document.write(`
         <span class="n">freq1</span> <span class="o">=</span> <span class="n">freq1</span> <span class="ow">or</span> <span class="n">freq1e</span>
         <span class="k">if</span> <span class="kc">None</span> <span class="ow">in</span> <span class="p">[</span><span class="n">freq0</span><span class="p">,</span> <span class="n">freq1</span><span class="p">,</span> <span class="n">tw</span><span class="p">]:</span>
             <span class="k">raise</span> <span class="ne">AttributeError</span><span class="p">(</span>
-                <span class="s1">&#39;The arguments freq0, freq1, and tw have to be defined if &#39;</span>
-                <span class="s1">&#39;dv does not have the attribute &quot;dv_processing&quot;.&#39;</span>
+                <span class="s1">'The arguments freq0, freq1, and tw have to be defined if '</span>
+                <span class="s1">'dv does not have the attribute "dv_processing".'</span>
             <span class="p">)</span>
         <span class="n">skernels</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_compute_sensitivity_kernels</span><span class="p">(</span>
             <span class="n">slat0</span><span class="p">,</span> <span class="n">slon0</span><span class="p">,</span> <span class="n">slat1</span><span class="p">,</span> <span class="n">slon1</span><span class="p">,</span> <span class="p">(</span><span class="n">tw</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">+</span><span class="n">tw</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span><span class="o">/</span><span class="mi">2</span><span class="p">)</span>
@@ -1301,12 +1332,15 @@ document.write(`
             <span class="bp">self</span><span class="o">.</span><span class="n">resolution</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_compute_resolution</span><span class="p">(</span><span class="n">skernels</span><span class="p">,</span> <span class="n">a</span><span class="p">,</span> <span class="n">b</span><span class="p">)</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">vel_change</span></div>
 
-<div class="viewcode-block" id="DVGrid.compute_dv_tsvd"><a class="viewcode-back" href="../../../modules/API/API.html#seismic.monitor.spatial.DVGrid.compute_dv_tsvd">[docs]</a>    <span class="k">def</span> <span class="nf">compute_dv_tsvd</span><span class="p">(</span>
+
+<div class="viewcode-block" id="DVGrid.compute_dv_tsvd">
+<a class="viewcode-back" href="../../../modules/API/API.html#seismic.monitor.spatial.DVGrid.compute_dv_tsvd">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">compute_dv_tsvd</span><span class="p">(</span>
         <span class="bp">self</span><span class="p">,</span> <span class="n">dvs</span><span class="p">:</span> <span class="n">Iterator</span><span class="p">[</span><span class="n">DV</span><span class="p">],</span> <span class="n">utc</span><span class="p">:</span> <span class="n">UTCDateTime</span><span class="p">,</span>
         <span class="n">tw</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">]]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
         <span class="n">freq0</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">float</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">freq1</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">float</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
             <span class="n">cutoff</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">.2</span><span class="p">,</span> <span class="n">verbose</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
-        <span class="sd">&quot;&quot;&quot;</span>
+<span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        Performs a truncated singular value decomposition (TSVD) to invert</span>
 <span class="sd">        for the dv/v grid. The advantage of this approach is that no</span>
 <span class="sd">        a-priori information and no subjective damping parameter has to be</span>
@@ -1332,7 +1366,7 @@ document.write(`
 
 <span class="sd">        .. warning::</span>
 <span class="sd">            This has not been thoroughly tested and has the disadvantage</span>
-<span class="sd">            that no &quot;physical&quot; prior weighting is done (as opposed to the</span>
+<span class="sd">            that no "physical" prior weighting is done (as opposed to the</span>
 <span class="sd">            linear-least-squares method), where data weighting is performed</span>
 <span class="sd">            based on the coherence values.</span>
 
@@ -1367,7 +1401,7 @@ document.write(`
 <span class="sd">            respectively). Note this is actually an epsilon grid (meaning</span>
 <span class="sd">            it represents the stretch value i.e., -dv/v)</span>
 <span class="sd">        :rtype: np.ndarray</span>
-<span class="sd">        &quot;&quot;&quot;</span>
+<span class="sd">        """</span>
         <span class="n">vals</span><span class="p">,</span> <span class="n">corrs</span><span class="p">,</span> <span class="n">slat0</span><span class="p">,</span> <span class="n">slon0</span><span class="p">,</span> <span class="n">slat1</span><span class="p">,</span> <span class="n">slon1</span><span class="p">,</span> <span class="n">twe</span><span class="p">,</span> <span class="n">freq0e</span><span class="p">,</span> <span class="n">freq1e</span>\
             <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_extract_info_dvs</span><span class="p">(</span><span class="n">dvs</span><span class="p">,</span> <span class="n">utc</span><span class="p">,</span> <span class="n">verbose</span><span class="p">)</span>
         <span class="n">tw</span> <span class="o">=</span> <span class="n">tw</span> <span class="ow">or</span> <span class="n">twe</span>
@@ -1375,8 +1409,8 @@ document.write(`
         <span class="n">freq1</span> <span class="o">=</span> <span class="n">freq1</span> <span class="ow">or</span> <span class="n">freq1e</span>
         <span class="k">if</span> <span class="kc">None</span> <span class="ow">in</span> <span class="p">[</span><span class="n">freq0</span><span class="p">,</span> <span class="n">freq1</span><span class="p">,</span> <span class="n">tw</span><span class="p">]:</span>
             <span class="k">raise</span> <span class="ne">AttributeError</span><span class="p">(</span>
-                <span class="s1">&#39;The arguments freq0, freq1, and tw have to be defined if &#39;</span>
-                <span class="s1">&#39;dv does not have the attribute &quot;dv_processing&quot;.&#39;</span>
+                <span class="s1">'The arguments freq0, freq1, and tw have to be defined if '</span>
+                <span class="s1">'dv does not have the attribute "dv_processing".'</span>
             <span class="p">)</span>
         <span class="n">skernels</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_compute_sensitivity_kernels</span><span class="p">(</span>
             <span class="n">slat0</span><span class="p">,</span> <span class="n">slon0</span><span class="p">,</span> <span class="n">slat1</span><span class="p">,</span> <span class="n">slon1</span><span class="p">,</span> <span class="p">(</span><span class="n">tw</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">+</span><span class="n">tw</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span><span class="o">/</span><span class="mi">2</span><span class="p">)</span>
@@ -1388,20 +1422,23 @@ document.write(`
         <span class="bp">self</span><span class="o">.</span><span class="n">vel_change</span> <span class="o">=</span> <span class="n">m</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">xgrid</span><span class="o">.</span><span class="n">shape</span><span class="p">)</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">vel_change</span></div>
 
-<div class="viewcode-block" id="DVGrid.compute_resolution"><a class="viewcode-back" href="../../../modules/API/API.html#seismic.monitor.spatial.DVGrid.compute_resolution">[docs]</a>    <span class="k">def</span> <span class="nf">compute_resolution</span><span class="p">(</span>
+
+<div class="viewcode-block" id="DVGrid.compute_resolution">
+<a class="viewcode-back" href="../../../modules/API/API.html#seismic.monitor.spatial.DVGrid.compute_resolution">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">compute_resolution</span><span class="p">(</span>
         <span class="bp">self</span><span class="p">,</span> <span class="n">dvs</span><span class="p">:</span> <span class="n">Iterable</span><span class="p">[</span><span class="n">DV</span><span class="p">],</span> <span class="n">utc</span><span class="p">:</span> <span class="n">UTCDateTime</span><span class="p">,</span> <span class="n">scaling_factor</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
         <span class="n">corr_len</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">std_model</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
         <span class="n">tw</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">]]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
         <span class="n">freq0</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">float</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">freq1</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">float</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
             <span class="n">verbose</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
-        <span class="sd">&quot;&quot;&quot;</span>
+<span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        Compute the model resolution of the dv/v model.</span>
 
 <span class="sd">        .. seealso::</span>
 <span class="sd">            Described in the supplement to Obermann (2013)</span>
 
 <span class="sd">        .. note::</span>
-<span class="sd">            Note that it&#39;s significantly faster to perform a joint inversion</span>
+<span class="sd">            Note that it's significantly faster to perform a joint inversion</span>
 <span class="sd">            or a gridded dv/v and resolution rather than performing them</span>
 <span class="sd">            separately.</span>
 
@@ -1438,7 +1475,7 @@ document.write(`
 <span class="sd">            time-series.</span>
 <span class="sd">        :return: A gridded resolution matrix.</span>
 <span class="sd">        :rtype: np.ndarray</span>
-<span class="sd">        &quot;&quot;&quot;</span>
+<span class="sd">        """</span>
         <span class="n">cm</span> <span class="o">=</span> <span class="n">compute_cm</span><span class="p">(</span>
             <span class="n">scaling_factor</span><span class="p">,</span> <span class="n">corr_len</span><span class="p">,</span> <span class="n">std_model</span><span class="p">,</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_compute_dist_matrix</span><span class="p">())</span>
@@ -1449,8 +1486,8 @@ document.write(`
         <span class="n">tw</span> <span class="o">=</span> <span class="n">tw</span> <span class="ow">or</span> <span class="n">twe</span>
         <span class="k">if</span> <span class="kc">None</span> <span class="ow">in</span> <span class="p">[</span><span class="n">freq0</span><span class="p">,</span> <span class="n">freq1</span><span class="p">,</span> <span class="n">tw</span><span class="p">]:</span>
             <span class="k">raise</span> <span class="ne">AttributeError</span><span class="p">(</span>
-                <span class="s1">&#39;The arguments freq0, freq1, and tw have to be defined if &#39;</span>
-                <span class="s1">&#39;dv does not have the attribute &quot;dv_processing&quot;.&#39;</span>
+                <span class="s1">'The arguments freq0, freq1, and tw have to be defined if '</span>
+                <span class="s1">'dv does not have the attribute "dv_processing".'</span>
             <span class="p">)</span>
         <span class="n">skernels</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_compute_sensitivity_kernels</span><span class="p">(</span>
             <span class="n">slat0</span><span class="p">,</span> <span class="n">slon0</span><span class="p">,</span> <span class="n">slat1</span><span class="p">,</span> <span class="n">slon1</span><span class="p">,</span> <span class="p">(</span><span class="n">tw</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">+</span><span class="n">tw</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span><span class="o">/</span><span class="mi">2</span><span class="p">)</span>
@@ -1462,13 +1499,16 @@ document.write(`
         <span class="bp">self</span><span class="o">.</span><span class="n">resolution</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_compute_resolution</span><span class="p">(</span><span class="n">skernels</span><span class="p">,</span> <span class="n">a</span><span class="p">,</span> <span class="n">b</span><span class="p">)</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">resolution</span></div>
 
-<div class="viewcode-block" id="DVGrid.compute_posterior_covariance"><a class="viewcode-back" href="../../../modules/API/API.html#seismic.monitor.spatial.DVGrid.compute_posterior_covariance">[docs]</a>    <span class="k">def</span> <span class="nf">compute_posterior_covariance</span><span class="p">(</span>
+
+<div class="viewcode-block" id="DVGrid.compute_posterior_covariance">
+<a class="viewcode-back" href="../../../modules/API/API.html#seismic.monitor.spatial.DVGrid.compute_posterior_covariance">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">compute_posterior_covariance</span><span class="p">(</span>
         <span class="bp">self</span><span class="p">,</span> <span class="n">dvs</span><span class="p">:</span> <span class="n">Iterable</span><span class="p">[</span><span class="n">DV</span><span class="p">],</span> <span class="n">utc</span><span class="p">:</span> <span class="n">UTCDateTime</span><span class="p">,</span> <span class="n">scaling_factor</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
         <span class="n">corr_len</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">std_model</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
         <span class="n">tw</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">]]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
         <span class="n">freq0</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">float</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">freq1</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">float</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
             <span class="n">verbose</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
-        <span class="sd">&quot;&quot;&quot;</span>
+<span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        Computes the posterior covariance matrix of the dv/v model.</span>
 
 <span class="sd">        :param dvs: The :class:``~seismic.monitor.dv.DV`` objects to use.</span>
@@ -1504,7 +1544,7 @@ document.write(`
 <span class="sd">            time-series.</span>
 <span class="sd">        :return: A gridded resolution matrix.</span>
 <span class="sd">        :rtype: np.ndarray</span>
-<span class="sd">        &quot;&quot;&quot;</span>
+<span class="sd">        """</span>
         <span class="n">cm</span> <span class="o">=</span> <span class="n">compute_cm</span><span class="p">(</span>
             <span class="n">scaling_factor</span><span class="p">,</span> <span class="n">corr_len</span><span class="p">,</span> <span class="n">std_model</span><span class="p">,</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_compute_dist_matrix</span><span class="p">())</span>
@@ -1515,8 +1555,8 @@ document.write(`
         <span class="n">tw</span> <span class="o">=</span> <span class="n">tw</span> <span class="ow">or</span> <span class="n">twe</span>
         <span class="k">if</span> <span class="kc">None</span> <span class="ow">in</span> <span class="p">[</span><span class="n">freq0</span><span class="p">,</span> <span class="n">freq1</span><span class="p">,</span> <span class="n">tw</span><span class="p">]:</span>
             <span class="k">raise</span> <span class="ne">AttributeError</span><span class="p">(</span>
-                <span class="s1">&#39;The arguments freq0, freq1, and tw have to be defined if &#39;</span>
-                <span class="s1">&#39;dv does not have the attribute &quot;dv_processing&quot;.&#39;</span>
+                <span class="s1">'The arguments freq0, freq1, and tw have to be defined if '</span>
+                <span class="s1">'dv does not have the attribute "dv_processing".'</span>
             <span class="p">)</span>
         <span class="n">skernels</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_compute_sensitivity_kernels</span><span class="p">(</span>
             <span class="n">slat0</span><span class="p">,</span> <span class="n">slon0</span><span class="p">,</span> <span class="n">slat1</span><span class="p">,</span> <span class="n">slon1</span><span class="p">,</span> <span class="p">(</span><span class="n">tw</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">+</span><span class="n">tw</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span><span class="o">/</span><span class="mi">2</span><span class="p">)</span>
@@ -1524,31 +1564,32 @@ document.write(`
 
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_compute_posterior_covariance</span><span class="p">(</span><span class="n">skernels</span><span class="p">,</span> <span class="n">cm</span><span class="p">,</span> <span class="n">cd</span><span class="p">)</span></div>
 
-    <span class="k">def</span> <span class="nf">_compute_posterior_covariance</span><span class="p">(</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_compute_posterior_covariance</span><span class="p">(</span>
             <span class="bp">self</span><span class="p">,</span> <span class="n">skernels</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">cm</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span>
             <span class="n">cd</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
-        <span class="sd">&quot;&quot;&quot;</span>
+<span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        Compute the posterior covariance matrix.</span>
-<span class="sd">        &quot;&quot;&quot;</span>
+<span class="sd">        """</span>
         <span class="n">a</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">dot</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">dot</span><span class="p">(</span><span class="n">skernels</span><span class="o">.</span><span class="n">T</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">inv</span><span class="p">(</span><span class="n">cd</span><span class="p">)),</span> <span class="n">skernels</span><span class="p">)</span>
         <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">inv</span><span class="p">(</span><span class="n">a</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">inv</span><span class="p">(</span><span class="n">cm</span><span class="p">))</span>
 
-    <span class="k">def</span> <span class="nf">_compute_resolution</span><span class="p">(</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_compute_resolution</span><span class="p">(</span>
         <span class="bp">self</span><span class="p">,</span> <span class="n">skernels</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">a</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span>
             <span class="n">b</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
-        <span class="sd">&quot;&quot;&quot;</span>
+<span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        The actual computation of the model resolution.</span>
-<span class="sd">        &quot;&quot;&quot;</span>
+<span class="sd">        """</span>
         <span class="n">res</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">dot</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">dot</span><span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="n">b</span><span class="p">),</span> <span class="n">skernels</span><span class="p">),</span> <span class="n">axis</span><span class="o">=-</span><span class="mi">1</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">resolution</span> <span class="o">=</span> <span class="n">res</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">xgrid</span><span class="o">.</span><span class="n">shape</span><span class="p">)</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">resolution</span>
 
-    <span class="k">def</span> <span class="nf">_extract_info_dvs</span><span class="p">(</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_extract_info_dvs</span><span class="p">(</span>
         <span class="bp">self</span><span class="p">,</span> <span class="n">dvs</span><span class="p">:</span> <span class="n">Iterable</span><span class="p">[</span><span class="n">DV</span><span class="p">],</span> <span class="n">utc</span><span class="p">:</span> <span class="n">UTCDateTime</span><span class="p">,</span> <span class="n">verbose</span><span class="p">:</span> <span class="nb">bool</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Tuple</span><span class="p">[</span>
             <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span>
             <span class="n">Tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">],</span> <span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">]:</span>
-        <span class="sd">&quot;&quot;&quot;</span>
-<span class="sd">        Extract the reqired infos from a iterator over dv.</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Extract the required infos from a iterator over dv.</span>
 
 <span class="sd">        :param dvs: station-specific dvs to be used for the inversion</span>
 <span class="sd">        :type dvs: Iterable[DV]</span>
@@ -1559,14 +1600,14 @@ document.write(`
 <span class="sd">            longitudes_stat1, latitudes_stat2, longitudes_stat2.</span>
 <span class="sd">            All specific for time ``utc``</span>
 <span class="sd">        :rtype: Tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]</span>
-<span class="sd">        &quot;&quot;&quot;</span>
+<span class="sd">        """</span>
         <span class="n">vals</span><span class="p">,</span> <span class="n">corrs</span><span class="p">,</span> <span class="n">slat0</span><span class="p">,</span> <span class="n">slon0</span><span class="p">,</span> <span class="n">slat1</span><span class="p">,</span> <span class="n">slon1</span> <span class="o">=</span> <span class="p">[],</span> <span class="p">[],</span> <span class="p">[],</span> <span class="p">[],</span> <span class="p">[],</span> <span class="p">[]</span>
         <span class="k">for</span> <span class="n">dv</span> <span class="ow">in</span> <span class="n">dvs</span><span class="p">:</span>
             <span class="k">if</span> <span class="n">utc</span> <span class="o">&lt;</span> <span class="n">dv</span><span class="o">.</span><span class="n">stats</span><span class="o">.</span><span class="n">corr_start</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="ow">or</span> <span class="n">utc</span> <span class="o">&gt;</span> <span class="n">dv</span><span class="o">.</span><span class="n">stats</span><span class="o">.</span><span class="n">corr_end</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]:</span>
                 <span class="k">if</span> <span class="n">verbose</span><span class="p">:</span>
                     <span class="n">warnings</span><span class="o">.</span><span class="n">warn</span><span class="p">(</span>
-                        <span class="sa">f</span><span class="s1">&#39;Time </span><span class="si">{</span><span class="n">utc</span><span class="si">}</span><span class="s1"> is outside of the dv time-series&#39;</span>
-                        <span class="sa">f</span><span class="s1">&#39; </span><span class="si">{</span><span class="n">dv</span><span class="o">.</span><span class="n">stats</span><span class="o">.</span><span class="n">id</span><span class="si">}</span><span class="s1">&#39;</span>
+                        <span class="sa">f</span><span class="s1">'Time </span><span class="si">{</span><span class="n">utc</span><span class="si">}</span><span class="s1"> is outside of the dv time-series'</span>
+                        <span class="sa">f</span><span class="s1">' </span><span class="si">{</span><span class="n">dv</span><span class="o">.</span><span class="n">stats</span><span class="o">.</span><span class="n">id</span><span class="si">}</span><span class="s1">'</span>
                     <span class="p">)</span>
                 <span class="k">continue</span>
             <span class="n">ii</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">argmin</span><span class="p">(</span><span class="nb">abs</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">dv</span><span class="o">.</span><span class="n">stats</span><span class="o">.</span><span class="n">corr_start</span><span class="p">)</span><span class="o">-</span><span class="n">utc</span><span class="p">))</span>
@@ -1584,7 +1625,7 @@ document.write(`
             <span class="n">processing</span> <span class="o">=</span> <span class="n">dv</span><span class="o">.</span><span class="n">dv_processing</span>
         <span class="k">if</span> <span class="ow">not</span> <span class="nb">len</span><span class="p">(</span><span class="n">vals</span><span class="p">):</span>
             <span class="k">raise</span> <span class="ne">IndexError</span><span class="p">(</span>
-                <span class="sa">f</span><span class="s1">&#39;None of the given dvs have available data at </span><span class="si">{</span><span class="n">utc</span><span class="si">}</span><span class="s1">.&#39;</span><span class="p">)</span>
+                <span class="sa">f</span><span class="s1">'None of the given dvs have available data at </span><span class="si">{</span><span class="n">utc</span><span class="si">}</span><span class="s1">.'</span><span class="p">)</span>
         <span class="n">slat0</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">slat0</span><span class="p">)</span>
         <span class="n">slon0</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">slon0</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_add_stations</span><span class="p">(</span><span class="n">slat0</span><span class="p">,</span> <span class="n">slon0</span><span class="p">)</span>
@@ -1595,18 +1636,18 @@ document.write(`
         <span class="n">corrs</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">corrs</span><span class="p">)</span>
         <span class="k">if</span> <span class="n">processing</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="n">tw</span> <span class="o">=</span> <span class="p">(</span>
-                <span class="n">processing</span><span class="p">[</span><span class="s1">&#39;tw_start&#39;</span><span class="p">],</span>
-                <span class="n">processing</span><span class="p">[</span><span class="s1">&#39;tw_start&#39;</span><span class="p">]</span> <span class="o">+</span> <span class="n">processing</span><span class="p">[</span><span class="s1">&#39;tw_len&#39;</span><span class="p">])</span>
-            <span class="n">freq0</span> <span class="o">=</span> <span class="n">processing</span><span class="p">[</span><span class="s1">&#39;freq_min&#39;</span><span class="p">]</span>
-            <span class="n">freq1</span> <span class="o">=</span> <span class="n">processing</span><span class="p">[</span><span class="s1">&#39;freq_max&#39;</span><span class="p">]</span>
+                <span class="n">processing</span><span class="p">[</span><span class="s1">'tw_start'</span><span class="p">],</span>
+                <span class="n">processing</span><span class="p">[</span><span class="s1">'tw_start'</span><span class="p">]</span> <span class="o">+</span> <span class="n">processing</span><span class="p">[</span><span class="s1">'tw_len'</span><span class="p">])</span>
+            <span class="n">freq0</span> <span class="o">=</span> <span class="n">processing</span><span class="p">[</span><span class="s1">'freq_min'</span><span class="p">]</span>
+            <span class="n">freq1</span> <span class="o">=</span> <span class="n">processing</span><span class="p">[</span><span class="s1">'freq_max'</span><span class="p">]</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="n">tw</span> <span class="o">=</span> <span class="kc">None</span>
             <span class="n">freq0</span> <span class="o">=</span> <span class="kc">None</span>
             <span class="n">freq1</span> <span class="o">=</span> <span class="kc">None</span>
         <span class="k">return</span> <span class="n">vals</span><span class="p">,</span> <span class="n">corrs</span><span class="p">,</span> <span class="n">slat0</span><span class="p">,</span> <span class="n">slon0</span><span class="p">,</span> <span class="n">slat1</span><span class="p">,</span> <span class="n">slon1</span><span class="p">,</span> <span class="n">tw</span><span class="p">,</span> <span class="n">freq0</span><span class="p">,</span> <span class="n">freq1</span>
 
-    <span class="k">def</span> <span class="nf">_add_stations</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">lats</span><span class="p">:</span> <span class="n">Iterable</span><span class="p">[</span><span class="nb">float</span><span class="p">],</span> <span class="n">lons</span><span class="p">:</span> <span class="n">Iterable</span><span class="p">[</span><span class="nb">float</span><span class="p">]):</span>
-        <span class="sd">&quot;&quot;&quot;</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_add_stations</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">lats</span><span class="p">:</span> <span class="n">Iterable</span><span class="p">[</span><span class="nb">float</span><span class="p">],</span> <span class="n">lons</span><span class="p">:</span> <span class="n">Iterable</span><span class="p">[</span><span class="nb">float</span><span class="p">]):</span>
+<span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        Add Coordinates of the stations to self (coordinates are converted</span>
 <span class="sd">        from geographic coordinates to northing and easting).</span>
 
@@ -1614,9 +1655,9 @@ document.write(`
 <span class="sd">        :type lats: Iterable[float]</span>
 <span class="sd">        :param lons: Station Longitudes</span>
 <span class="sd">        :type lons: Iterable[float]</span>
-<span class="sd">        &quot;&quot;&quot;</span>
+<span class="sd">        """</span>
         <span class="n">x</span><span class="p">,</span> <span class="n">y</span> <span class="o">=</span> <span class="n">geo2cart</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">lats</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">lons</span><span class="p">),</span> <span class="bp">self</span><span class="o">.</span><span class="n">lat0</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">lon0</span><span class="p">)</span>
-        <span class="k">if</span> <span class="nb">hasattr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="s1">&#39;statx&#39;</span><span class="p">):</span>
+        <span class="k">if</span> <span class="nb">hasattr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="s1">'statx'</span><span class="p">):</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">statx</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">hstack</span><span class="p">((</span><span class="bp">self</span><span class="o">.</span><span class="n">statx</span><span class="p">,</span> <span class="n">x</span><span class="p">))</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">staty</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">hstack</span><span class="p">((</span><span class="bp">self</span><span class="o">.</span><span class="n">staty</span><span class="p">,</span> <span class="n">y</span><span class="p">))</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">statlon</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">hstack</span><span class="p">((</span><span class="bp">self</span><span class="o">.</span><span class="n">statlon</span><span class="p">,</span> <span class="n">lons</span><span class="p">))</span>
@@ -1639,10 +1680,10 @@ document.write(`
         <span class="bp">self</span><span class="o">.</span><span class="n">statlat</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">statlat</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">statlon</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">statlon</span><span class="p">)</span>
 
-    <span class="k">def</span> <span class="nf">_compute_cd</span><span class="p">(</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_compute_cd</span><span class="p">(</span>
         <span class="bp">self</span><span class="p">,</span> <span class="n">skernels</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">freq0</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">freq1</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
             <span class="n">tw</span><span class="p">:</span> <span class="n">Tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">],</span> <span class="n">corrs</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
-        <span class="sd">&quot;&quot;&quot;</span>
+<span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        Compute the Variance of the data (in matrix form).</span>
 
 <span class="sd">        :param skernels: Sensitivity kernel matrix</span>
@@ -1658,17 +1699,17 @@ document.write(`
 <span class="sd">        :type corrs: np.ndarray</span>
 <span class="sd">        :return: A diagonal matrix describing the data variance.</span>
 <span class="sd">        :rtype: np.ndarray</span>
-<span class="sd">        &quot;&quot;&quot;</span>
+<span class="sd">        """</span>
         <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">eye</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">skernels</span><span class="p">))</span><span class="o">*</span><span class="n">data_variance</span><span class="p">(</span>
             <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">corrs</span><span class="p">),</span> <span class="n">freq1</span><span class="o">-</span><span class="n">freq0</span><span class="p">,</span> <span class="n">tw</span><span class="p">,</span> <span class="p">(</span><span class="n">freq1</span><span class="o">+</span><span class="n">freq0</span><span class="p">)</span><span class="o">/</span><span class="mi">2</span><span class="p">)</span><span class="o">**</span><span class="mi">2</span>
 
-    <span class="k">def</span> <span class="nf">_compute_dist_matrix</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
-        <span class="sd">&quot;&quot;&quot;</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_compute_dist_matrix</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        Computes the distance from each cell to one another.</span>
 
 <span class="sd">        :return: 2D matrix holding distances between cells i and j.</span>
 <span class="sd">        :rtype: np.ndarray</span>
-<span class="sd">        &quot;&quot;&quot;</span>
+<span class="sd">        """</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">dist</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">dist</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">dist</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">xf</span><span class="p">),</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">xf</span><span class="p">)))</span>
@@ -1676,10 +1717,10 @@ document.write(`
             <span class="bp">self</span><span class="o">.</span><span class="n">dist</span><span class="p">[</span><span class="n">ii</span><span class="p">,</span> <span class="p">:]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">((</span><span class="bp">self</span><span class="o">.</span><span class="n">xf</span><span class="o">-</span><span class="n">xx</span><span class="p">)</span><span class="o">**</span><span class="mi">2</span><span class="o">+</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">yf</span><span class="o">-</span><span class="n">yy</span><span class="p">)</span><span class="o">**</span><span class="mi">2</span><span class="p">)</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">dist</span>
 
-    <span class="k">def</span> <span class="nf">_find_coord</span><span class="p">(</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_find_coord</span><span class="p">(</span>
         <span class="bp">self</span><span class="p">,</span> <span class="n">lat</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span>
             <span class="n">lon</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span> <span class="o">|</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
-        <span class="sd">&quot;&quot;&quot;</span>
+<span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        Finds a coordinate given in lat, lon on the Cartesian grid and</span>
 <span class="sd">        return its index</span>
 
@@ -1694,20 +1735,20 @@ document.write(`
 <span class="sd">            as lat/lon (note that either of the two can be a floating point</span>
 <span class="sd">            number).</span>
 <span class="sd">        :rtype: int | np.ndarray</span>
-<span class="sd">        &quot;&quot;&quot;</span>
+<span class="sd">        """</span>
         <span class="c1"># Find northing and easting of coordinates</span>
         <span class="n">x</span><span class="p">,</span> <span class="n">y</span> <span class="o">=</span> <span class="n">geo2cart</span><span class="p">(</span><span class="n">lat</span><span class="p">,</span> <span class="n">lon</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">lat0</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">lon0</span><span class="p">)</span>
         <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">):</span>
             <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">all</span><span class="p">(</span><span class="nb">abs</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">xf</span><span class="o">-</span><span class="n">x</span><span class="p">)</span> <span class="o">&gt;</span> <span class="bp">self</span><span class="o">.</span><span class="n">res</span><span class="p">)</span> \
                     <span class="ow">or</span> <span class="n">np</span><span class="o">.</span><span class="n">all</span><span class="p">(</span><span class="nb">abs</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">yf</span><span class="o">-</span><span class="n">y</span> <span class="o">&gt;</span> <span class="bp">self</span><span class="o">.</span><span class="n">res</span><span class="p">)):</span>
                 <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
-                    <span class="s1">&#39;The point is outside the coordinate grid&#39;</span>
+                    <span class="s1">'The point is outside the coordinate grid'</span>
                 <span class="p">)</span>
             <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">argmin</span><span class="p">(</span><span class="nb">abs</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">xf</span><span class="o">-</span><span class="n">x</span><span class="p">)</span><span class="o">**</span><span class="mi">2</span><span class="o">+</span><span class="nb">abs</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">yf</span><span class="o">-</span><span class="n">y</span><span class="p">)</span><span class="o">**</span><span class="mi">2</span><span class="p">)</span>
         <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">all</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="nb">abs</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">xf</span><span class="o">-</span><span class="n">xx</span><span class="p">)</span> <span class="k">for</span> <span class="n">xx</span> <span class="ow">in</span> <span class="n">x</span><span class="p">])</span> <span class="o">&gt;</span> <span class="bp">self</span><span class="o">.</span><span class="n">res</span><span class="p">)</span>\
                 <span class="ow">or</span> <span class="n">np</span><span class="o">.</span><span class="n">all</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="nb">abs</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">yf</span><span class="o">-</span><span class="n">yy</span><span class="p">)</span> <span class="k">for</span> <span class="n">yy</span> <span class="ow">in</span> <span class="n">y</span><span class="p">])</span> <span class="o">&gt;</span> <span class="bp">self</span><span class="o">.</span><span class="n">res</span><span class="p">):</span>
             <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
-                <span class="s1">&#39;The point is outside the coordinate grid&#39;</span>
+                <span class="s1">'The point is outside the coordinate grid'</span>
             <span class="p">)</span>
         <span class="n">ii</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span>
             <span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">argmin</span><span class="p">(</span>
@@ -1715,10 +1756,10 @@ document.write(`
                     <span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">)])</span>
         <span class="k">return</span> <span class="n">ii</span>
 
-    <span class="k">def</span> <span class="nf">_compute_sensitivity_kernels</span><span class="p">(</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_compute_sensitivity_kernels</span><span class="p">(</span>
         <span class="bp">self</span><span class="p">,</span> <span class="n">slat0</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">slon0</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">slat1</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span>
             <span class="n">slon1</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">t</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
-        <span class="sd">&quot;&quot;&quot;</span>
+<span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        Computes the sensitivity kernels of the station combinations station0</span>
 <span class="sd">        and station1.</span>
 
@@ -1748,7 +1789,7 @@ document.write(`
 <span class="sd">        :return: Weighted matrix holding the sensitivity kernel for station i</span>
 <span class="sd">            on grid j</span>
 <span class="sd">        :rtype: np.ndarray</span>
-<span class="sd">        &quot;&quot;&quot;</span>
+<span class="sd">        """</span>
         <span class="n">x0</span><span class="p">,</span> <span class="n">y0</span> <span class="o">=</span> <span class="n">geo2cart</span><span class="p">(</span><span class="n">slat0</span><span class="p">,</span> <span class="n">slon0</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">lat0</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">lon0</span><span class="p">)</span>
         <span class="n">x1</span><span class="p">,</span> <span class="n">y1</span> <span class="o">=</span> <span class="n">geo2cart</span><span class="p">(</span><span class="n">slat1</span><span class="p">,</span> <span class="n">slon1</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">lat0</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">lon0</span><span class="p">)</span>
         <span class="n">skernels</span> <span class="o">=</span> <span class="p">[]</span>
@@ -1768,46 +1809,51 @@ document.write(`
             <span class="bp">self</span><span class="o">.</span><span class="n">skernels</span><span class="p">[(</span><span class="n">xx0</span><span class="p">,</span> <span class="n">yy0</span><span class="p">,</span> <span class="n">xx1</span><span class="p">,</span> <span class="n">yy1</span><span class="p">,</span> <span class="n">t</span><span class="p">)]</span> <span class="o">=</span> <span class="n">skernels</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span>
         <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">skernels</span><span class="p">)</span>
 
-<div class="viewcode-block" id="DVGrid.plot"><a class="viewcode-back" href="../../../modules/API/API.html#seismic.monitor.spatial.DVGrid.plot">[docs]</a>    <span class="k">def</span> <span class="nf">plot</span><span class="p">(</span>
-        <span class="bp">self</span><span class="p">,</span> <span class="n">plot_stations</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span> <span class="n">cmap</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s1">&#39;seismic_r&#39;</span><span class="p">,</span>
+<div class="viewcode-block" id="DVGrid.plot">
+<a class="viewcode-back" href="../../../modules/API/API.html#seismic.monitor.spatial.DVGrid.plot">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">plot</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span> <span class="n">plot_stations</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span> <span class="n">cmap</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s1">'seismic_r'</span><span class="p">,</span>
         <span class="n">ax</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">mpl</span><span class="o">.</span><span class="n">axis</span><span class="o">.</span><span class="n">Axis</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">,</span>
             <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">mpl</span><span class="o">.</span><span class="n">axis</span><span class="o">.</span><span class="n">Axis</span><span class="p">:</span>
-        <span class="sd">&quot;&quot;&quot;</span>
+<span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        Simple heatplot of the dv/v grid in Cartesian coordinates.</span>
 
 <span class="sd">        :param plot_stations: plot station coordinates, defaults to True</span>
 <span class="sd">        :type plot_stations: bool, optional</span>
-<span class="sd">        :param cmap: Colormap to use, defaults to &#39;seismic&#39;</span>
+<span class="sd">        :param cmap: Colormap to use, defaults to 'seismic'</span>
 <span class="sd">        :type cmap: str, optional</span>
 <span class="sd">        :param ax: Axis to plot into, defaults to None</span>
 <span class="sd">        :type ax: Optional[mpl.axis.Axis], optional</span>
 <span class="sd">        :return: Returns the axis handle</span>
 <span class="sd">        :rtype: mpl.axis.Axis</span>
-<span class="sd">        &quot;&quot;&quot;</span>
+<span class="sd">        """</span>
         <span class="k">if</span> <span class="ow">not</span> <span class="n">ax</span><span class="p">:</span>
             <span class="n">plt</span><span class="o">.</span><span class="n">figure</span><span class="p">()</span>
             <span class="n">ax</span> <span class="o">=</span> <span class="n">plt</span><span class="o">.</span><span class="n">gca</span><span class="p">()</span>
         <span class="n">norm</span> <span class="o">=</span> <span class="n">mpl</span><span class="o">.</span><span class="n">colors</span><span class="o">.</span><span class="n">TwoSlopeNorm</span><span class="p">(</span><span class="n">vcenter</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
         <span class="nb">map</span> <span class="o">=</span> <span class="n">ax</span><span class="o">.</span><span class="n">imshow</span><span class="p">(</span>
-            <span class="o">-</span><span class="mi">100</span><span class="o">*</span><span class="n">np</span><span class="o">.</span><span class="n">flipud</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">vel_change</span><span class="p">),</span> <span class="n">interpolation</span><span class="o">=</span><span class="s1">&#39;none&#39;</span><span class="p">,</span>
+            <span class="o">-</span><span class="mi">100</span><span class="o">*</span><span class="n">np</span><span class="o">.</span><span class="n">flipud</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">vel_change</span><span class="p">),</span> <span class="n">interpolation</span><span class="o">=</span><span class="s1">'none'</span><span class="p">,</span>
             <span class="n">extent</span><span class="o">=</span><span class="p">[</span>
                 <span class="bp">self</span><span class="o">.</span><span class="n">xaxis</span><span class="o">.</span><span class="n">min</span><span class="p">(),</span> <span class="bp">self</span><span class="o">.</span><span class="n">xaxis</span><span class="o">.</span><span class="n">max</span><span class="p">(),</span> <span class="bp">self</span><span class="o">.</span><span class="n">yaxis</span><span class="o">.</span><span class="n">min</span><span class="p">(),</span>
                 <span class="bp">self</span><span class="o">.</span><span class="n">yaxis</span><span class="o">.</span><span class="n">max</span><span class="p">()],</span>
             <span class="n">cmap</span><span class="o">=</span><span class="n">cmap</span><span class="p">,</span> <span class="n">zorder</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">norm</span><span class="o">=</span><span class="n">norm</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
         <span class="k">if</span> <span class="n">plot_stations</span><span class="p">:</span>
             <span class="n">ax</span><span class="o">.</span><span class="n">scatter</span><span class="p">(</span>
-                <span class="bp">self</span><span class="o">.</span><span class="n">statx</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">staty</span><span class="p">,</span> <span class="n">marker</span><span class="o">=</span><span class="s1">&#39;v&#39;</span><span class="p">,</span> <span class="n">c</span><span class="o">=</span><span class="s1">&#39;k&#39;</span><span class="p">,</span> <span class="n">edgecolors</span><span class="o">=</span><span class="s1">&#39;white&#39;</span><span class="p">,</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">statx</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">staty</span><span class="p">,</span> <span class="n">marker</span><span class="o">=</span><span class="s1">'v'</span><span class="p">,</span> <span class="n">c</span><span class="o">=</span><span class="s1">'k'</span><span class="p">,</span> <span class="n">edgecolors</span><span class="o">=</span><span class="s1">'white'</span><span class="p">,</span>
                 <span class="n">s</span><span class="o">=</span><span class="mi">30</span><span class="p">)</span>
         <span class="n">plt</span><span class="o">.</span><span class="n">colorbar</span><span class="p">(</span>
-            <span class="nb">map</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="sa">r</span><span class="s1">&#39;$\frac</span><span class="si">{dv}{v}</span><span class="s1">$ [%]&#39;</span><span class="p">,</span> <span class="n">orientation</span><span class="o">=</span><span class="s1">&#39;horizontal&#39;</span><span class="p">)</span>
-        <span class="n">plt</span><span class="o">.</span><span class="n">xlabel</span><span class="p">(</span><span class="s1">&#39;Easting [km]&#39;</span><span class="p">)</span>
-        <span class="n">plt</span><span class="o">.</span><span class="n">ylabel</span><span class="p">(</span><span class="s1">&#39;Northing [km]&#39;</span><span class="p">)</span>
+            <span class="nb">map</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="sa">r</span><span class="s1">'$\frac</span><span class="si">{dv}{v}</span><span class="s1">$ [%]'</span><span class="p">,</span> <span class="n">orientation</span><span class="o">=</span><span class="s1">'horizontal'</span><span class="p">)</span>
+        <span class="n">plt</span><span class="o">.</span><span class="n">xlabel</span><span class="p">(</span><span class="s1">'Easting [km]'</span><span class="p">)</span>
+        <span class="n">plt</span><span class="o">.</span><span class="n">ylabel</span><span class="p">(</span><span class="s1">'Northing [km]'</span><span class="p">)</span>
         <span class="k">return</span> <span class="n">ax</span></div>
 
-<div class="viewcode-block" id="DVGrid.align_dvs_to_grid"><a class="viewcode-back" href="../../../modules/API/API.html#seismic.monitor.spatial.DVGrid.align_dvs_to_grid">[docs]</a>    <span class="k">def</span> <span class="nf">align_dvs_to_grid</span><span class="p">(</span>
+
+<div class="viewcode-block" id="DVGrid.align_dvs_to_grid">
+<a class="viewcode-back" href="../../../modules/API/API.html#seismic.monitor.spatial.DVGrid.align_dvs_to_grid">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">align_dvs_to_grid</span><span class="p">(</span>
         <span class="bp">self</span><span class="p">,</span> <span class="n">dvs</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">DV</span><span class="p">],</span> <span class="n">utc</span><span class="p">:</span> <span class="n">UTCDateTime</span><span class="p">,</span> <span class="n">steps</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span>
             <span class="n">corr_thres</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">save</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">|</span> <span class="nb">str</span> <span class="o">=</span> <span class="kc">False</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">List</span><span class="p">[</span><span class="n">DV</span><span class="p">]:</span>
-        <span class="sd">&quot;&quot;&quot;</span>
+<span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        Align dv/v curves to the forward model at a given time.</span>
 
 <span class="sd">        :param dvs: List of dv/v objects to align</span>
@@ -1823,36 +1869,40 @@ document.write(`
 <span class="sd">        :type save: bool | str, optional</span>
 <span class="sd">        :return: List of dv/v curves that have been aligned</span>
 <span class="sd">        :rtype: List[DV]</span>
-<span class="sd">        &quot;&quot;&quot;</span>
-        <span class="c1"># identifiy the dvs that have already been shifted earlier</span>
+<span class="sd">        """</span>
+        <span class="c1"># identify the dvs that have already been shifted earlier</span>
         <span class="c1"># and remove them from the list</span>
         <span class="n">dvs</span> <span class="o">=</span> <span class="p">[</span>
-            <span class="n">dv</span> <span class="k">for</span> <span class="n">dv</span> <span class="ow">in</span> <span class="n">dvs</span> <span class="k">if</span> <span class="n">dv</span><span class="o">.</span><span class="n">dv_processing</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">&#39;aligned&#39;</span><span class="p">,</span> <span class="kc">False</span><span class="p">)</span>
+            <span class="n">dv</span> <span class="k">for</span> <span class="n">dv</span> <span class="ow">in</span> <span class="n">dvs</span> <span class="k">if</span> <span class="n">dv</span><span class="o">.</span><span class="n">dv_processing</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'aligned'</span><span class="p">,</span> <span class="kc">False</span><span class="p">)</span>
             <span class="ow">is</span> <span class="kc">False</span><span class="p">]</span>
         <span class="c1"># 1. identify the dv/v curves that are available at the given time</span>
         <span class="n">dvs</span> <span class="o">=</span> <span class="p">[</span><span class="n">dv</span> <span class="k">for</span> <span class="n">dv</span> <span class="ow">in</span> <span class="n">dvs</span> <span class="k">if</span> <span class="n">dv_starts</span><span class="p">(</span><span class="n">dv</span><span class="p">,</span> <span class="n">utc</span><span class="p">,</span> <span class="n">corr_thres</span><span class="p">)]</span>
         <span class="k">if</span> <span class="ow">not</span> <span class="nb">len</span><span class="p">(</span><span class="n">dvs</span><span class="p">):</span>
             <span class="k">return</span> <span class="n">dvs</span>
-        <span class="c1"># Compute the foward value at each of the remaining dvs</span>
-        <span class="k">if</span> <span class="nb">hasattr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="s1">&#39;vel_change&#39;</span><span class="p">):</span>
+        <span class="c1"># Compute the forward value at each of the remaining dvs</span>
+        <span class="k">if</span> <span class="nb">hasattr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="s1">'vel_change'</span><span class="p">):</span>
             <span class="n">shifts</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">forward_model</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">vel_change</span><span class="p">,</span> <span class="n">dvs</span><span class="p">,</span> <span class="n">utc</span><span class="p">)</span>
             <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">any</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">isnan</span><span class="p">(</span><span class="n">shifts</span><span class="p">)):</span>
                 <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
-                    <span class="s1">&#39;The forward model returned nan values. why?&#39;</span>
-                    <span class="sa">f</span><span class="s1">&#39;utc: </span><span class="si">{</span><span class="n">utc</span><span class="si">}</span><span class="s1">&#39;</span><span class="p">)</span>
+                    <span class="s1">'The forward model returned nan values. why?'</span>
+                    <span class="sa">f</span><span class="s1">'utc: </span><span class="si">{</span><span class="n">utc</span><span class="si">}</span><span class="s1">'</span><span class="p">)</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="n">shifts</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">dvs</span><span class="p">))</span>
         <span class="c1"># Align the dv/v curves to the forward model</span>
         <span class="k">for</span> <span class="n">dv</span><span class="p">,</span> <span class="n">shift</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">dvs</span><span class="p">,</span> <span class="n">shifts</span><span class="p">):</span>
             <span class="n">align_dv_curves</span><span class="p">(</span><span class="n">dv</span><span class="p">,</span> <span class="n">utc</span><span class="p">,</span> <span class="n">steps</span><span class="p">,</span> <span class="n">shift</span><span class="p">)</span>
             <span class="k">if</span> <span class="n">save</span><span class="p">:</span>
-                <span class="n">dv</span><span class="o">.</span><span class="n">save</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">save</span><span class="p">,</span> <span class="sa">f</span><span class="s1">&#39;DV-</span><span class="si">{</span><span class="n">dv</span><span class="o">.</span><span class="n">stats</span><span class="o">.</span><span class="n">id</span><span class="si">}</span><span class="s1">.npz&#39;</span><span class="p">))</span>
-        <span class="k">return</span> <span class="n">dvs</span></div></div>
+                <span class="n">dv</span><span class="o">.</span><span class="n">save</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">save</span><span class="p">,</span> <span class="sa">f</span><span class="s1">'DV-</span><span class="si">{</span><span class="n">dv</span><span class="o">.</span><span class="n">stats</span><span class="o">.</span><span class="n">id</span><span class="si">}</span><span class="s1">.npz'</span><span class="p">))</span>
+        <span class="k">return</span> <span class="n">dvs</span></div>
+</div>
 
 
-<div class="viewcode-block" id="align_dv_curves"><a class="viewcode-back" href="../../../modules/API/API.html#seismic.monitor.spatial.align_dv_curves">[docs]</a><span class="k">def</span> <span class="nf">align_dv_curves</span><span class="p">(</span>
+
+<div class="viewcode-block" id="align_dv_curves">
+<a class="viewcode-back" href="../../../modules/API/API.html#seismic.monitor.spatial.align_dv_curves">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">align_dv_curves</span><span class="p">(</span>
         <span class="n">dv</span><span class="p">:</span> <span class="n">DV</span><span class="p">,</span> <span class="n">utc</span><span class="p">:</span> <span class="n">UTCDateTime</span><span class="p">,</span> <span class="n">steps</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">value</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.</span><span class="p">):</span>
-    <span class="sd">&quot;&quot;&quot;</span>
+<span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Align a dv/v curve to a given value at a given time.</span>
 
 <span class="sd">    :param dv: dv/v object to align</span>
@@ -1863,7 +1913,7 @@ document.write(`
 <span class="sd">    :type steps: int</span>
 <span class="sd">    :param value: Value to align the dv/v curve to, defaults to 0.</span>
 <span class="sd">    :type value: float, optional</span>
-<span class="sd">    &quot;&quot;&quot;</span>
+<span class="sd">    """</span>
     <span class="n">ii</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">argmin</span><span class="p">(</span><span class="nb">abs</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">dv</span><span class="o">.</span><span class="n">stats</span><span class="o">.</span><span class="n">corr_start</span><span class="p">)</span><span class="o">-</span><span class="n">utc</span><span class="p">))</span>
     <span class="c1"># to make it more stable we use the mean of the values around the</span>
     <span class="c1"># given time</span>
@@ -1871,8 +1921,8 @@ document.write(`
     <span class="c1"># dv time-series</span>
     <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">all</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">isnan</span><span class="p">(</span><span class="n">dv</span><span class="o">.</span><span class="n">value</span><span class="p">[</span><span class="n">ii</span><span class="p">])):</span>
         <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
-            <span class="s1">&#39;No time available.&#39;</span>
-            <span class="sa">f</span><span class="s1">&#39; dv: </span><span class="si">{</span><span class="n">dv</span><span class="o">.</span><span class="n">stats</span><span class="o">.</span><span class="n">id</span><span class="si">}</span><span class="s1">, utc: </span><span class="si">{</span><span class="n">utc</span><span class="si">}</span><span class="s1">&#39;</span><span class="p">)</span>
+            <span class="s1">'No time available.'</span>
+            <span class="sa">f</span><span class="s1">' dv: </span><span class="si">{</span><span class="n">dv</span><span class="o">.</span><span class="n">stats</span><span class="o">.</span><span class="n">id</span><span class="si">}</span><span class="s1">, utc: </span><span class="si">{</span><span class="n">utc</span><span class="si">}</span><span class="s1">'</span><span class="p">)</span>
     <span class="k">if</span> <span class="n">ii</span> <span class="o">&lt;</span> <span class="n">steps</span><span class="p">:</span>
         <span class="n">shift</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">nansum</span><span class="p">(</span>
             <span class="n">dv</span><span class="o">.</span><span class="n">value</span><span class="p">[:</span><span class="n">ii</span><span class="o">+</span><span class="n">steps</span><span class="o">+</span><span class="mi">1</span><span class="p">]</span><span class="o">*</span><span class="n">dv</span><span class="o">.</span><span class="n">corr</span><span class="p">[:</span><span class="n">ii</span><span class="o">+</span><span class="n">steps</span><span class="o">+</span><span class="mi">1</span><span class="p">])</span><span class="o">/</span><span class="n">np</span><span class="o">.</span><span class="n">nansum</span><span class="p">(</span>
@@ -1886,11 +1936,14 @@ document.write(`
             <span class="n">dv</span><span class="o">.</span><span class="n">value</span><span class="p">[</span><span class="n">ii</span><span class="o">-</span><span class="n">steps</span><span class="p">:</span><span class="n">ii</span><span class="o">+</span><span class="n">steps</span><span class="o">+</span><span class="mi">1</span><span class="p">]</span><span class="o">*</span><span class="n">dv</span><span class="o">.</span><span class="n">corr</span><span class="p">[</span>
                 <span class="n">ii</span><span class="o">-</span><span class="n">steps</span><span class="p">:</span><span class="n">ii</span><span class="o">+</span><span class="n">steps</span><span class="o">+</span><span class="mi">1</span><span class="p">])</span><span class="o">/</span><span class="n">np</span><span class="o">.</span><span class="n">nansum</span><span class="p">(</span><span class="n">dv</span><span class="o">.</span><span class="n">corr</span><span class="p">[</span><span class="n">ii</span><span class="o">-</span><span class="n">steps</span><span class="p">:</span><span class="n">ii</span><span class="o">+</span><span class="n">steps</span><span class="o">+</span><span class="mi">1</span><span class="p">])</span>
     <span class="n">dv</span><span class="o">.</span><span class="n">value</span> <span class="o">-=</span> <span class="n">shift</span><span class="o">-</span><span class="n">value</span>
-    <span class="n">dv</span><span class="o">.</span><span class="n">dv_processing</span><span class="p">[</span><span class="s1">&#39;aligned&#39;</span><span class="p">]</span> <span class="o">=</span> <span class="n">value</span></div>
+    <span class="n">dv</span><span class="o">.</span><span class="n">dv_processing</span><span class="p">[</span><span class="s1">'aligned'</span><span class="p">]</span> <span class="o">=</span> <span class="n">value</span></div>
 
 
-<div class="viewcode-block" id="dv_starts"><a class="viewcode-back" href="../../../modules/API/API.html#seismic.monitor.spatial.dv_starts">[docs]</a><span class="k">def</span> <span class="nf">dv_starts</span><span class="p">(</span><span class="n">dv</span><span class="p">:</span> <span class="n">DV</span><span class="p">,</span> <span class="n">utc</span><span class="p">:</span> <span class="n">UTCDateTime</span><span class="p">,</span> <span class="n">corr_thres</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
-    <span class="sd">&quot;&quot;&quot;</span>
+
+<div class="viewcode-block" id="dv_starts">
+<a class="viewcode-back" href="../../../modules/API/API.html#seismic.monitor.spatial.dv_starts">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">dv_starts</span><span class="p">(</span><span class="n">dv</span><span class="p">:</span> <span class="n">DV</span><span class="p">,</span> <span class="n">utc</span><span class="p">:</span> <span class="n">UTCDateTime</span><span class="p">,</span> <span class="n">corr_thres</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Check if a dv/v curve is available at a given time and if it has a</span>
 <span class="sd">    correlation value above a given threshold.</span>
 
@@ -1903,7 +1956,7 @@ document.write(`
 <span class="sd">    :return: True if the dv/v curve is available and has a correlation</span>
 <span class="sd">        value above the threshold</span>
 <span class="sd">    :rtype: bool</span>
-<span class="sd">    &quot;&quot;&quot;</span>
+<span class="sd">    """</span>
     <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">dv</span><span class="o">.</span><span class="n">value</span><span class="p">[</span><span class="n">dv</span><span class="o">.</span><span class="n">avail</span><span class="p">])</span> <span class="o">&lt;</span> <span class="mi">6</span><span class="p">:</span>
         <span class="k">return</span> <span class="kc">False</span>
     <span class="k">if</span> <span class="n">utc</span> <span class="o">&lt;</span> <span class="n">dv</span><span class="o">.</span><span class="n">stats</span><span class="o">.</span><span class="n">corr_start</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="ow">or</span> <span class="n">utc</span> <span class="o">&gt;</span> <span class="n">dv</span><span class="o">.</span><span class="n">stats</span><span class="o">.</span><span class="n">corr_end</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]:</span>
@@ -1912,6 +1965,7 @@ document.write(`
     <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">isnan</span><span class="p">(</span><span class="n">dv</span><span class="o">.</span><span class="n">corr</span><span class="p">[</span><span class="n">ii</span><span class="p">])</span> <span class="ow">or</span> <span class="n">dv</span><span class="o">.</span><span class="n">corr</span><span class="p">[</span><span class="n">ii</span><span class="p">]</span> <span class="o">&lt;</span> <span class="n">corr_thres</span><span class="p">:</span>
         <span class="k">return</span> <span class="kc">False</span>
     <span class="k">return</span> <span class="kc">True</span></div>
+
 </pre></div>
 
                 </article>
@@ -1941,8 +1995,8 @@ document.write(`
   </div>
   
   <!-- Scripts loaded after <body> so the DOM is not blocked -->
-  <script src="../../../_static/scripts/bootstrap.js?digest=dfe6caa3a7d634c4db9b"></script>
-<script src="../../../_static/scripts/pydata-sphinx-theme.js?digest=dfe6caa3a7d634c4db9b"></script>
+  <script defer src="../../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08"></script>
+<script defer src="../../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08"></script>
 
   <footer class="bd-footer">
 <div class="bd-footer__inner bd-page-width">
@@ -1953,7 +2007,7 @@ document.write(`
 
   <p class="copyright">
     
-      © Copyright 2025, The SeisMIC development team..
+      © Copyright 2026, The SeisMIC development team..
       <br/>
     
   </p>
@@ -1962,8 +2016,7 @@ document.write(`
         <div class="footer-item">
 
   <p class="sphinx-version">
-    Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> 5.3.0.
-    <br/>
+    Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> 9.1.1.
   </p>
 </div>
       
@@ -1975,7 +2028,8 @@ document.write(`
       
         <div class="footer-item">
 <p class="theme-version">
-  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.15.4.
+  <!-- # L10n: Setting the PST URL as an argument as this does not need to be localized -->
+  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.25.0.
 </p></div>
       
     </div>
