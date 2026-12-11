@@ -22,6 +22,13 @@ never released, so their changes are listed here.
     zero-phase quefrency band-pass as an alternative), energy or eq. 12
     normalisation, mean or median averaging (median by default), and a fast
     FFT path.
+  - Inter-station cross-spectra (`spec.combinations: 'between_stations'`,
+    optionally restricted with `spec.xcombinations`): the window spectra of
+    every channel are computed once per day on a common window grid and all
+    station pairs are formed from them.
+  - Warning when the fluctuating part of the spectra is undersampled along
+    the frequency axis (no zero padding), which biases the spectral dv/v
+    towards zero; `spec.mult: 4` avoids it.
   - New plotting functions for split spectrograms.
   - New tutorial notebook `examples/spectroscopy.ipynb`, including a
     comparison with coda-wave stretching.
@@ -65,6 +72,8 @@ never released, so their changes are listed here.
 - Stage timings per window are logged at INFO level.
 
 ### Fixed
+- Spectroscopy: same-station cross-spectra of channels whose traces start at
+  different samples crashed (`AttributeError` in `_common_span`).
 - Spectral dv/v: the stretch axis (`DV.second_axis`) is now ascending, so
   `DV.plot` shows the similarity matrix of spectral dv/v with positive dv/v up
   like the correlation-based dv/v (previously, the axis was inverted). DV files

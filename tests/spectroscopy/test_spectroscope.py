@@ -24,6 +24,7 @@ from obspy import UTCDateTime, Trace
 from seismic.monitor.dv import read_dv
 from seismic.spectroscopy.db import SpectrogramDataBase
 from seismic.spectroscopy.spectroscope import Spectroscope
+from seismic.spectroscopy.spectra import cross_spectrogram
 
 
 def spike_train(npts: int, seed: int = 1234) -> np.ndarray:
@@ -188,6 +189,25 @@ class TestSpectroscope(unittest.TestCase):
     def test_bulk(self):
         spec = self._spectroscope(self.options)
         spec.compute_velocity_change_bulk()
+
+    def test_quefrency_sampling_warning(self):
+        win = self.options['spec']['win_len']  # 51.2 s
+        split = {'method': 'gaussian', 'args': {'smooth': 1.0}}
+        # no zero padding: df = 1 / win_len -> undersampled
+        spec = self._spectroscope(self.options)
+        with self.assertWarns(UserWarning):
+            spec._check_quefrency_sampling(
+                np.arange(0, 10, 1 / win), split)
+        # zero padded by 4: no warning
+        spec = self._spectroscope(self.options)
+        with warnings.catch_warnings():
+            warnings.simplefilter('error')
+            spec._check_quefrency_sampling(
+                np.arange(0, 10, 1 / (4 * win)), split)
+            # a quefrency band-pass well below the Nyquist quefrency
+            spec._check_quefrency_sampling(
+                np.arange(0, 10, 1 / win),
+                {'method': 'bandpass', 'args': {'band': [4, 10]}})
 
     def _emulate_two_ranks(self, name, write_buffer_mb=None):
         # Emulate rank 0 of two ranks. The second rank returns no results.
@@ -606,8 +626,188 @@ class TestSpectroscopeOptions(unittest.TestCase):
         self.assertEqual(opts.get('amplitude_average'), 'amplitude')
 
 
-if __name__ == '__main__':
-    unittest.main()
+class TestSpectroscopeBetweenStations(unittest.TestCase):
+    """
+    Inter-station cross-spectra (``combinations: 'between_stations'``).
+    Two stations record the same noise source, each through its own
+    Green's function; both Green's functions are stretched on the last
+    day. The second station starts 0.5 s later to test the alignment of
+    the window grid.
+    """
+    eps = -0.02  # velocity change applied on the last day
+    offset = 0.5  # s, start time offset of the second station
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.tmpdir = tempfile.mkdtemp()
+        proj = os.path.join(cls.tmpdir, 'proj')
+        sds_root = os.path.join(proj, 'mseed')
+        fs = 20.
+        npts = int(3600 * fs)
+        ng = int(40 * fs)
+        t = np.arange(ng) / fs
+        gs = {'STA': spike_train(ng, seed=7), 'STB': spike_train(ng, seed=8)}
+        rng = np.random.default_rng(5)
+        cls.data = {}
+        for k in range(3):
+            noise = rng.standard_normal(npts + 2 * ng)
+            for sta, g in gs.items():
+                if k == 2:
+                    g = np.interp(t * (1 + cls.eps), t, g)
+                shift = int(cls.offset * fs) if sta == 'STB' else 0
+                data = np.convolve(noise, g)[ng + shift:ng + shift + npts]
+                # a little incoherent noise
+                data = data + 0.05 * np.std(data) * rng.standard_normal(
+                    npts)
+                tr = Trace(data.astype('float32'))
+                tr.stats.network = 'SY'
+                tr.stats.station = sta
+                tr.stats.channel = 'HHZ'
+                tr.stats.sampling_rate = fs
+                tr.stats.starttime = UTCDateTime(2016, 1, 1) + k * 86400 \
+                    + (cls.offset if sta == 'STB' else 0)
+                write_sds(tr, sds_root)
+                cls.data[(sta, k)] = tr
+
+        cls.options = {
+            'proj_dir': proj,
+            'log_subdir': 'log',
+            'log_level': 'WARNING',
+            'fig_subdir': 'figures',
+            'net': {'network': 'SY', 'station': '*', 'component': 'Z'},
+            'spec': {
+                'subdir': 'spectrograms',
+                'dv_subdir': 'vel_change_spec',
+                'plot_vel_change': False,
+                'sampling_rate': 20,
+                'win_len': 102.4,
+                'overlap': 0.5,
+                'n_avg': 4,
+                'combinations': 'between_stations',
+                'remove_response': False,
+                'freq_min': 1.5,
+                'freq_max': 5.0,
+                'stretch_range': 0.05,
+                'stretch_steps': 501,
+                'dt_ref': {'win_inc': 0, 'method': 'mean',
+                           'percentile': 50},
+                'read_start': '2016-01-01',
+                'read_end': '2016-01-04'},
+            'dv': {'start_date': '2016-01-01', 'end_date': '2016-01-04',
+                   'win_len': 86400, 'date_inc': 86400}}
+        cls._spectroscope(cls.options).compute_spectra()
+
+    @classmethod
+    def tearDownClass(cls) -> None:
+        shutil.rmtree(cls.tmpdir)
+
+    @staticmethod
+    def _spectroscope(options):
+        from seismic.trace_data.waveform import Store_Client
+        proj = options['proj_dir']
+        sc = Store_Client(
+            mock.MagicMock(), proj,
+            logparams={'loglevel': 'WARNING',
+                       'logdir': os.path.join(proj, 'log')})
+        return Spectroscope(options, store_client=sc)
+
+    def _read(self, options=None):
+        options = options or self.options
+        outf = os.path.join(
+            options['proj_dir'], options['spec']['subdir'],
+            'SY-SY.STA-STB.-.HHZ-HHZ.h5')
+        with SpectrogramDataBase(outf, mode='r') as sdb:
+            return sdb.get_spectrogram('SY-SY', 'STA-STB', '-', 'HHZ-HHZ')
+
+    def test_only_pair_files(self):
+        files = sorted(os.listdir(os.path.join(
+            self.options['proj_dir'], 'spectrograms')))
+        self.assertEqual(files, ['SY-SY.STA-STB.-.HHZ-HHZ.h5'])
+
+    def test_matches_direct_cross_spectrogram(self):
+        A, freqs, times = self._read()
+        t0 = UTCDateTime(2016, 1, 1)
+        day = (times >= t0.timestamp) & (times < t0.timestamp + 86400)
+        A = A[:, day]
+        times = times[day]
+        # windows start on the grid of STA (step 1024 samples); STB starts
+        # 10 samples later, so its first grid window is k = 1 and the
+        # first complete group of n_avg = 4 windows starts at k = 4
+        step, n_avg = 1024, 4
+        self.assertAlmostEqual(times[0] - t0.timestamp, n_avg * step / 20.)
+        # the Spectroscope detrends the whole trace before the FFT
+        da = self.data[('STA', 0)].copy().detrend('linear').data[
+            n_avg * step:]
+        db = self.data[('STB', 0)].copy().detrend('linear').data[
+            n_avg * step - 10:]
+        n = min(len(da), len(db))
+        A_ref, f_ref, _ = cross_spectrogram(
+            da[:n], db[:n], 20., 2048, 0.5, n_avg=n_avg, averaging='median',
+            dtype=np.float32)
+        np.testing.assert_allclose(freqs, f_ref)
+        nt = min(A.shape[1], A_ref.shape[1])
+        self.assertGreater(nt, 5)
+        np.testing.assert_allclose(
+            A[:, :nt], A_ref[:, :nt], rtol=1e-4,
+            atol=1e-4 * np.abs(A_ref).max())
+
+    def test_dv(self):
+        spec = self._spectroscope(self.options)
+        dv = spec.compute_velocity_change('SY-SY', 'STA-STB', '-', 'HHZ-HHZ')
+        self.assertEqual(len(dv.value), 3)
+        self.assertAlmostEqual(
+            dv.value[2] - dv.value[0], -self.eps, delta=0.005)
+
+    def test_xcombinations(self):
+        spec = self._spectroscope(self.options)
+        self.assertTrue(
+            spec._pair_requested('SY.STA..HHZ', 'SY.STB..HHZ'))
+        self.assertFalse(
+            spec._pair_requested('SY.STA..HHZ', 'SY.STA..HHN'))
+        spec.spec_options['xcombinations'] = ['SY-SY.STA-STC']
+        self.assertFalse(
+            spec._pair_requested('SY.STA..HHZ', 'SY.STB..HHZ'))
+        spec.spec_options['xcombinations'] = ['SY-SY.STB-STA']
+        self.assertTrue(
+            spec._pair_requested('SY.STA..HHZ', 'SY.STB..HHZ'))
+
+    def test_skip_existing(self):
+        spec = self._spectroscope(self.options)
+        t0 = UTCDateTime(2016, 1, 1).timestamp
+        self.assertEqual(
+            spec._expected_pair_keys(
+                [('SY', 'STA'), ('SY', 'STB')], t0, t0 + 86400),
+            {'SY-SY.STA-STB.-.HHZ-HHZ'})
+        # everything is already computed
+        self.assertEqual(spec._make_cross_station_task_list(), [])
+
+    def test_n_avg_1_warns(self):
+        options = dict(self.options)
+        options['spec'] = dict(
+            self.options['spec'], n_avg=1, subdir='spectrograms_navg1')
+        spec = self._spectroscope(options)
+        with self.assertWarns(UserWarning):
+            spec.compute_spectra()
+        A, _, _ = self._read(options)
+        self.assertGreater(A.shape[1], 0)
+
+
+class TestCommonSpan(unittest.TestCase):
+    def test_returns_traces_of_equal_length(self):
+        # partially overlapping traces (e.g., channels that start at
+        # different samples) are cut to their common span
+        from seismic.spectroscopy.spectroscope import _common_span
+        tr0 = Trace(np.arange(100, dtype=float))
+        tr1 = Trace(np.arange(100, dtype=float))
+        tr0.stats.sampling_rate = tr1.stats.sampling_rate = 10.
+        tr1.stats.starttime = tr0.stats.starttime + 1.03
+        pairs = _common_span(tr0, tr1)
+        self.assertEqual(len(pairs), 1)
+        ta, tb = pairs[0]
+        self.assertIsInstance(ta, Trace)
+        self.assertIsInstance(tb, Trace)
+        self.assertEqual(len(ta.data), len(tb.data))
+        self.assertGreater(len(ta.data), 80)
 
 
 if __name__ == '__main__':

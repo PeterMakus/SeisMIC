@@ -73,7 +73,8 @@ The spectroscopy is configured with the top-level ``spec`` block of the
         # 'median' (default) or 'mean' averaging of the spectra within
         # one time step
         averaging : 'median'
-        # 'single' or 'same_station' (cross-spectra of channel pairs)
+        # 'single', 'same_station' (cross-spectra of the channel pairs of
+        # one station), or 'between_stations' (inter-station cross-spectra)
         combinations : 'single'
         remove_response : False
         # --- optional, the defaults are shown ---
@@ -154,6 +155,14 @@ Further options of the spectrogram computation:
 * ``mult``: zero padding of the short-time FFT by an integer factor. This
   refines the frequency sampling (and raises the largest resolvable
   quefrency); the FFT length is rounded up to the next fast length.
+  The spectrum of a window of the length ``win_len`` contains fluctuations up
+  to the quefrency ``win_len``, but without padding only quefrencies up to
+  ``win_len / 2`` are resolved. The stretching then interpolates an
+  undersampled spectrum, which pulls the dv/v towards zero (values pinned at
+  exactly 0) and increases its scatter. ``mult: 4`` avoids this (a warning
+  is issued when the fluctuations are undersampled); alternatively, restrict
+  the fluctuations with the ``'bandpass'`` split to quefrencies well below
+  ``win_len / 2``.
 * ``fmax``: crop the spectrograms above this frequency (in Hz) before they
   are averaged and stored, which saves memory and disk space.
 * ``workers``, ``dtype``, ``chunk_size``: performance settings of the FFT
@@ -164,6 +173,46 @@ Further options of the spectrogram computation:
   with ``float64`` and changes the dv/v by much less than one stretch
   step. For ``combinations: 'same_station'``, the spectra of every channel
   are computed once and all channel pairs are formed from them.
+
+Inter-station cross-spectra
++++++++++++++++++++++++++++
+
+With ``combinations: 'between_stations'``, the Spectroscope computes the
+cross-spectrogram (eq. 16) of every pair of channels that belong to two
+different stations, e.g., for networks with spatially varying velocity
+changes (sec. 6.1 in Sens-Schoenfelder, 2026). The pairs can be restricted
+with ``xcombinations`` in the ``spec`` block, using the same syntax as
+``co.xcombinations`` (``NET0-NET1.STA0-STA1`` or
+``NET0-NET1.STA0-STA1.CHA0-CHA1``). The results are stored and processed
+like same-station cross-spectra, with combination codes in the file names
+(e.g., ``X9-X9.IR1-IR2.-.HHZ-HHZ.h5``), so
+:py:meth:`~seismic.spectroscopy.spectroscope.Spectroscope.compute_velocity_change`
+and the bulk computation work unchanged.
+
+.. code-block:: yaml
+
+    spec:
+        combinations : 'between_stations'
+        n_avg : 8
+        # optional: only these station pairs
+        # xcombinations : ['X9-X9.IR1-IR2', 'X9-X9.IR1-IR3']
+
+* The complex cross-spectra are averaged over ``n_avg`` windows *before*
+  the modulus is taken. For ``n_avg: 1``, the modulus is simply the product
+  of the two amplitude spectra and the inter-station phase is lost, so
+  choose ``n_avg > 1`` (a warning is issued otherwise).
+* The short-time windows of all stations lie on one common grid that starts
+  at the beginning of each day, so the window spectra of every channel are
+  computed once per day and all pairs are formed from them. Only groups of
+  ``n_avg`` windows that are complete at both stations are used. A
+  sub-sample time offset between two stations only adds a constant phase to
+  the cross-spectrum and does not change its modulus.
+* The work is distributed over the MPI ranks by day; every rank holds the
+  window spectra of all channels for one day (about 14 MB per channel and
+  day at 20 Hz with 102.4 s windows and 50 % overlap; less with ``fmax``),
+  and rank 0 writes the results (buffered with ``write_buffer_mb``).
+* Pairs and days that are already in the database are skipped, as for the
+  single-station spectrograms.
 
 The ``normalisation`` option selects how the fluctuating part is normalised
 before the stretch measurement: ``'eq12'`` (default, see above) or
