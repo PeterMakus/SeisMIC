@@ -13,6 +13,7 @@ Created: Friday, 16th April 2021 03:21:30 pm
 Last Modified: Thursday, 26th February 2026 12:19:41 pm
 '''
 import fnmatch
+import glob
 import os
 import re
 from typing import List
@@ -30,6 +31,7 @@ from seismic.correlate.stats import (
     HEADER_CONVENTION_SINCE)
 from seismic.correlate.stream import CorrStream, CorrTrace
 import seismic.utils.miic_utils as mu
+from seismic.utils.availability import rows_to_table
 
 hierarchy = '/{tag}/{network}/{station}/{location}/' \
     + '{channel}/{corr_st}/{corr_et}'
@@ -610,3 +612,104 @@ def co_to_hdf5(co: dict) -> dict:
     except KeyError:
         pass
     return coc
+
+
+def get_correlation_availability(
+    path: str, tag: str = '*', network: str = '*', station: str = '*',
+    location: str = '*', channel: str = '*',
+    starttime: UTCDateTime | None = None, endtime: UTCDateTime | None = None,
+        as_dataframe: bool = False):
+    """
+    Table of the correlations available in one or several correlation
+    databases (hdf5 files).
+
+    Only the group names inside the hdf5 files are read (neither the data
+    nor the headers), so this is fast even for large databases.
+
+    All codes are combined codes (e.g., ``'XN-XN'`` for network) and may
+    contain wildcards.
+
+    :param path: Directory holding the correlation files (i.e., the
+        ``subdir`` of the correlation options), a single file, or a glob
+        pattern matching several files.
+    :type path: str
+    :param tag: Tag, e.g. ``'subdivision'`` or ``'stack_86398'``,
+        defaults to '*'
+    :type tag: str, optional
+    :param network: Combined network code, defaults to '*'
+    :type network: str, optional
+    :param station: Combined station code, defaults to '*'
+    :type station: str, optional
+    :param location: Combined location code, defaults to '*'
+    :type location: str, optional
+    :param channel: Combined channel code, defaults to '*'
+    :type channel: str, optional
+    :param starttime: Ignore correlations ending before this time,
+        defaults to None
+    :type starttime: UTCDateTime | None, optional
+    :param endtime: Ignore correlations starting after this time,
+        defaults to None
+    :type endtime: UTCDateTime | None, optional
+    :param as_dataframe: Return a :class:`pandas.DataFrame` (requires
+        pandas) instead of a list of dictionaries. Defaults to False.
+    :type as_dataframe: bool, optional
+    :return: One row per correlation window with the columns ``file``,
+        ``tag``, ``network``, ``station``, ``location``, ``channel``,
+        ``starttime`` and ``endtime``.
+    :rtype: List[dict] or pandas.DataFrame
+
+    .. seealso::
+        :func:`~seismic.plot.plot_availability.plot_correlation_availability`
+        and :meth:`DBHandler.get_corr_options` for the processing parameters
+        stored in each file.
+    """
+    if os.path.isdir(path):
+        files = glob.glob(h5_FMTSTR.format(
+            dir=path, network=network, station=station, location=location,
+            channel=channel))
+    else:
+        files = glob.glob(path)
+    rows = []
+    for f in sorted(files):
+        try:
+            h5 = h5py.File(f, 'r')
+        except OSError:
+            warnings.warn(f'Could not open {f}. Skipping.')
+            continue
+        with h5:
+            for tg in fnmatch.filter(h5.keys(), tag):
+                if tg == 'co' or not isinstance(h5[tg], h5py.Group):
+                    continue
+                for path_, cst, cet in _walk_corr_groups(
+                        h5[tg], [network, station, location, channel]):
+                    try:
+                        cst, cet = UTCDateTime(cst), UTCDateTime(cet)
+                    except Exception:
+                        continue
+                    if (starttime is not None and cet <= starttime) or (
+                            endtime is not None and cst >= endtime):
+                        continue
+                    rows.append(dict(
+                        file=f, tag=tg, network=path_[0], station=path_[1],
+                        location=path_[2], channel=path_[3],
+                        starttime=cst, endtime=cet))
+    return rows_to_table(rows, as_dataframe)
+
+
+def _walk_corr_groups(group: h5py.Group, patterns: List[str], codes=()):
+    """
+    Yield (codes, corr_st, corr_et) for all correlations below ``group``
+    (a tag group), filtering the net/stat/loc/cha levels by ``patterns``.
+    """
+    if patterns:
+        for key in fnmatch.filter(group.keys(), patterns[0]):
+            sub = group[key]
+            if isinstance(sub, h5py.Group):
+                yield from _walk_corr_groups(
+                    sub, patterns[1:], codes + (key,))
+        return
+    # group is the channel group: corr_st/corr_et
+    for cst, sub in group.items():
+        if isinstance(sub, h5py.Group):
+            for cet in sub.keys():
+                yield codes, cst, cet
