@@ -135,27 +135,17 @@ class Correlator(logfactory.LoggingMPIBaseClass):
             "Warn logger has handler: {}".format(warnlog.hasHandlers())
         )
 
-        # DEPRECATION: preprocess_subdiv option
-        # Phase 1 (current): Warn when True, override to False
-        # Phase 2 (v0.6.0): Warn always, option ignored
-        # Phase 3 (v1.0.0): Remove option and code branches entirely
-        if "preprocess_subdiv" in options["co"]:
-            if options["co"]["preprocess_subdiv"]:
-                warn(
-                    "The parameter 'preprocess_subdiv' is deprecated and "
-                    "will be removed in version 1.0.0. It is now always "
-                    "treated as False. Using preprocess_subdiv=True may "
-                    "lead to unexpected behavior or deadlocks in MPI "
-                    "execution. Please remove this option from your "
-                    "configuration.",
-                    DeprecationWarning,
-                    stacklevel=2,
-                )
-            # Always set to False for safety
-            options["co"]["preprocess_subdiv"] = False
-        else:
-            # Default to False if not specified
-            options["co"]["preprocess_subdiv"] = False
+        # preprocess_subdiv was removed in 1.0.0; old parameter files
+        # may still contain it.
+        if options["co"].pop("preprocess_subdiv", None) is not None:
+            warn(
+                "The parameter 'preprocess_subdiv' was removed in SeisMIC "
+                "1.0.0 and is ignored. Streams are always preprocessed "
+                "before they are cut into correlation windows. Please "
+                "remove it from your configuration.",
+                DeprecationWarning,
+                stacklevel=2,
+            )
 
         if self.rank == 0:
             os.makedirs(self.corr_dir, exist_ok=True)
@@ -1003,24 +993,20 @@ class Correlator(logfactory.LoggingMPIBaseClass):
             # digitizers work at 24 bit anyways)
             mu.stream_require_dtype(st, np.float32)
 
-            # DEPRECATED: preprocess_subdiv is always False now
-            # TODO: Remove this if-check in version 1.0.0 and always
-            # preprocess here
-            if not self.options["preprocess_subdiv"]:
-                try:
-                    self.logger.debug("Preprocessing read_len stream...")
-                    st = preprocess_stream(
-                        st, self.store_client, startt, endt,
-                        tl, **self.options
-                    )
-                    self.logger.debug(
-                        "Finished preprocessing read_len stream.")
-                except Exception:
-                    self.logger.exception(
-                        "Stream preprocessing failed for "
-                        f"time {t} and stream {st}."
-                    )
-                    st = Stream()
+            try:
+                self.logger.debug("Preprocessing read_len stream...")
+                st = preprocess_stream(
+                    st, self.store_client, startt, endt,
+                    tl, **self.options
+                )
+                self.logger.debug(
+                    "Finished preprocessing read_len stream.")
+            except Exception:
+                self.logger.exception(
+                    "Stream preprocessing failed for "
+                    f"time {t} and stream {st}."
+                )
+                st = Stream()
 
             # Slice the stream in correlation length
             # -> Loop over correlation increments

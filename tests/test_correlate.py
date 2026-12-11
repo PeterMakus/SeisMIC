@@ -49,7 +49,6 @@ class TestCorrrelator(unittest.TestCase):
         self.param_example = paramfile
         with open(self.param_example) as file:
             self.options = yaml.load(file, Loader=yaml.FullLoader)
-        self.options["co"]["preprocess_subdiv"] = True
 
     @mock.patch("seismic.correlate.correlate.yaml.load")
     def test_filter_by_rcombis(
@@ -112,9 +111,12 @@ class TestCorrrelator(unittest.TestCase):
         open_mock.assert_has_calls([mock.call(file=self.param_example)])
 
     @mock.patch("seismic.correlate.correlate.yaml.load")
-    def test_deprecation_of_args(
+    def test_removed_preprocess_subdiv(
         self, yaml_mock, makedirs_mock, logging_mock, open_mock
     ):
+        # preprocess_subdiv was removed in 1.0.0; old parameter files that
+        # still set it get a warning
+        self.options["co"]["preprocess_subdiv"] = True
         yaml_mock.return_value = self.options
         sc_mock = mock.Mock(Store_Client)
         sc_mock.get_available_stations.return_value = []
