@@ -22,7 +22,7 @@ import numpy as np
 from obspy import UTCDateTime, Trace
 
 from seismic.monitor.dv import read_dv
-from seismic.spectroscopy.db import SpectrogramDataBase
+from seismic.spectroscopy.db import SpecDBHandler, SpectrogramDataBase
 from seismic.spectroscopy.spectroscope import Spectroscope
 
 
@@ -163,6 +163,22 @@ class TestSpectroscope(unittest.TestCase):
         self.assertEqual(dv_read.method, 'spectral')
         self.assertEqual(dv_read.value_type, 'stretch')
         np.testing.assert_array_equal(dv_read.value, dv.value)
+
+    def test_dv_independent_of_column_order(self):
+        # the time binning sorts unsorted spectrogram columns first
+        spec = self._spectroscope(self.options)
+        dv = spec.compute_velocity_change('SY', 'SYN', '-', 'HHE')
+        orig = SpecDBHandler.get_spectrogram
+
+        def shuffled(self_db, *args, **kwargs):
+            A, freqs, times = orig(self_db, *args, **kwargs)
+            order = np.random.default_rng(0).permutation(len(times))
+            return A[:, order], freqs, times[order]
+
+        with mock.patch.object(
+                SpecDBHandler, 'get_spectrogram', shuffled):
+            dv2 = spec.compute_velocity_change('SY', 'SYN', '-', 'HHE')
+        np.testing.assert_array_equal(dv2.value, dv.value)
 
     def test_multi_reference_dv(self):
         options = dict(self.options)
