@@ -178,6 +178,14 @@ Headers for spectrograms (spectral counterpart of CorrStats).
 seismic.plot
 ------------
 
+seismic.plot.plot_availability
+++++++++++++++++++++++++++++++
+Plot the availability of raw data, responses, and correlations.
+
+.. automodule:: seismic.plot.plot_availability
+    :members:
+    :show-inheritance:
+
 seismic.plot.plot_correlation
 +++++++++++++++++++++++++++++
 Plot Green's function estimations.
@@ -230,6 +238,14 @@ seismic.utils
 -------------
 
 Collection of tools
+
+seismic.utils.availability
+++++++++++++++++++++++++++
+Helpers for the data availability tables
+
+.. automodule:: seismic.utils.availability
+    :members:
+    :show-inheritance:
 
 seismic.utils.io
 ++++++++++++++++
