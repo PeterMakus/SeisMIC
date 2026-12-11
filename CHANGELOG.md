@@ -78,6 +78,11 @@ never released, so their changes are listed here.
 - FFT thread pools are sized from the cores allocated to the process
   (`os.sched_getaffinity`) instead of all cores of the node.
 - Stage timings per window are logged at INFO level.
+- Faster spectroscopy: with `n_avg = 1` the spectrogram skips the (no-op)
+  averaging step (about 5x faster per channel-day), and the binning into
+  the dv/v time windows slices the time-sorted spectrogram and uses
+  `np.median` instead of `np.nanmedian` when a bin has no gaps (about 2x
+  faster). Results are unchanged.
 
 ### Fixed
 - Output files are assigned to MPI ranks by a stable hash of their path, so

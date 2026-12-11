@@ -693,10 +693,15 @@ class Spectroscope(logfactory.LoggingMPIBaseClass):
         # bin the spectrogram into the calendar time windows
         averaging = self.spec_options.get('averaging', 'median')
         A_bin = np.full((A.shape[0], len(self.starttimes)), np.nan)
-        for k, (st, et) in enumerate(zip(self.starttimes, self.endtimes)):
-            ii = np.where((times >= st) & (times < et))[0]
-            if len(ii):
-                A_bin[:, k] = _average(A[:, ii], 1, averaging)
+        if np.any(np.diff(times) < 0):
+            order = np.argsort(times, kind='stable')
+            times, A = times[order], A[:, order]
+        # times are sorted: each bin is a slice (a view, no copy)
+        i0s = np.searchsorted(times, self.starttimes, side='left')
+        i1s = np.searchsorted(times, self.endtimes, side='left')
+        for k, (i0, i1) in enumerate(zip(i0s, i1s)):
+            if i1 > i0:
+                A_bin[:, k] = _average(A[:, i0:i1], 1, averaging)
         del A
 
         # split into smooth and fluctuating parts and normalise
