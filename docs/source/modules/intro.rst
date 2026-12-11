@@ -1,4 +1,12 @@
-.. image:: ../figures/seismic_logo_small.svg
+.. image:: ../figures/logo/seismic_logo.svg
+   :alt: SeisMIC logo
+   :width: 480px
+   :class: only-light
+
+.. image:: ../figures/logo/seismic_logo_dark.svg
+   :alt: SeisMIC logo
+   :width: 480px
+   :class: only-dark
 
 
 Introduction: Noise Interferometry with (Partial) Green's Function Retrieval

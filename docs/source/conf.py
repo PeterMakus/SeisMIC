@@ -112,8 +112,8 @@ html_static_path = ['_static']
 
 
 html_title = ""
-html_logo = "figures/seismic_logo_small.png"
-# html_favicon = "chapters/figures/favicon.ico"
+html_logo = "figures/logo/seismic_logo.svg"
+html_favicon = "figures/logo/favicon.ico"
 
 
 html_context = {
@@ -126,6 +126,11 @@ html_context = {
 
 html_theme_options = {
     "github_url": "https://github.com/PeterMakus/SeisMIC",
+    "logo": {
+        "image_light": "figures/logo/seismic_logo.svg",
+        "image_dark": "figures/logo/seismic_logo_dark.svg",
+        "alt_text": "SeisMIC",
+    },
     "use_edit_page_button": False,
     # "show_toc_level": 1,
     "collapse_navigation": True,

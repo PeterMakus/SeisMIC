@@ -1,4 +1,7 @@
-<img src="https://github.com/PeterMakus/SeisMIC/raw/main/docs/source/figures/seismic_logo_small.png" alt="SeisMIC logo" width="600"/>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://github.com/PeterMakus/SeisMIC/raw/main/docs/source/figures/logo/seismic_logo_dark.png">
+  <img src="https://github.com/PeterMakus/SeisMIC/raw/main/docs/source/figures/logo/seismic_logo.png" alt="SeisMIC logo" width="480"/>
+</picture>
 
 [![Build Status](https://github.com/PeterMakus/SeisMIC/actions/workflows/pytest.yaml/badge.svg)](https://github.com/PeterMakus/SeisMIC/actions/workflows/pytest.yaml?branch=main)
 [![Documentation Status](https://github.com/PeterMakus/SeisMIC/actions/workflows/deploy_gh_pages.yml/badge.svg)](https://github.com/PeterMakus/SeisMIC/actions/workflows/deploy_gh_pages.yml)
