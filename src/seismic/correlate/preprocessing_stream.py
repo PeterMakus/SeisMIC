@@ -93,10 +93,6 @@ def cos_taper(
     if taper_len <= 0:
         raise ValueError('Taper length must be larger than 0 s')
     if taper_at_masked:
-        if lossless:
-            warn(
-                'Tapering lossless at masked values is not supported',
-                UserWarning)
         st = tr.split()
         st = cos_taper_st(st, taper_len, False, False)
         st = st.merge()
@@ -224,7 +220,7 @@ def stream_mask_at_utc(
     Mask the Data in the Stream between the times given by ``starts`` and
     ``ends`` or between ``starts`` and ``starts``+``masklen``.
 
-    :param st: Input Strem to be tapered
+    :param st: Input Stream to be tapered
     :type st: Stream
     :param starts: Start-time (in UTC) that the masked values should start from
     :type starts: List[UTCDateTime]

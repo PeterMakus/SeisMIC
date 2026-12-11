@@ -9,6 +9,7 @@ on:
   pull_request:
     branches:
       - main
+      - dev
 
 jobs:
 
@@ -19,59 +20,33 @@ jobs:
 
       # https://github.com/marketplace/actions/checkout
       - name: Start actions
-        uses: actions/checkout@v2
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
           lfs: true
 
-      # Cache Conda environment installattion
-      - name: Cache conda
-        uses: actions/cache@v4
-        env:
-          # Increase this value to reset cache if etc/example-environment.yml has not changed
-          CACHE_NUMBER: 2
+      # ubuntu-latest no longer ships conda; a plain pip env is enough to
+      # build the docs. The mpich wheel provides the MPI library that
+      # mpi4py needs, so autodoc can import all modules.
+      - name: Set up Python
+        uses: actions/setup-python@v6
         with:
-          path: ~/conda_pkgs_dir
-          key:
-            ${{ runner.os }}-conda-${{ env.CACHE_NUMBER }}-${{
-            hashFiles('environment.yml') }}
-      
-      # Setting Up Cache pip installations
-      - name: Cache pip
-        uses: actions/cache@v4
-        with:
-          path: ~/.cache/pip
-          key: ${{ runner.os }}-pip-${{ hashFiles('requirements.txt') }}
-          restore-keys: |
-            ${{ runner.os }}-pip-
-            ${{ runner.os }}-
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: pyproject.toml
+
       - name: Prepare Environment
-        shell: bash -l {0}
         run: |
-            # Parse environment.yml to extract conda dependencies
-            CONDA_DEPS=$(grep "^  - " environment.yml | \
-            grep -v "pip:" | \
-            sed 's/^  - //' | \
-            tr '\n' ' ')
-            
-            # Create environment, explicitly skipping gdk-pixbuf
-            conda create -n seismic --no-scripts -y -c conda-forge $CONDA_DEPS
-            
-            # Activate and install pip packages
-            conda activate seismic
-            pip install -q sphinx<6.0 pydata-sphinx-theme sphinx-copybutton sphinxcontrib-mermaid obspy==1.51
-            pip install -q -e .
-      
-      # To keep Conda activated you have to use 'shell: bash -l {0}' line
-      # To specifiy the shell
-      - name: INFO using bash shell
-        shell: bash -l {0}
-        run: |
-          conda info
-          conda list
-      
+            python -m pip install --upgrade pip
+            pip install mpich
+            pip install -e ".[docs]"
+            pip list
+
       - name: Make Docs
-        shell: bash -l {0}
+        env:
+          # The runners have an InfiniBand-like NIC that MPICH's UCX layer
+          # fails to open at MPI_Init; stick to shared memory and TCP.
+          UCX_TLS: self,sm,tcp
         run: |
           cd docs/
           make html
@@ -80,12 +55,14 @@ jobs:
       # Great extra actions to compose with:
       # Create an artifact of the html output.
       - name: Upload Artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: DocumentationHTML
           path: docs/_build/html/
 
+      # Only deploy on pushes to main; pull requests just build the docs.
       - name: Commit documentation changes
+        if: github.event_name == 'push'
         shell: bash -l {0}
         run: |
           git clone https://github.com/PeterMakus/SeisMIC.git --branch gh-pages --single-branch gh-pages
@@ -101,6 +78,7 @@ jobs:
 
       # Push the changes
       - name: Push changes
+        if: github.event_name == 'push'
         uses: ad-m/github-push-action@master
         with:
           branch: gh-pages

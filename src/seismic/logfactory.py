@@ -128,7 +128,7 @@ class LoggingMPIBaseClass():
         :class:`seismic.correlate.correlate.Correlator` or
         class:`seismic.monitor.Monitor`. It must be initialized early in the
         __init__() function of the derived class. The logger is set up with the
-        function :func:`set_logger`. In the child classes it is recommened to
+        function :func:`set_logger`. In the child classes it is recommended to
         derive the arguments of :func:`set_logger` from the user parameters
         dict (or yaml file), e.g. the log level and directory. The filename
         format is currently fixed and not derived from the user parameters.
@@ -179,14 +179,39 @@ class LoggingMPIBaseClass():
         self.logger.parent.setLevel(loglvl)
         logging.captureWarnings(True)
 
+    def _replace_stale_file_handler(self):
+        """
+        Replace a default file handler on the parent logger that points to
+        a different log file.
+
+        All subclasses of this class attach their handlers to the same
+        (shared) parent logger. If another class was configured first, its
+        default file handler is still attached and would swallow the log
+        messages of this class. Remove and close such a stale handler so
+        that a new default file handler for ``self.logfilename`` can be
+        attached instead.
+        """
+        _logger = self.logger.parent
+        for h in list(_logger.handlers):
+            if h.name != HANDLERNAME_FILE:
+                continue
+            if not isinstance(h, logging.FileHandler):
+                continue
+            if h.baseFilename != os.path.abspath(self.logfilename):
+                _logger.removeHandler(h)
+                h.close()
+
     def _set_check_default_handlers(self):
-        if not self._default_handlers_set:
-            loglvl = self.logger.parent.getEffectiveLevel()
-            set_fileHandler(self.logger.parent, self.logfilename,
+        _logger = self.logger.parent
+        loglvl = _logger.getEffectiveLevel()
+        self._replace_stale_file_handler()
+        handlers = get_handlers_by_name(_logger)
+        if HANDLERNAME_FILE not in handlers:
+            set_fileHandler(_logger, self.logfilename,
                             loglvl, HANDLERNAME_FILE)
-            set_consoleHandler(self.logger.parent, loglvl,
-                               HANDLERNAME_CONSOLE)
-        remove_duplicate_handlers(self.logger.parent)
+        if HANDLERNAME_CONSOLE not in handlers:
+            set_consoleHandler(_logger, loglvl, HANDLERNAME_CONSOLE)
+        remove_duplicate_handlers(_logger)
 
         self.logger.debug("ID of core {:01d} is {:d}".format(
             self.rank, id(self.comm)))

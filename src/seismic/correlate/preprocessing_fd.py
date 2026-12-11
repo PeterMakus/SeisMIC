@@ -30,7 +30,7 @@ def FDfilter(B: np.ndarray, args: dict, params: dict) -> np.ndarray:
     """
     Filter Fourier-transformed data
 
-    Filter Fourier tranformed data by tapering in frequency domain. The `args`
+    Filter Fourier transformed data by tapering in frequency domain. The `args`
     dictionary is supposed to contain the key `flimit` with a value that is a
     four element list or tuple defines the corner frequencies (f1, f2, f3, f4)
     in Hz of the cosine taper which is one between f2 and f3 and tapers to zero
@@ -42,7 +42,7 @@ def FDfilter(B: np.ndarray, args: dict, params: dict) -> np.ndarray:
     :type args: dictionary
     :param args: arguments dictionary as described above
     :type params: dictionary
-    :param params: params['freqs'] contains an array with the freqency values
+    :param params: params['freqs'] contains an array with the frequency values
         of the samples in `B`
 
     :rtype: numpy.ndarray
@@ -51,7 +51,7 @@ def FDfilter(B: np.ndarray, args: dict, params: dict) -> np.ndarray:
     args = deepcopy(args)
     args.update({'freqs': params['freqs']})
     tap = osignal.invsim.cosine_taper(B.shape[1], **args)
-    B *= np.tile(np.atleast_2d(tap), (B.shape[0], 1))
+    B *= tap
     return B
 
 
@@ -62,8 +62,8 @@ def FDsignBitNormalization(
 
     Divides each sample by its amplitude resulting in trace with amplidues of
     (-1, 0, 1). As this operation is done in frequency domain it requires two
-    Fourier transforms and is thus quite costly but alows to be performed
-    after other steps of frequency domain procesing e.g. whitening.
+    Fourier transforms and is thus quite costly but can be performed
+    after other steps of frequency domain processing e.g. whitening.
 
 
     :type B: numpy.ndarray

@@ -14,7 +14,6 @@ Last Modified: Monday, 4th March 2024 02:44:41 pm
 from datetime import datetime
 from typing import Tuple, List
 import os
-import locale
 
 import matplotlib as mpl
 from matplotlib import pyplot as plt
@@ -22,7 +21,7 @@ from matplotlib import dates as mdates
 import numpy as np
 from obspy import UTCDateTime
 
-from seismic.plot.plot_utils import set_mpl_params
+from seismic.plot.plot_utils import set_mpl_params, set_english_locale
 
 
 def plot_fancy_dv(
@@ -51,10 +50,7 @@ def plot_fancy_dv(
     ax.set_ylim(ylim)
     plt.ylabel(r'$\frac{dv}{v}$ [%]')
     plt.grid(True, axis='y')
-    try:
-        locale.setlocale(locale.LC_ALL, "en_GB.utf8")
-    except locale.Error:  # for Mac
-        locale.setlocale(locale.LC_ALL, "en_GB.utf-8")
+    set_english_locale()
     ax.xaxis.set_major_formatter(mdates.DateFormatter(dateformat))
     plt.xticks(rotation=25)
 
@@ -168,19 +164,27 @@ def plot_technical_dv(
     if (value_type == 'stretch') and (method == 'single_ref'):
 
         tit = "Single reference dv/v"
-        # Find order of magnitude of max strech
+        # Find order of magnitude of max stretch
         oom = -int(np.floor(np.log10(stretch_vect.max()/5)))
         dv_tick_delta = round(stretch_vect.max()/5, oom)
         dv_y_label = "dv/v"
         # plotting velocity requires to flip the stretching axis
     elif (value_type == 'stretch') and (method == 'multi_ref'):
 
-        # Find order of magnitude of max strech
+        # Find order of magnitude of max stretch
         oom = -int(np.floor(np.log10(stretch_vect.max()/5)))
         tit = "Multi reference dv/v"
         dv_tick_delta = round(stretch_vect.max()/5, oom)
         dv_y_label = "dv/v"
         # plotting velocity requires to flip the stretching axis
+    elif (value_type == 'stretch') and (method == 'spectral'):
+
+        # Spectral dv/v (ambient noise spectroscopy) has the same value
+        # convention as the stretching methods
+        oom = -int(np.floor(np.log10(stretch_vect.max()/5)))
+        tit = "Spectral dv/v"
+        dv_tick_delta = round(stretch_vect.max()/5, oom)
+        dv_y_label = "dv/v"
     elif (value_type == 'shift') and (method == 'time_shift'):
 
         tit = "Time shift"

@@ -109,10 +109,11 @@ class DV(object):
         kwargs = mu.save_header_to_np_array(self.stats)
         if self.dv_processing is not None and len(self.dv_processing):
             kwargs.update({
-                'freq_min': self.dv_processing['freq_min'],
-                'freq_max': self.dv_processing['freq_max'],
-                'tw_len': self.dv_processing['tw_len'],
-                'tw_start': self.dv_processing['tw_start'],
+                'freq_min': self.dv_processing.get('freq_min', 0),
+                'freq_max': self.dv_processing.get('freq_max', 0),
+                # lapse time windows are meaningless for spectral dvs
+                'tw_len': self.dv_processing.get('tw_len', 0.),
+                'tw_start': self.dv_processing.get('tw_start', 0.),
                 'sides': self.dv_processing.get('sides', 'unknown'),
                 'aligned': self.dv_processing.get('aligned', False)
             })

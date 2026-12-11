@@ -67,6 +67,12 @@ class Monitor(logfactory.LoggingMPIBaseClass):
         super().__init__()
         self.set_logger(loglvl, logdir)
         warnlog = logging.getLogger('py.warnings')
+        # Do not keep a stale (potentially closed) default file handler from
+        # a previously configured class around
+        for h in list(warnlog.handlers):
+            if isinstance(h, logging.FileHandler) \
+                    and h.name == logfactory.HANDLERNAME_FILE:
+                warnlog.removeHandler(h)
         warnlog.addHandler([h for h in self.logger.parent.handlers if
                             isinstance(h, logging.FileHandler)][0])
         self.logger.debug('Warn logger has handler: {}'.format(
@@ -150,7 +156,7 @@ class Monitor(logfactory.LoggingMPIBaseClass):
         Meaning, several processes of this method can be started via MPI
         and the method
         :meth:`~seismic.monitor.monitor.Monitor.compute_velocity_change_bulk`,
-        which is the function that should rather be acessed than this one.
+        which is the function that should rather be accessed than this one.
         Data will be written into the defined dv folder and plotted if this
         option was previously set to True.
 
@@ -439,7 +445,7 @@ class Monitor(logfactory.LoggingMPIBaseClass):
                     dvs.append(read_dv(f))
                 except Exception:
                     self.logger.exception(
-                        'An unexpected error has ocurred '
+                        'An unexpected error has occurred '
                         + 'while reading file %s.' % f)
                 # Remove so they are not processed again
                 infiles.remove(f)
@@ -898,7 +904,7 @@ def correct_time_shift_several(dvs: List[DV], method: str, n_overlap: int):
     Suppose you have a number of dv/v time series from the same location,
     but station codes changed several times. To stitch these together,
     this code will iteratively shift each progressive time-series to the
-    shift of the end of its precessor.
+    shift of the end of its predecessor.
 
     .. note::
         The shifting correction happens in-place.

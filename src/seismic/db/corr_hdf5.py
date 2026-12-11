@@ -13,6 +13,7 @@ Created: Friday, 16th April 2021 03:21:30 pm
 Last Modified: Thursday, 26th February 2026 12:19:41 pm
 '''
 import fnmatch
+import glob
 import os
 import re
 from typing import List
@@ -25,8 +26,12 @@ from obspy.core.utcdatetime import UTCDateTime
 from obspy.core import Stats
 import h5py
 
+from seismic.correlate.stats import (
+    HEADER_CONVENTION_LEGACY_MARKER, HEADER_CONVENTION_MARKER,
+    HEADER_CONVENTION_SINCE)
 from seismic.correlate.stream import CorrStream, CorrTrace
 import seismic.utils.miic_utils as mu
+from seismic.utils.availability import rows_to_table
 
 hierarchy = '/{tag}/{network}/{station}/{location}/' \
     + '{channel}/{corr_st}/{corr_et}'
@@ -43,12 +48,13 @@ class DBHandler(h5py.File):
         **Should not be accessed directly. Access
         :class:`~seismic.db.corr_hdf5.CorrelationDataBase` instead.**
 
-    Child object of :class:`h5py.File` and inherets all its attributes and
+    Child object of :class:`h5py.File` and inherits all its attributes and
     functions in addition to functions that are particularly useful for noise
     correlations.
     """
     def __init__(self, path, mode, compression, co, force):
         super(DBHandler, self).__init__(path, mode=mode)
+        self._check_header_convention()
         if isinstance(compression, str):
             self.compression = re.findall(r'(\w+?)(\d+)', compression)[0][0]
             if self.compression != 'gzip':
@@ -94,6 +100,59 @@ class DBHandler(h5py.File):
 
     def _close(self):
         self.close()
+
+    def _check_header_convention(self):
+        """
+        Mark files written by SeisMIC >= 0.8.0 and warn when opening a file
+        that predates the header convention change.
+
+        Since SeisMIC 0.8.0, the geographical headers ``stla``/``stlo``/
+        ``stel`` and ``evla``/``evlo``/``evel`` of correlation traces follow
+        the convention that the FIRST station in the combination id
+        (``NET0.ST0``) is the virtual event (see
+        :class:`~seismic.correlate.stats.CorrStats`).
+        Files written by older versions store the inverse definition and are
+        not distinguishable by their headers alone. Hence, new files are
+        marked with :data:`~seismic.correlate.stats.HEADER_CONVENTION_MARKER`,
+        legacy files opened in write mode are marked as ``'<0.8.0'`` (so the
+        warning fires only once per file), and opening a legacy file in read
+        mode raises a warning.
+        """
+        # Guard only the initial attribute probe: file handlers that are
+        # not fully initialized (e.g., tests that patch
+        # h5py.File.__init__) raise here. The warn-and-mark logic below
+        # runs unguarded so that genuine attribute errors surface.
+        try:
+            has_marker = 'header_convention' in self.attrs
+        except (AttributeError, KeyError):
+            # The check is purely informational and must never prevent
+            # opening the database.
+            return
+        if has_marker:
+            return
+        if len(self):
+            # File contains data, but no marker: it was written by
+            # SeisMIC < 0.8.0
+            warnings.warn(
+                f'The correlation file {self.filename} does not contain '
+                f'a header convention marker and was most likely written '
+                f'by SeisMIC < {HEADER_CONVENTION_SINCE}. In versions < '
+                f'{HEADER_CONVENTION_SINCE}, the geographical headers '
+                'stla/stlo/stel and evla/evlo/evel use the INVERSE '
+                'definition (the second station of the combination is '
+                f'the virtual event). SeisMIC >= '
+                f'{HEADER_CONVENTION_SINCE} '
+                'interprets them with the new definition. See the '
+                'CorrStats docstring for details.',
+                UserWarning)
+            if self.mode != 'r':
+                # Record the legacy convention so that this warning is
+                # emitted only once for this file
+                self.attrs['header_convention'] = (
+                    HEADER_CONVENTION_LEGACY_MARKER)
+        elif self.mode != 'r':
+            # Fresh file: mark it as following the 0.8.0 convention
+            self.attrs['header_convention'] = HEADER_CONVENTION_MARKER
 
     def add_corr_options(self, co: dict):
         sco = str(co_to_hdf5(co))
@@ -308,7 +367,7 @@ omitted." % path, category=UserWarning)
         :param channel: Channel code (combined), wildcards allowed,
             defaults to '*'
         :type channel: str, optional
-        :return: A dictionary holding the availabe starttimes for each channel
+        :return: A dictionary holding the available starttimes for each channel
             combination
         :rtype: dict
         """
@@ -387,9 +446,9 @@ class CorrelationDataBase(object):
             that the arrays should be saved with. 'gzip3' tends to perform
             well, else you could choose 'gzipx' where x is a digit between
             1 and 9 (i.e., 9 is the highest compression) or None for fastest
-            perfomance, defaults to 'gzip3'.
+            performance, defaults to 'gzip3'.
         :type compression: str, optional
-        :param _force: allow differnt correlation options, defaults to False
+        :param _force: allow different correlation options, defaults to False
         :type _force: bool, optional
 
         .. warning::
@@ -533,19 +592,124 @@ def read_hdf5_header(dataset: h5py.Dataset) -> Stats:
 
 def co_to_hdf5(co: dict) -> dict:
     assert isinstance(co, dict)
-    coc = deepcopy(co)
-    remk = [
-        'subdir', 'read_start', 'read_end', 'read_len', 'read_inc',
-        'combination_method', 'combinations', 'starttime',
-        'xcombinations', 'preprocess_subdiv', 'allow_different_params']
-    for key in remk:
+    # Drop the bulky keys before the deep copy: the O(N^2) combinations
+    # list dominates the copy cost, and this function runs on every
+    # database open during the write cycle.
+    coc = {k: v for k, v in co.items()}
+    for key in [
+            'subdir', 'read_start', 'read_end', 'read_len', 'read_inc',
+            'combination_method', 'combinations', 'starttime',
+            'xcombinations', 'preprocess_subdiv',
+            'allow_different_params']:
         coc.pop(key, None)
-        coc['corr_args'].pop('combinations', None)
-        coc['subdivision'].pop('recombine_subdivision', None)
-        coc['subdivision'].pop('delete_subdivision', None)
+    coc = deepcopy(coc)
+    coc['corr_args'].pop('combinations', None)
+    coc['subdivision'].pop('recombine_subdivision', None)
+    coc['subdivision'].pop('delete_subdivision', None)
     try:
         [coc['preProcessing'].remove(step) for step in coc['preProcessing']
             if 'stream_mask_at_utc' in step['function']]
     except KeyError:
         pass
     return coc
+
+
+def get_correlation_availability(
+    path: str, tag: str = '*', network: str = '*', station: str = '*',
+    location: str = '*', channel: str = '*',
+    starttime: UTCDateTime | None = None, endtime: UTCDateTime | None = None,
+        as_dataframe: bool = False):
+    """
+    Table of the correlations available in one or several correlation
+    databases (hdf5 files).
+
+    Only the group names inside the hdf5 files are read (neither the data
+    nor the headers), so this is fast even for large databases.
+
+    All codes are combined codes (e.g., ``'XN-XN'`` for network) and may
+    contain wildcards.
+
+    :param path: Directory holding the correlation files (i.e., the
+        ``subdir`` of the correlation options), a single file, or a glob
+        pattern matching several files.
+    :type path: str
+    :param tag: Tag, e.g. ``'subdivision'`` or ``'stack_86398'``,
+        defaults to '*'
+    :type tag: str, optional
+    :param network: Combined network code, defaults to '*'
+    :type network: str, optional
+    :param station: Combined station code, defaults to '*'
+    :type station: str, optional
+    :param location: Combined location code, defaults to '*'
+    :type location: str, optional
+    :param channel: Combined channel code, defaults to '*'
+    :type channel: str, optional
+    :param starttime: Ignore correlations ending before this time,
+        defaults to None
+    :type starttime: UTCDateTime | None, optional
+    :param endtime: Ignore correlations starting after this time,
+        defaults to None
+    :type endtime: UTCDateTime | None, optional
+    :param as_dataframe: Return a :class:`pandas.DataFrame` (requires
+        pandas) instead of a list of dictionaries. Defaults to False.
+    :type as_dataframe: bool, optional
+    :return: One row per correlation window with the columns ``file``,
+        ``tag``, ``network``, ``station``, ``location``, ``channel``,
+        ``starttime`` and ``endtime``.
+    :rtype: List[dict] or pandas.DataFrame
+
+    .. seealso::
+        :func:`~seismic.plot.plot_availability.plot_correlation_availability`
+        and :meth:`DBHandler.get_corr_options` for the processing parameters
+        stored in each file.
+    """
+    if os.path.isdir(path):
+        files = glob.glob(h5_FMTSTR.format(
+            dir=path, network=network, station=station, location=location,
+            channel=channel))
+    else:
+        files = glob.glob(path)
+    rows = []
+    for f in sorted(files):
+        try:
+            h5 = h5py.File(f, 'r')
+        except OSError:
+            warnings.warn(f'Could not open {f}. Skipping.')
+            continue
+        with h5:
+            for tg in fnmatch.filter(h5.keys(), tag):
+                if tg == 'co' or not isinstance(h5[tg], h5py.Group):
+                    continue
+                for path_, cst, cet in _walk_corr_groups(
+                        h5[tg], [network, station, location, channel]):
+                    try:
+                        cst, cet = UTCDateTime(cst), UTCDateTime(cet)
+                    except Exception:
+                        continue
+                    if (starttime is not None and cet <= starttime) or (
+                            endtime is not None and cst >= endtime):
+                        continue
+                    rows.append(dict(
+                        file=f, tag=tg, network=path_[0], station=path_[1],
+                        location=path_[2], channel=path_[3],
+                        starttime=cst, endtime=cet))
+    return rows_to_table(rows, as_dataframe)
+
+
+def _walk_corr_groups(group: h5py.Group, patterns: List[str], codes=()):
+    """
+    Yield (codes, corr_st, corr_et) for all correlations below ``group``
+    (a tag group), filtering the net/stat/loc/cha levels by ``patterns``.
+    """
+    if patterns:
+        for key in fnmatch.filter(group.keys(), patterns[0]):
+            sub = group[key]
+            if isinstance(sub, h5py.Group):
+                yield from _walk_corr_groups(
+                    sub, patterns[1:], codes + (key,))
+        return
+    # group is the channel group: corr_st/corr_et
+    for cst, sub in group.items():
+        if isinstance(sub, h5py.Group):
+            for cet in sub.keys():
+                yield codes, cst, cet

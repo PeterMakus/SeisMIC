@@ -8,10 +8,24 @@
    Peter Makus (makus@gfz-potsdam.de)
 
 Created: Monday, 5th July 2021 02:44:13 pm
-Last Modified: Monday, 30th January 2023 02:26:32 pm
+Last Modified: Monday, 19th October 2026 01:40:17 pm
 '''
 from obspy.core.util import AttribDict
 from obspy import UTCDateTime
+
+#: Since this version, the geographical headers of correlation traces
+#: (``stla``/``stlo``/``stel`` and ``evla``/``evlo``/``evel``) follow the
+#: convention that the FIRST station of a combination is the virtual event
+#: (see :class:`CorrStats`). Older versions used the inverse definition.
+HEADER_CONVENTION_SINCE = '0.8.0'
+#: Value of the ``header_convention`` file attribute that marks correlation
+#: archives following the convention introduced with
+#: :data:`HEADER_CONVENTION_SINCE`.
+HEADER_CONVENTION_MARKER = '>=' + HEADER_CONVENTION_SINCE
+#: Value of the ``header_convention`` file attribute marking correlation
+#: archives written by versions older than
+#: :data:`HEADER_CONVENTION_SINCE`.
+HEADER_CONVENTION_LEGACY_MARKER = '<' + HEADER_CONVENTION_SINCE
 
 
 class CorrStats(AttribDict):
@@ -28,6 +42,13 @@ class CorrStats(AttribDict):
     directly via a corresponding attribute. There are various default
     attributes which are required by every waveform import and export modules
     within ObsPy such as :mod:`obspy.io.mseed`.
+
+    .. versionchanged:: 0.8.0
+        ``stel``, ``evel``, ``stla``, ``stlo``, ``evlo``, and
+        ``evla`` follow now the physically more meaningful definition in that
+        **NET0.ST0** is the event and not the station any more. This is in
+        line with larger lag times being closer to ST1. For older versions of
+        SeisMIC, the definition was inverse.
 
     :type header: dict or :class:`~obspy.core.trace.Stats`, optional
     :param header: Dictionary containing meta information of a single

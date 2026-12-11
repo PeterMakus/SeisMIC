@@ -7,10 +7,9 @@
    Peter Makus (makus@gfz-potsdam.de)
 
 Created: Tuesday, 15th June 2021 03:42:14 pm
-Last Modified: Wednesday, 25th Febuary 2025 01:48:00 pm (J. Lehr)
+Last Modified: Thursday, 3rd December 2026 11:20:14 am
 '''
 from typing import List, Tuple, Optional
-from copy import deepcopy
 
 import numpy as np
 from obspy.signal.invsim import cosine_taper
@@ -235,7 +234,7 @@ def velocity_change_estimate(
     :param sides: Side of the reference matrix to be used for the velocity
         change estimate ('both' | 'left' | 'right' | 'single')
     :type remove_nans: bool
-    :param remove_nans: If `True` applay :func:`~numpy.nan_to_num` to the
+    :param remove_nans: If `True` apply :func:`~numpy.nan_to_num` to the
         given correlation matrix before any other operation.
 
     :rtype: Dictionary
@@ -247,7 +246,7 @@ def velocity_change_estimate(
         *value*: 2d ndarray containing the stretch amount corresponding to
             the best match for each row of ``mat`` and for each time window.
             Its dimension is: :func:(len(tw),mat.shape[1])
-        *sim_mat*: 3d ndarray containing the similarity matricies that
+        *sim_mat*: 3d ndarray containing the similarity matrices that
             indicate the correlation coefficient with the reference for the
             different time windows, different times and different amount of
             stretching.
@@ -274,11 +273,14 @@ def velocity_change_estimate(
 
     center_p = np.floor((mat.shape[1] - 1.) / 2.)
 
-    nstr = strrefmat.shape[0]
-
     corr = np.zeros((len(tw), mat.shape[0]))
     dt = np.zeros((len(tw), mat.shape[0]))
-    sim_mat = np.zeros([mat.shape[0], len(strvec), len(tw)])
+    if return_sim_mat:
+        sim_mat = np.zeros([mat.shape[0], len(strvec), len(tw)])
+    else:
+        # The similarity matrix is only requested by some callers; skip the
+        # allocation and the per-window copies entirely otherwise.
+        sim_mat = None
 
     for (ii, ctw) in enumerate(tw):
 
@@ -303,14 +305,18 @@ def velocity_change_estimate(
             raise ValueError(
                 'sides = %s not a valid option.' % sides)
 
-        mask = np.zeros((mat.shape[1],))
-        mask[ctw] = 1
-
-        ref_mask_mat = np.tile(mask, (nstr, 1))
-        mat_mask_mat = np.tile(mask, (mat.shape[0], 1))
-
-        first = mat * mat_mask_mat
-        second = strrefmat * ref_mask_mat
+        # Restrict the matrices to the requested time window. The former
+        # implementation multiplied both matrices with a full-width 0/1 mask
+        # (requiring two full-size tiled temporaries) and correlated over the
+        # complete trace length. Selecting the window columns is
+        # mathematically identical (the masked-out entries contribute exact
+        # zeros to every dot product), avoids the copies, and reduces the
+        # matrix product to the width of the window. NB: because the
+        # floating-point summation is performed over fewer terms, results
+        # can differ from the masked variant in the last ULPs.
+        ctw = np.unique(ctw)
+        first = mat[:, ctw]
+        second = strrefmat[:, ctw]
 
         dprod = np.dot(first, second.T)
 
@@ -324,7 +330,8 @@ def velocity_change_estimate(
         den = np.sqrt(np.dot(f_sq.T, s_sq))
 
         tmp = dprod / den
-        sim_mat[:, :, ii] = tmp
+        if return_sim_mat:
+            sim_mat[:, :, ii] = tmp
 
         tmp_corr_vect = tmp.max(axis=1)
         corr[ii, :] = tmp_corr_vect
@@ -349,7 +356,7 @@ def velocity_change_estimate(
 def time_stretch_estimate(
     corr_data: np.ndarray, ref_trc: np.ndarray = None, tw: np.ndarray = None,
     stretch_range: float = 0.1, stretch_steps: int = 100, sides: str = 'both',
-    remove_nans: bool = True,
+    remove_nans: bool = True, return_sim_mat: bool = True,
     ref_tr_trim: Optional[Tuple[float, float]] = None,
         ref_tr_stats=None) -> dict:
     """ Time stretch estimate through stretch and comparison.
@@ -361,7 +368,9 @@ def time_stretch_estimate(
     in the ``corr_data`` matrix (one for each row) with ``stretch_steps``
     stretched versions  of reference trace stored in ``ref_trc``.
     The maximum amount of stretching may be passed in ``stretch_range``. The
-    time axis is multiplied by 1/(1 + stretch).
+    reference trace is evaluated at ``t * exp(-stretch)`` for each tested
+    stretch value (logarithmic stretching convention; a stretch of ``s``
+    corresponds to a relative velocity change of ``-s``).
     The best match (stretching amount and corresponding correlation value) is
     calculated on different time windows. If ``tw = None`` the stretching is
     estimated on the whole trace.
@@ -373,8 +382,8 @@ def time_stretch_estimate(
     :param ref_trc: 1D array containing the reference trace to be shifted and
         compared to the individual traces in ``mat``
     :type tw: list of :class:`~numpy.ndarray` of int
-    :param tw: list of 1D ndarrays holding the indices of sampels in the time
-        windows to be use in the time shift estimate. The sampels are counted
+    :param tw: list of 1D ndarrays holding the indices of samples in the time
+        windows to be used in the time shift estimate. The samples are counted
         from the zero lag time with the index of the first sample being 0. If
         ``tw = None`` the full time range is used.
     :type stretch_range: scalar
@@ -391,8 +400,13 @@ def time_stretch_estimate(
         first sample. Other options assume that the zero lag time is in the
         center of the traces.
     :type remove_nans: bool
-    :param remove_nans: If `True` applay :func:`~numpy.nan_to_num` to the
+    :param remove_nans: If `True` apply :func:`~numpy.nan_to_num` to the
         given correlation matrix before any other operation.
+    :type return_sim_mat: bool
+    :param return_sim_mat: If `True` (default), the returned dictionary
+        contains the similarity matrix ``sim_mat``. Skipping it saves both
+        the memory for and the assembly of the ``(n_traces, n_stretches)``
+        matrix.
 
     :rtype: Dictionary
     :return: **dv**: Dictionary with the following keys
@@ -405,7 +419,7 @@ def time_stretch_estimate(
             Stretch is a relative value corresponding to the negative relative
             velocity change -dv/v.
             Its dimension is: :func:(len(tw),mat.shape[1])
-        *sim_mat*: 3d ndarray containing the similarity matricies that
+        *sim_mat*: 3d ndarray containing the similarity matrices that
             indicate the correlation coefficient with the reference for the
             different time windows, different times and different amount of
             stretching.
@@ -475,14 +489,20 @@ def time_stretch_estimate(
         ref_stretch[k, :] = ref_tr_spline(time_idx * this_fac)
 
     if ref_tr_trim is not None:
+        # corr_mat_trim mutates the stats it receives (npts, start_lag), but
+        # the trimmed stats are discarded here and the caller reuses
+        # ref_tr_stats for the next reference trace. A shallow dict copy
+        # protects it -- corr_mat_trim only reassigns scalar entries -- and
+        # avoids a costly deepcopy of the (large) header per reference
+        # trace.
         ref_stretch, _ = corr_mat_trim(
-            ref_stretch, deepcopy(ref_tr_stats), ref_tr_trim[0],
+            ref_stretch, dict(ref_tr_stats), ref_tr_trim[0],
             ref_tr_trim[1])
 
     # search best fit of the crosscorrs to one of the stretched ref_traces
     dv = velocity_change_estimate(
-        mat, tw, ref_stretch, stretches, sides=sides, return_sim_mat=True,
-        remove_nans=remove_nans)
+        mat, tw, ref_stretch, stretches, sides=sides,
+        return_sim_mat=return_sim_mat, remove_nans=remove_nans)
 
     # TODO: It is not really clear why it it necessary to transpose here so
     # this is the fist point where to look in case of errors.
@@ -496,7 +516,7 @@ def time_stretch_estimate(
 def multi_ref_vchange(
     corr_data: np.ndarray, ref_trs: np.ndarray, tw: np.ndarray = None,
     stretch_range: float = 0.1, stretch_steps: int = 100, sides: str = 'both',
-    remove_nans: bool = True,
+    remove_nans: bool = True, return_sim_mat: bool = True,
     ref_tr_trim: Optional[Tuple[float, float]] = None,
         ref_tr_stats=None) -> dict:
     """ Velocity change estimate with single or multiple reference traces.
@@ -514,7 +534,7 @@ def multi_ref_vchange(
     estimated on the whole trace.
 
     The output is a dictionary with keys of the form ``"reftr_%d" % i``: One
-    for each reference trace. The corresponding ``value`` is aslo a dictionary
+    for each reference trace. The corresponding ``value`` is also a dictionary
     that has a structure conforming with
     :py:class:`~miic.core.stretch_mod.time_stretch_estimate` output.
 
@@ -525,8 +545,8 @@ def multi_ref_vchange(
     :param ref_trc: 1D array containing the reference trace to be shifted and
         compared to the individual traces in ``mat``
     :type tw: list of :class:`~numpy.ndarray` of int
-    :param tw: list of 1D ndarrays holding the indices of sampels in the time
-        windows to be use in the time shift estimate. The sampels are counted
+    :param tw: list of 1D ndarrays holding the indices of samples in the time
+        windows to be used in the time shift estimate. The samples are counted
         from the zero lag time with the index of the first sample being 0. If
         ``tw = None`` the full time range is used.
     :type stretch_range: scalar
@@ -546,7 +566,7 @@ def multi_ref_vchange(
         first sample. Other options assume that the zero lag time is in the
         center of the traces.
     :type remove_nans: bool
-    :param remove_nans: If `True` applay :func:`~numpy.nan_to_num` to the
+    :param remove_nans: If `True` apply :func:`~numpy.nan_to_num` to the
         given correlation matrix before any other operation.
 
     :rtype: dictionary
@@ -572,6 +592,12 @@ def multi_ref_vchange(
     except ValueError:  # An array is passed
         reftr_count = 1
 
+    # The multi-reference alignment in estimate_reftr_shifts_from_dt_corr
+    # combines the similarity matrices of all references; only the
+    # single-reference case can skip computing them.
+    if reftr_count > 1:
+        return_sim_mat = True
+
     # Dictionary that will hold all the results
     multi_ref_panel = {}
 
@@ -581,7 +607,8 @@ def multi_ref_vchange(
         value = time_stretch_estimate(
             corr_data, ref_trc=ref_trs, tw=tw, stretch_range=stretch_range,
             stretch_steps=stretch_steps, sides=sides, remove_nans=remove_nans,
-            ref_tr_trim=ref_tr_trim, ref_tr_stats=ref_tr_stats)
+            return_sim_mat=return_sim_mat, ref_tr_trim=ref_tr_trim,
+            ref_tr_stats=ref_tr_stats)
         multi_ref_panel.update({key: value})
     else:  # For multiple-traces loops
         for i in range(reftr_count):
@@ -590,7 +617,7 @@ def multi_ref_vchange(
             value = time_stretch_estimate(
                 corr_data, ref_trc=ref_trc, tw=tw, stretch_range=stretch_range,
                 stretch_steps=stretch_steps, sides=sides,
-                remove_nans=remove_nans,
+                remove_nans=remove_nans, return_sim_mat=return_sim_mat,
                 ref_tr_trim=ref_tr_trim, ref_tr_stats=ref_tr_stats)
             multi_ref_panel.update({key: value})
     return multi_ref_panel
@@ -600,18 +627,18 @@ def est_shift_from_dt_corr(
     dt1: np.ndarray, dt2: np.ndarray, corr1: np.ndarray,
         corr2: np.ndarray) -> Tuple[float, float]:
     """ Estimation of a baseline shift between velocity-change measurements
-    preformed with different references.
+    performed with different references.
 
     The use of different reference traces obtaind from different reference
     periods will result in a shift of the velocity-change curves that ideally
     characterizes the velocity variation between the two reference periods.
     Instead of directly measuring this velocity change from the two reference
-    traces it is calulated here as the weighted average of the point
+    traces it is calculated here as the weighted average of the point
     differences between the two velocity-change curves weighted by their
     inverse variance according to Weaver et al. GJI 2011 (On the precision of
     noise correlation interferometry)
 
-    Input vertors must all be of the same lenth.
+    Input vectors must all be of the same length.
 
     :type dt1: :class:`~numpy.ndarray`
     :pram dt1: Velocity variation measured for reference A
@@ -637,7 +664,7 @@ def est_shift_from_dt_corr(
     # October 21 - PM - Not entirely sure, why this is done?
     # However, it leads to problems when creating the mask
     # (because shape wrong). Two options: 1.DOn't do it or
-    # 2. Also remove the correspdoning points in the dt objects
+    # 2. Also remove the corresponding points in the dt objects
     # Remove the points where the correlation is 0
     no_zero = (corr1 > 0) & (corr2 > 0)
     # corr1 = corr1[no_zero]
@@ -680,6 +707,60 @@ def est_shift_from_dt_corr(
     return comb_corr, shift
 
 
+def _est_shift_from_dt_corr_batch(
+    dt1: np.ndarray, dt2: np.ndarray, corr1: np.ndarray,
+        corr2: np.ndarray) -> Tuple[np.ndarray, np.ndarray]:
+    """ Vectorized equivalent of :func:`est_shift_from_dt_corr`.
+
+    Computes the weighted average of point differences (and combined
+    correlation) for a *batch* of reference pairs at once: all inputs are
+    2d arrays of shape ``(n_pairs, n_times)``, the outputs are 1d arrays of
+    shape ``(n_pairs,)``.
+
+    The result matches :func:`est_shift_from_dt_corr` applied row by row.
+    The scalar version relies on ``numpy.ma`` semantics, which this
+    implementation replicates with plain arrays:
+
+    * positions with non-finite ``corr1``/``corr2``, zero correlations
+      (division by zero when forming the variances; ``numpy.ma`` masks
+      division-by-zero results), or an exactly zero variance sum are
+      masked and contribute to neither the numerator nor the denominator;
+    * positions with non-finite ``dt1``/``dt2`` contribute zero to the
+      shift numerator, but their weight still counts towards the
+      normalization;
+    * everything else is summed over the full time axis (masked entries
+      are filled with zero, exactly as ``numpy.ma`` reductions do).
+
+    NB: floating-point summation order differs from the scalar version
+    (the zero-filled terms are interspersed differently), so results can
+    differ in the last ULPs.
+    """
+    with np.errstate(divide='ignore', invalid='ignore'):
+        var1 = (1. - corr1 ** 2) / (4. * corr1 ** 2)
+        var2 = (1. - corr2 ** 2) / (4. * corr2 ** 2)
+        varsum = var1 + var2
+        wgt = 1. / varsum
+
+        # Positions where numpy.ma would mask the weight: non-finite
+        # correlations, zero correlations (masked variance) and an exactly
+        # zero variance sum (masked weight). NaN variances (e.g. from
+        # overflowing squares) are *not* excluded -- 1/nan is nan and
+        # poisons the sums, exactly as in the scalar version.
+        ok = (
+            np.isfinite(corr1) & np.isfinite(corr2)
+            & (corr1 != 0.) & (corr2 != 0.) & ~(varsum == 0.))
+        w_ok = np.where(ok, wgt, 0.)
+
+        wgt_s = w_ok.sum(axis=1)
+        # Non-finite dt values drop out of the numerator, but not of the
+        # normalization
+        dt_ok = ok & np.isfinite(dt1) & np.isfinite(dt2)
+        num_dt = np.where(dt_ok, (dt1 - dt2) * w_ok, 0.).sum(axis=1)
+        num_cc = np.where(ok, (corr1 + corr2) * w_ok, 0.).sum(axis=1)
+
+        return num_cc / wgt_s, num_dt / wgt_s
+
+
 def _create_G(n_ref: int) -> np.ndarray:
     """ Create the G matrix for the multi-trace alignment
     """
@@ -714,18 +795,22 @@ def estimate_reftr_shifts_from_dt_corr(
     differences to a consistent set of reference shifts. These shifts should
     be similar to the velocity variations measured between the reference
     traces. The consistent set of reference shifts is used to correct i.e.
-    shift the similarity matricies to a common reference. Finally the
+    shift the similarity matrices to a common reference. Finally the
     corrected similarity matrices are averaged resulting in a single matrix
     that is interpreted as before. The position of the crest is the combined
     velocity change and the height of the crest is the correlation value.
 
-    :type multi_ref_panel: dictionay
+    :type multi_ref_panel: dictionary
     :param multi_ref_panel: It is a dictionary with one (key,value) pair
         for each reference trace. Its structure is described
         in :func:`~seismic.monitor.stretch_mod.multi_ref_vchange`
     :type return_sim_mat: bool
     :param return_sim_mat: If `True` the returning dictionary contains also the
         similarity matrix `sim_mat`.
+
+    .. note:: The 'sim_mat' entries are removed (popped) from the inner
+        dictionaries of ``multi_ref_panel`` while the combined similarity
+        matrix is assembled, so the panel cannot be reused afterwards.
     :rtype: dict
     :return: **dv**: Dictionary with the following keys
         - *corr*: 2d ndarray containing the correlation value for the best
@@ -736,7 +821,7 @@ def estimate_reftr_shifts_from_dt_corr(
         Stretch is a relative value corresponding to the negative relative
         velocity change -dv/v.
         Its shape is: (len(tw),mat.shape[1])
-        - *sim_mat*: 3d array containing the similarity matricies that
+        - *sim_mat*: 3d array containing the similarity matrices that
         indicate the correlation coefficient with the reference for the
         different time windows, different times and different amount of
         stretching.
@@ -760,29 +845,50 @@ def estimate_reftr_shifts_from_dt_corr(
 
     if n_ref > 1:
 
-        # Loop over reftr
-        for reftr1 in np.sort(list(multi_ref_panel.keys())):
-            ref_idx = [reftr for reftr in np.sort(list(multi_ref_panel.keys()))
-                       if reftr != reftr1]
-            for reftr2 in ref_idx:
-                ccorr, sshift = est_shift_from_dt_corr(
-                    np.squeeze(multi_ref_panel[reftr1]['value']),
-                    np.squeeze(multi_ref_panel[reftr2]['value']),
-                    np.squeeze(multi_ref_panel[reftr1]['corr']),
-                    np.squeeze(multi_ref_panel[reftr2]['corr']))
-                corr.append(ccorr)
-                shift.append(sshift)
+        keys = np.sort(list(multi_ref_panel.keys()))
+        n_pairs = n_ref * (n_ref - 1)
+
+        # Pairs of reference traces in the same order as the rows of the
+        # G matrix built by _create_G: reference i against every other
+        # reference (in sorted order). The per-pair weighted shifts were
+        # formerly evaluated with n_pairs Python-level calls of
+        # est_shift_from_dt_corr, whose numpy.ma bookkeeping dominated the
+        # runtime of multi-reference measurements.
+        i0 = np.repeat(np.arange(n_ref), n_ref - 1)
+        j0 = np.concatenate(
+            [np.delete(np.arange(n_ref), jj) for jj in range(n_ref)])
+
+        dt_all = np.vstack(
+            [np.squeeze(multi_ref_panel[k]['value']) for k in keys])
+        c_all = np.vstack(
+            [np.squeeze(multi_ref_panel[k]['corr']) for k in keys])
+
+        corr = np.empty(n_pairs)
+        shift = np.empty(n_pairs)
+        # Evaluate the pairs in chunks to bound the temporary memory
+        chunk = 256
+        for s in range(0, n_pairs, chunk):
+            e = min(s + chunk, n_pairs)
+            ccorr, sshift = _est_shift_from_dt_corr_batch(
+                dt_all[i0[s:e]], dt_all[j0[s:e]],
+                c_all[i0[s:e]], c_all[j0[s:e]])
+            corr[s:e] = ccorr
+            shift[s:e] = sshift
 
         G = _create_G(len(list(multi_ref_panel.keys())))
-        W = np.diag(np.array(corr))
         D = np.array(shift)
 
-        # This conversion is necessary to achive the same speed with diffrent
+        # This conversion is necessary to achieve the same speed with different
         # .dot implementation on different numpy versions.
         D = np.nan_to_num(D)
-        W = np.nan_to_num(W)
+        corr = np.nan_to_num(np.asarray(corr))
 
-        GTW = np.dot(G.T, W)
+        # GTW = np.dot(G.T, np.diag(corr)). Scaling the columns of G.T with
+        # the pairwise weights yields bitwise identical values to the matrix
+        # product with the explicit diagonal matrix (each row of the product
+        # has a single contributing term), but avoids allocating the
+        # quadratic-size diagonal weight matrix (n_pairs x n_pairs).
+        GTW = G.T * corr
 
         # to_invert = np.dot(G.T, np.dot(W, G))
         to_invert = np.dot(GTW, G)
@@ -790,7 +896,7 @@ def estimate_reftr_shifts_from_dt_corr(
         # TODO: Get rid of the matrix inversion
         left_op = np.linalg.pinv(to_invert)
 
-        # This conversion is necessary to achive the same speed with diffrent
+        # This conversion is necessary to achieve the same speed with different
         # .dot implementation on different numpy versions.
         left_op = np.nan_to_num(left_op)
 
@@ -808,17 +914,21 @@ def estimate_reftr_shifts_from_dt_corr(
 
         stmp = np.zeros((row, col, n_ref))
 
-        # Roll the sim_mat
+        # Roll the sim_mat. Each similarity matrix is popped from the panel
+        # so that its memory is released as soon as it has been rolled into
+        # the output buffer (for many reference traces the panel would
+        # otherwise hold all similarity matrices on top of ``stmp``).
+        # .. note:: This consumes ``multi_ref_panel``: the 'sim_mat' entries
+        #     are removed from the inner dictionaries.
         for (i, reftr) in enumerate(np.sort(list(multi_ref_panel.keys()))):
 
-            stmp[:, :, i] = \
-                np.roll(np.squeeze(multi_ref_panel[reftr]['sim_mat']),
-                        m[i],
-                        axis=1)
+            sim = np.squeeze(multi_ref_panel[reftr].pop('sim_mat'))
+            stmp[:, :, i] = np.roll(sim, m[i], axis=1)
+            del sim
 
         # Create a msked array to evaluate the mean
         stmp_masked = np.ma.masked_array(
-            stmp, mask=(np.isnan(stmp) | np.isinf(stmp)), fill_value=0)
+            stmp, mask=~np.isfinite(stmp), fill_value=0)
 
         # Evaluate the sim_mat for the multi-ref approach as the mean
         # of the rolled sim_mat corresponfing to the individual reference
@@ -878,8 +988,8 @@ def multi_ref_vchange_and_align(
     :param ref_trc: 1D array containing the reference trace to be shifted and
         compared to the individual traces in ``mat``
     :type tw: list of :class:`~numpy.ndarray` of int
-    :param tw: list of 1D ndarrays holding the indices of sampels in the time
-        windows to be use in the time shift estimate. The sampels are counted
+    :param tw: list of 1D ndarrays holding the indices of samples in the time
+        windows to be used in the time shift estimate. The samples are counted
         from the zero lag time with the index of the first sample being 0. If
         ``tw = None`` the full time range is used.
     :type stretch_range: scalar
@@ -902,7 +1012,7 @@ def multi_ref_vchange_and_align(
     :param return_sim_mat: If `True` the returning dictionary contains also the
         similarity matrix `sim_mat`.
     :type remove_nans: bool
-    :param remove_nans: If `True` applay :func:`~numpy.nan_to_num` to the
+    :param remove_nans: If `True` apply :func:`~numpy.nan_to_num` to the
         given correlation matrix before any other operation.
 
     :rtype: Dictionary
@@ -916,7 +1026,7 @@ def multi_ref_vchange_and_align(
             Stretch is a relative value corresponding to the negative relative
             velocity change -dv/v.
             Its dimension is: :func:(len(tw),mat.shape[1])
-        *sim_mat*: 3d ndarray containing the similarity matricies that
+        *sim_mat*: 3d ndarray containing the similarity matrices that
             indicate the correlation coefficient with the reference for the
             different time windows, different times and different amount of
             stretching.
@@ -934,6 +1044,9 @@ def multi_ref_vchange_and_align(
     if remove_nans:
         corr_data = np.nan_to_num(corr_data)
         ref_trs = np.nan_to_num(ref_trs)
+        # The matrices are clean now; skip the repeated nan_to_num copies in
+        # the called functions below (one per reference trace otherwise).
+        remove_nans = False
 
     if tw is not None and len(tw) > 1:
         module_logger.info(
@@ -944,6 +1057,7 @@ def multi_ref_vchange_and_align(
     multi_ref_panel = multi_ref_vchange(
         corr_data, ref_trs, tw=tw, stretch_range=stretch_range,
         stretch_steps=stretch_steps, sides=sides, remove_nans=remove_nans,
+        return_sim_mat=return_sim_mat,
         ref_tr_trim=ref_tr_trim, ref_tr_stats=ref_tr_stats)
 
     n_ref = len(list(multi_ref_panel.keys()))
@@ -983,8 +1097,8 @@ def time_shift_estimate(
     :param ref_trc: 1D array containing the reference trace to be shifted and
         compared to the individual traces in ``mat``
     :type tw: list of :class:`~numpy.ndarray` of int
-    :param tw: list of 1D ndarrays holding the indices of sampels in the time
-        windows to be use in the time shift estimate. The sampels are counted
+    :param tw: list of 1D ndarrays holding the indices of samples in the time
+        windows to be used in the time shift estimate. The samples are counted
         from the zero lag time with the index of the first sample being 0. If
         ``tw = None`` the full time range is used.
     :type shift_range: scalar
@@ -1003,7 +1117,7 @@ def time_shift_estimate(
         from velocity changes (stretching) in the case of strongly asymmetric
         traces.
     :type remove_nans: bool
-    :param remove_nans: If `True` applay :func:`~numpy.nan_to_num` to the
+    :param remove_nans: If `True` apply :func:`~numpy.nan_to_num` to the
         given correlation matrix before any other operation.
 
     :rtype: Dictionary
@@ -1173,7 +1287,12 @@ def time_stretch_apply(
     Such shifts can occur in corrlation traces in case of a drifting clock.
     This function applies the stretches. To correct for stretching
     estimated with :func:`~seismic.monitor.stretch_mod.time_stretch_estimate`
-    you need to apply negative stretching.
+    you need to apply the estimated stretch itself. Note that the two
+    functions use opposite sign conventions:
+    :func:`~seismic.monitor.stretch_mod.time_stretch_estimate` returns the
+    negative relative velocity change -dv/v, while this function evaluates
+    the input trace at ``t * exp(stretch)`` (i.e., a positive ``stretch``
+    compresses the trace).
 
     :type corr_data: :class:`~numpy.ndarray`
     :param corr_data: 2d ndarray containing the correlation functions that are
@@ -1204,9 +1323,9 @@ def time_stretch_apply(
         stretch = np.delete(stretch, np.arange(1, stretch.shape[1]), axis=1)
 
     # taper and extend the reference trace to avoid interpolation
-    # artefacts at the ends of the trace
+    # artefacts at the ends of the trace (broadcast instead of tiled copy)
     taper = cosine_taper(mat.shape[1], 0.05)
-    mat *= np.tile(taper, [mat.shape[0], 1])
+    mat = mat * taper
 
     # time axis
     if single_sided:
@@ -1220,7 +1339,6 @@ def time_stretch_apply(
     # stretch every line
     for (ii, line) in enumerate(mat):
         s = UnivariateSpline(time_idx, line, s=0)
-        stretched_mat[ii, :] = s(time_idx * (1 + stretch[ii]))
         stretched_mat[ii, :] = s(time_idx * np.exp(stretch[ii]))
 
     return stretched_mat

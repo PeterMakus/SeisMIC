@@ -10,9 +10,9 @@ Manage objects holding correlations.
     Peter Makus (makus@gfz-potsdam.de)
 
 Created: Tuesday, 20th April 2021 04:19:35 pm
-Last Modified: Wednesday, 26th February 2025 04:40:39 pm
+Last Modified: Monday, 19th October 2026 11:55:25 am
 '''
-from typing import Iterator, List, Tuple, Optional, Union
+from typing import Dict, Iterator, List, Tuple, Optional, Union
 from copy import deepcopy
 import warnings
 from matplotlib import pyplot as plt
@@ -164,7 +164,15 @@ class CorrBulk(object):
 
         :return: A copy of self
         """
-        return deepcopy(self)
+        # Same semantics as deepcopy(self), but the data array is copied
+        # with ndarray.copy (a plain memcpy) instead of the much slower
+        # deep-copy machinery; only the (small) stats and reference traces
+        # are deep-copied.
+        cb = self.__class__.__new__(self.__class__)
+        cb.data = self.data.copy()
+        cb.stats = deepcopy(self.stats)
+        cb.ref_trc = deepcopy(self.ref_trc)
+        return cb
 
     def correct_decay(self):
         """
@@ -444,46 +452,6 @@ class CorrBulk(object):
         self.ref_trc = ref_trcs
         return ref_trcs
 
-    def find_clock_shift(
-        self, ref_trc: np.ndarray = None, tw: List[np.ndarray] = None,
-        shift_range: int = 10, shift_steps: int = 101,
-            sides: str = 'both', return_sim_mat: bool = False) -> DV:
-        """
-        Compute the shift of correlations as they can occur due to a clock
-        drift.
-
-        :param ref_trc: Reference trace to use for the computation,
-            defaults to None. Will extract a single trace if = None.
-        :type ref_trc: np.ndarray, optional
-        :param tw: Lapse Time window to use for the computation,
-            defaults to None
-        :type tw: List[np.ndarray], optional
-        :param shift_range: Maximum shift value to test
-            (in n samples not seconds!). Defaults to 10.
-        :type shift_range: int, optional
-        :param shift_steps: Number of shift steps, defaults to 101
-        :type shift_steps: int, optional
-        :param sides: Which sides to use. Can be 'right',
-            or 'both'. Defaults to 'both'
-        :type sides: str, optional
-        :param return_sim_mat: Return the similarity matrix, defaults to False
-        :type return_sim_mat: bool, optional
-        :return: The shift as :class:`~seismic.monitor.dv.DV` object.
-        :rtype: DV
-        """
-        warnings.warn(
-            'This function is deprecated. Use measure_shift instead.'
-            ' This function will be removed in version 0.7.x',
-            DeprecationWarning)
-        if ref_trc is None:
-            ref_trc = self.ref_trc
-        dv_dict = pcp.corr_mat_shift(
-            self.data, self.stats, ref_trc, tw, shift_range, shift_steps,
-            sides, return_sim_mat)
-        if not return_sim_mat:
-            dv_dict['sim_mat'] = np.array([])
-        return DV(**dv_dict)
-
     def measure_shift(
         self, ref_trc: Optional[np.ndarray] = None,
         tw: Optional[List[Tuple[float, float]]] = None,
@@ -500,14 +468,14 @@ class CorrBulk(object):
         shifted versions  of reference trace stored in ``ref_trc``. The range
         of shifting to be tested is given in ``shift_range`` in seconds.
         It is used in a symmetric way from -``shift_range``
-        to +``shift_range``. Shifting ist
+        to +``shift_range``. Shifting is
         tested ``shift_steps`` times. ``shift_steps`` should be an odd number
         to test zero shifting. The best match (shifting amount and
         corresponding correlation value) is calculated in specified time
         windows. Multiple time
         windows may be specified in ``tw``.
 
-        :param ref_trc: Refernce trace for the shifting, defaults to None
+        :param ref_trc: Reference trace for the shifting, defaults to None
         :type ref_trc: Optional[np.ndarray], optional
         :param tw: Time window(s) to check the shifting in, defaults to None.
         :type tw: Optional[List[float]], optional
@@ -523,7 +491,7 @@ class CorrBulk(object):
             about
             zero lag time, e.g. [start,end] will result in time windows
             [-end:-start] and [start:end] being used simultaneousy
-        :param return_sim_mat: Return simmilarity matrix?, defaults to False
+        :param return_sim_mat: Return similarity matrix?, defaults to False
         :type return_sim_mat: bool, optional
         :return: A DV object holding a shift value.
         :rtype: DV
@@ -974,7 +942,13 @@ class CorrStream(Stream):
             raise ValueError(
                 f'CorrStream contains no data between {times[0]} and '
                 f'{times[1]}.')
-        A = np.empty((st.count(), st[0].stats.npts))
+        # Allocate in the dtype of the data (usually float32). Upcasting to
+        # double here would double the memory footprint of the bulk and of
+        # every copy made downstream; single precision values are represented
+        # exactly in double, so later upcasts are lossless.
+        A = np.empty(
+            (st.count(), st[0].stats.npts),
+            dtype=np.result_type(*[tr.data.dtype for tr in st]))
         statlist = []
         # Double check sampling rate
         sr = st[0].stats.sampling_rate
@@ -1268,7 +1242,7 @@ class CorrStream(Stream):
         :rtype: :class`~seismic.correlate.stream.CorrStream`
         """
 
-        # Seperate if there are different stations channel and or locations
+        # Separate if there are different stations channel and or locations
         # involved
         if stack_len == 0:
             return stack_st_by_group(
@@ -1493,6 +1467,95 @@ def alphabetical_correlation(
     return header, data
 
 
+#: Attribute names of the geographical coordinates (latitude, longitude,
+#: elevation) in a Stats object or its ``sac`` sub-dictionary.
+_GEO_KEYS: Tuple[str, str, str] = ('stla', 'stlo', 'stel')
+
+#: Cache for the geodesic az/baz/dist results of combine_stats, keyed by the
+#: ordered ``(stla, stlo)`` coordinates of both stations. The geodesic solve
+#: (geographiclib) is the dominant cost of header combination, and station
+#: coordinates are constant for a given coordinate tuple, so each distinct
+#: station pair is only solved once per process. The key contains the
+#: coordinates themselves, so moved stations can never hit a stale entry.
+_AZBAZ_CACHE: Dict[Tuple[float, float, float, float],
+                   Tuple[float, float, float]] = {}
+
+#: Maximum number of entries in the inventory caches below. The inventory
+#: object is created once per run (so ``id(inv)`` is stable and its cache
+#: keys cannot go stale within a run), but the caps keep the dicts from
+#: growing without bound in long-running processes.
+_INV_CACHE_MAX_ENTRIES = 100000
+
+#: Cache for the results of ``inv.select(network=..., station=...)`` in
+#: :func:`combine_stats`, keyed by ``(id(inv), network, station)``. The
+#: subset selection walks the whole inventory with fnmatch for every call
+#: and ``combine_stats`` runs twice per correlation, so each distinct
+#: station is selected only once per process and inventory.
+_INV_SELECT_CACHE: Dict[Tuple[int, str, str], Inventory] = {}
+
+#: Cache for the az/baz/dist results of :func:`m3ut.inv_calc_az_baz_dist`
+#: in :func:`combine_stats`, keyed by ``(id(inv), net1, sta1, net2,
+#: sta2)``. Station coordinates are constant for a given inventory, so
+#: each ordered station pair is solved only once per process.
+_INV_AZBAZ_CACHE: Dict[Tuple[int, str, str, str, str],
+                       Tuple[float, float, float]] = {}
+
+
+def _assign_coords(
+        stats: CorrStats, receiver, event, keys: Tuple[str, str, str] = None):
+    """
+    Assign the geographical headers ``stla``/``stlo``/``stel`` and
+    ``evla``/``evlo``/``evel`` of a combined correlation stats object.
+
+    This is the single place encoding the header convention introduced
+    with SeisMIC :data:`~seismic.correlate.stats.HEADER_CONVENTION_SINCE`:
+    ``receiver`` (the second station of the combination) becomes the
+    station (``st*``), ``event`` (the first station of the combination)
+    the virtual event (``ev*``). For older versions of SeisMIC, this
+    definition was inverse.
+
+    :type stats: :class:`~seismic.correlate.stats.CorrStats`
+    :param stats: The combined stats object to write to.
+    :param receiver: Object providing the receiver's coordinates as
+        attributes named after ``keys`` (e.g., a Stats object or its
+        ``sac`` sub-dictionary).
+    :param event: Object providing the virtual event's coordinates (same
+        requirements as ``receiver``).
+    :type keys: tuple of str, optional
+    :param keys: Names of the latitude, longitude, and elevation
+        attributes of ``receiver`` and ``event``. Inventory stations use
+        ``('latitude', 'longitude', 'elevation')``. Defaults to
+        :data:`_GEO_KEYS`.
+    """
+    keys = keys or _GEO_KEYS
+    for pfx, src in (('st', receiver), ('ev', event)):
+        for suffix, key in zip(('la', 'lo', 'el'), keys):
+            stats[pfx + suffix] = getattr(src, key)
+
+
+def _az_baz_dist_cached(
+        stats1: Stats, stats2: Stats) -> Tuple[float, float, float]:
+    """
+    Memoizing wrapper around :func:`m3ut.trace_calc_az_baz_dist` for
+    :func:`combine_stats`: the geodesic solve is by far the most expensive
+    step of header combination, while its result only depends on the two
+    stations' coordinates. Results are cached per ordered coordinate
+    quadruple, so repeated correlations of the same station pair (i.e.,
+    every window after the first) skip it entirely.
+
+    :param stats1: First trace's stats (the virtual event).
+    :param stats2: Second trace's stats (the virtual receiver).
+    :return: az, baz, and the distance in m, as ``trace_calc_az_baz_dist``
+    """
+    key = (stats1['stla'], stats1['stlo'], stats2['stla'], stats2['stlo'])
+    try:
+        return _AZBAZ_CACHE[key]
+    except KeyError:
+        res = m3ut.trace_calc_az_baz_dist(stats1, stats2)
+        _AZBAZ_CACHE[key] = res
+        return res
+
+
 def combine_stats(
     stats1: Stats, stats2: Stats, start_lag: float,
         inv: Inventory = None) -> CorrStats:
@@ -1561,42 +1624,61 @@ def combine_stats(
                         pass
 
     try:
-        if ('stla' and 'stlo' and 'stel') in stats1:
-            stats['stla'] = stats1.stla
-            stats['stlo'] = stats1.stlo
-            stats['stel'] = stats1.stel
-            stats['evla'] = stats2.stla
-            stats['evlo'] = stats2.stlo
-            stats['evel'] = stats2.stel
+        # Check that both traces carry their own (top-level) coordinates.
+        # Note that `all` is required here: a chained boolean like
+        # ('stla' and 'stlo' and 'stel') in stats1 would only test 'stel'.
+        coord_keys = _GEO_KEYS
+        if all(k in stats1 for k in coord_keys) and all(
+                k in stats2 for k in coord_keys):
+            _assign_coords(stats, stats2, stats1)
         else:
-            stats['stla'] = stats1.sac.stla
-            stats['stlo'] = stats1.sac.stlo
-            stats['stel'] = stats1.sac.stel
-            stats['evla'] = stats2.sac.stla
-            stats['evlo'] = stats2.sac.stlo
-            stats['evel'] = stats2.sac.stel
+            _assign_coords(stats, stats2.sac, stats1.sac)
             stats1.update(stats1['sac'])
             stats2.update(stats2['sac'])
 
-        az, baz, dist = m3ut.trace_calc_az_baz_dist(stats1, stats2)
+        az, baz, dist = _az_baz_dist_cached(stats1, stats2)
 
         stats['dist'] = dist / 1000
         stats['az'] = az
         stats['baz'] = baz
     except (AttributeError, KeyError):
         try:
-            inv1 = inv.select(
-                network=stats1.network, station=stats1.station)
-            inv2 = inv.select(
-                network=stats2.network, station=stats2.station)
-            stats['stla'] = inv1[0][0].latitude
-            stats['stlo'] = inv1[0][0].longitude
-            stats['stel'] = inv1[0][0].elevation
-            stats['evla'] = inv2[0][0].latitude
-            stats['evlo'] = inv2[0][0].longitude
-            stats['evel'] = inv2[0][0].elevation
+            # inv.select walks the entire inventory with fnmatch on every
+            # call and combine_stats runs twice per correlation. The
+            # inventory object is created once per run, so id(inv) is
+            # stable and the per-station subsets and per-pair geodesic
+            # results can be memoized here: each is computed only once per
+            # process. The caps keep the caches bounded.
+            key1 = (id(inv), stats1.network, stats1.station)
+            inv1 = _INV_SELECT_CACHE.get(key1)
+            if inv1 is None:
+                inv1 = inv.select(
+                    network=stats1.network, station=stats1.station)
+                if len(_INV_SELECT_CACHE) >= _INV_CACHE_MAX_ENTRIES:
+                    _INV_SELECT_CACHE.clear()
+                _INV_SELECT_CACHE[key1] = inv1
+            key2 = (id(inv), stats2.network, stats2.station)
+            inv2 = _INV_SELECT_CACHE.get(key2)
+            if inv2 is None:
+                inv2 = inv.select(
+                    network=stats2.network, station=stats2.station)
+                if len(_INV_SELECT_CACHE) >= _INV_CACHE_MAX_ENTRIES:
+                    _INV_SELECT_CACHE.clear()
+                _INV_SELECT_CACHE[key2] = inv2
+            _assign_coords(
+                stats, inv2[0][0], inv1[0][0],
+                keys=('latitude', 'longitude', 'elevation'))
 
-            az, baz, dist = m3ut.inv_calc_az_baz_dist(inv1, inv2)
+            azbaz_key = (
+                id(inv), stats1.network, stats1.station,
+                stats2.network, stats2.station)
+            azbaz = _INV_AZBAZ_CACHE.get(azbaz_key)
+            if azbaz is None:
+                azbaz = m3ut.inv_calc_az_baz_dist(inv1, inv2)
+                if len(_INV_AZBAZ_CACHE) >= _INV_CACHE_MAX_ENTRIES:
+                    _INV_AZBAZ_CACHE.clear()
+                _INV_AZBAZ_CACHE[azbaz_key] = azbaz
+            az, baz, dist = azbaz
 
             stats['dist'] = dist / 1000
             stats['az'] = az
@@ -1648,7 +1730,7 @@ def stack_st_by_group(
 
     :param st: input Stream
     :type st: Stream
-    :param regard_loc: Seperate data with different location code
+    :param regard_loc: Separate data with different location code
     :type regard_loc: bool
     :param norm_traces: norm each trace by its maximum before stacking.
             Defaults to false
@@ -1677,8 +1759,8 @@ def stack_st(st: CorrStream, weight: str, norm: bool = True) -> CorrTrace:
 
     :param st: input Stream
     :type st: CorrStream
-    :param weight: type of weigthing to use. Either `mean` or `by_length`
-    :type weigth: str
+    :param weight: type of weighting to use. Either `mean` or `by_length`
+    :type weight: str
     :param norm: Should the traces be normalised by their absolute maximum
         prior to stacking?
     :type norm: bool

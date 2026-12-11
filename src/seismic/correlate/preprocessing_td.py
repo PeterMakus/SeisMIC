@@ -16,6 +16,7 @@ from copy import deepcopy
 
 import numpy as np
 from scipy.fftpack import next_fast_len
+from scipy.ndimage import uniform_filter1d
 from scipy import signal
 from scipy.signal import detrend as sp_detrend
 import obspy.signal as osignal
@@ -34,7 +35,7 @@ def clip(A: np.ndarray, args: dict, params: dict) -> np.ndarray:
     """
     Clip time series data at a multiple of the standard deviation
 
-    Set amplitudes exeeding a certain threshold to this threshold.
+    Set amplitudes exceeding a certain threshold to this threshold.
     The threshold for clipping is estimated as the standard deviation of each
     trace times a factor specified in `args`.
 
@@ -156,10 +157,10 @@ def mute(A: np.ndarray, args: dict, params: dict) -> np.ndarray:
     """
     Mute parts of data that exceed a threshold
 
-    To completely surpress the effect of data with high amplitudes e.g. after
+    To completely suppress the effect of data with high amplitudes e.g. after
     aftershocks these parts of the data are muted (set to zero). The respective
     parts of the signal are identified as those where the envelope in a given
-    frequency exceeds a threshold given directly as absolute numer or as a
+    frequency exceeds a threshold given directly as absolute number or as a
     multiple of the data's standard deviation. A taper of length `taper_len` is
     applied to smooth the edges of muted segments. Setting `extend_gaps` to
     True will ensure that the taper is applied outside the segments and data
@@ -182,7 +183,7 @@ def mute(A: np.ndarray, args: dict, params: dict) -> np.ndarray:
         * `threshold`:
             (float) absolute amplitude of threshold for muting
         * `std_factor`:
-            (float) alternativly to an absolute number the threhold
+            (float) alternatively to an absolute number the threshold
             can be estimated as a multiple of the standard deviation if the
             scaling is given in as value of the keyword `std_factor`. If
             neither `threshold` nor `std_factor` are given `std_factor=1` is
@@ -232,12 +233,13 @@ def mute(A: np.ndarray, args: dict, params: dict) -> np.ndarray:
 
     # calculate mask
     mask = np.ones_like(D)
-    mask[D > np.tile(thres, (D.shape[1], 1)).T] = 0
+    mask[D > thres[:, None]] = 0
     # extend the muted segments to make sure the whole segment is zero after
     if args['extend_gaps']:
-        tap = np.ones(ntap)/ntap
-        for ind in range(A.shape[0]):
-            mask[ind, :] = np.convolve(mask[ind, :], tap, mode='same')
+        # moving average over the rectangular tap via uniform_filter1d --
+        # same zero-padded 'same' convolution as np.convolve, but O(N)
+        # instead of O(N*ntap)
+        mask = uniform_filter1d(mask, ntap, axis=1, mode='constant')
         nmask = np.ones_like(D)
         nmask[mask < 1.] = 0
     else:
@@ -282,7 +284,7 @@ def normalizeStandardDeviation(
     ph.get_joint_norm(std[:, None], args)
     # avoid creating nans or Zerodivisionerror
     std[np.where(std == 0)] = 1
-    A = (A.T/std).T
+    A /= std[:, None]
     return A
 
 
@@ -403,9 +405,9 @@ def TDnormalization(A: np.ndarray, args: dict, params: dict) -> np.ndarray:
         # fargs.pop('type')
         # B = func(A.T, df=params['sampling_rate'], **fargs).T
     else:
-        B = deepcopy(A)
+        B = A.copy()
     # simple calculation of envelope
-    B = B**2
+    B *= B
 
     # jointly normalize envelope if requested
     ph.get_joint_norm(B, args)
@@ -419,7 +421,8 @@ def TDnormalization(A: np.ndarray, args: dict, params: dict) -> np.ndarray:
     B = np.squeeze(B)
 
     # normalization
-    A /= np.sqrt(B)
+    np.sqrt(B, out=B)
+    A /= B
     return A
 
 

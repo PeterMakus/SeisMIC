@@ -30,6 +30,7 @@ from obspy.clients.fdsn.mass_downloader import RectangularDomain, \
     Restrictions, MassDownloader
 
 from seismic.utils.raw_analysis import spct_series_welch
+from seismic.utils.availability import merge_intervals, rows_to_table
 from .. import logfactory
 
 DEFAULT_SDS = "mseed"
@@ -222,7 +223,7 @@ class Store_Client(logfactory.LoggingMPIBaseClass):
             os.path.join(self.sds_root, '????', network, '*'))
         statlist = []
         for path in oslist:
-            # Check wheteher folder has the format of a year
+            # Check whether folder has the format of a year
             if not isinstance(eval(path.split(os.path.sep)[-3]), int):
                 continue
             # Add all network and station combinations to list
@@ -232,6 +233,131 @@ class Store_Client(logfactory.LoggingMPIBaseClass):
         if not statlist:
             raise FileNotFoundError('No Data Available.')
         return statlist
+
+    def get_data_availability(
+        self, network: str = '*', station: str = '*', location: str = '*',
+        channel: str = '*', starttime: UTCDateTime | None = None,
+        endtime: UTCDateTime | None = None, check_coverage: bool = False,
+            as_dataframe: bool = False):
+        """
+        Table of the raw waveform data available in the local SDS archive.
+
+        The table is built from the file names alone (one file per channel
+        and day), so it is fast even for large archives. With
+        ``check_coverage=True``, the miniseed headers (not the waveforms) are
+        read to determine what fraction of each day is actually covered.
+
+        Wildcards (``*``, ``?``, ``[..]``) are allowed for all codes.
+
+        :param network: Network code, defaults to '*'
+        :type network: str, optional
+        :param station: Station code, defaults to '*'
+        :type station: str, optional
+        :param location: Location code, defaults to '*'
+        :type location: str, optional
+        :param channel: Channel code, defaults to '*'
+        :type channel: str, optional
+        :param starttime: Ignore days ending before this time,
+            defaults to None (no limit)
+        :type starttime: UTCDateTime | None, optional
+        :param endtime: Ignore days starting after this time,
+            defaults to None (no limit)
+        :type endtime: UTCDateTime | None, optional
+        :param check_coverage: Read the miniseed headers to compute the
+            fraction of each day that holds data. Otherwise, the coverage
+            is set to 1 for every existing file. Defaults to False.
+        :type check_coverage: bool, optional
+        :param as_dataframe: Return a :class:`pandas.DataFrame` (requires
+            pandas) instead of a list of dictionaries. Defaults to False.
+        :type as_dataframe: bool, optional
+        :return: One row per channel and day with the columns ``network``,
+            ``station``, ``location``, ``channel``, ``starttime``,
+            ``endtime`` and ``coverage`` (0 to 1).
+        :rtype: List[dict] or pandas.DataFrame
+
+        .. seealso::
+            :func:`~seismic.plot.plot_availability.plot_data_availability`
+        """
+        pattern, regex = _sds_glob_and_regex(
+            self.sds_fmtstr, self.sds_type, network, station, location,
+            channel)
+        rows = []
+        for f in glob.glob(os.path.join(self.sds_root, pattern)):
+            rel = os.path.relpath(f, self.sds_root).replace(os.path.sep, '/')
+            m = regex.fullmatch(rel)
+            if m is None or not os.path.isfile(f):
+                continue
+            codes = m.groupdict()
+            try:
+                day = UTCDateTime(
+                    year=int(codes['year']), julday=int(codes['doy']))
+            except (KeyError, ValueError):
+                continue
+            dayend = day + 86400
+            if (starttime is not None and dayend <= starttime) or (
+                    endtime is not None and day >= endtime):
+                continue
+            coverage = 1.
+            if check_coverage:
+                coverage = _day_coverage(f, day)
+            rows.append(dict(
+                network=codes.get('network', network),
+                station=codes.get('station', station),
+                location=codes.get('location', location),
+                channel=codes.get('channel', channel),
+                starttime=day, endtime=dayend, coverage=coverage))
+        rows.sort(key=lambda r: (
+            r['network'], r['station'], r['location'], r['channel'],
+            r['starttime']))
+        return rows_to_table(rows, as_dataframe)
+
+    def get_response_availability(
+        self, network: str = '*', station: str = '*', location: str = '*',
+            channel: str = '*', as_dataframe: bool = False):
+        """
+        Table of the channel epochs in the local station inventory
+        (``self.inventory``) and whether they carry an instrument response.
+
+        Wildcards are allowed for all codes.
+
+        :param network: Network code, defaults to '*'
+        :type network: str, optional
+        :param station: Station code, defaults to '*'
+        :type station: str, optional
+        :param location: Location code, defaults to '*'
+        :type location: str, optional
+        :param channel: Channel code, defaults to '*'
+        :type channel: str, optional
+        :param as_dataframe: Return a :class:`pandas.DataFrame` (requires
+            pandas) instead of a list of dictionaries. Defaults to False.
+        :type as_dataframe: bool, optional
+        :return: One row per channel epoch with the columns ``network``,
+            ``station``, ``location``, ``channel``, ``starttime``,
+            ``endtime`` (None if open-ended) and ``has_response``.
+        :rtype: List[dict] or pandas.DataFrame
+        """
+        inv = self.inventory or Inventory()
+        inv = inv.select(
+            network=network, station=station, location=location,
+            channel=channel)
+        rows = []
+        for net in inv:
+            for stat in net:
+                for cha in stat:
+                    resp = cha.response
+                    has_resp = resp is not None and bool(
+                        resp.response_stages
+                        or resp.instrument_sensitivity is not None)
+                    rows.append(dict(
+                        network=net.code, station=stat.code,
+                        location=cha.location_code, channel=cha.code,
+                        starttime=cha.start_date or stat.start_date,
+                        endtime=cha.end_date or stat.end_date,
+                        has_response=has_resp))
+        rows.sort(key=lambda r: (
+            r['network'], r['station'], r['location'], r['channel'],
+            r['starttime'] or UTCDateTime(0)))
+        return rows_to_table(rows, as_dataframe)
 
     def _get_mseed_storage(
         self, network: str, station: str, location: str,
@@ -327,7 +453,7 @@ class Store_Client(logfactory.LoggingMPIBaseClass):
         starttime: UTCDateTime, endtime: UTCDateTime,
             attach_response: bool) -> Stream:
         """
-        Load data from remote resouce
+        Load data from remote resource
         """
         self.logger.info("Loading remotely.")
         try:
@@ -635,7 +761,7 @@ class Local_Store_Client(Store_Client):
         """
         Returns the inventory attribute if set, otherwise an empty inventory.
 
-        It replaces the method of the parent class to mimick its behavior. The
+        It replaces the method of the parent class to mimic its behavior. The
         method here does not actually read the inventory from the file system,
         but returns the inventory object that was set during initialization
         (or by calling :func:`~_set_inventory`).
@@ -954,7 +1080,7 @@ def _fs_translate(part: str, ID: str, starttime: datetime.datetime) -> str:
     # otherwise it must be part of the date string
     else:
         res = starttime.strftime(part)
-    # replace if nesseccary
+    # replace if necessary
     if trans:
         transl = trans[1:-1].split(',')
         assert len(transl) == 2, "%s is not valid for replacement" % trans
@@ -1015,6 +1141,62 @@ def get_day_in_folder(
     if type == 'end':
         # +24*3600 because else it's the starttime of latest day
         return UTCDateTime(year=int(year), julday=int(julday[-1])) + 24*3600
+
+
+def _sds_glob_and_regex(
+    sds_fmtstr: str, sds_type: str, network: str, station: str,
+        location: str, channel: str) -> Tuple[str, re.Pattern]:
+    """
+    Turn an SDS format string into a glob pattern (restricted to the given
+    codes, wildcards allowed) and into a regular expression that recovers
+    the codes, year and day of year from a path relative to the sds root.
+    """
+    codes = dict(
+        network=network, station=station, location=location,
+        channel=channel, sds_type=sds_type, year='*', doy='*')
+    fields = re.compile(r'\{(\w+)[^}]*\}')
+    pattern = fields.sub(lambda m: codes.get(m.group(1), '*'), sds_fmtstr)
+
+    seen = set()
+    regex = ''
+    pos = 0
+    for m in fields.finditer(sds_fmtstr):
+        regex += re.escape(sds_fmtstr[pos:m.start()])
+        name = m.group(1)
+        if name in seen:
+            regex += '(?P=%s)' % name
+        elif name == 'sds_type':
+            regex += '(?P<sds_type>%s)' % re.escape(sds_type)
+        elif name in ('year', 'doy'):
+            regex += r'(?P<%s>\d+)' % name
+        else:
+            regex += r'(?P<%s>[^/.]*)' % name
+        seen.add(name)
+        pos = m.end()
+    regex += re.escape(sds_fmtstr[pos:])
+    return pattern.replace('/', os.path.sep), re.compile(regex)
+
+
+def _day_coverage(filename: str, day: UTCDateTime) -> float:
+    """
+    Fraction of the day starting at ``day`` that is covered by the traces in
+    ``filename``. Only the miniseed headers are read.
+    """
+    try:
+        st = read(filename, headonly=True)
+    except Exception:
+        return 0.
+    dayend = day + 86400
+    intervals = []
+    for tr in st:
+        start = max(tr.stats.starttime, day)
+        # endtime is the time of the last sample, add one sample
+        end = min(tr.stats.endtime + tr.stats.delta, dayend)
+        if end > start:
+            intervals.append((start - day, end - day))
+    covered = sum(
+        e - s for s, e in merge_intervals(intervals))
+    return min(covered / 86400, 1.)
 
 
 def get_sdsfmtst_with_doy_as_wildcard(

@@ -23,7 +23,7 @@ from seismic.correlate.stream import CorrTrace, CorrBulk
 def flatten(x):
     """ Return the flattened version of the input array x
 
-    This funciton works with all :class:`~collections.Iterable` that can be
+    This function works with all :class:`~collections.Iterable` that can be
     nested in an irregular fashion.
 
     :type x: :class:`~collections.Iterable`

@@ -36,12 +36,12 @@ net:
     station : ['BZG', 'ESO', 'KBG', 'KIR']
     # For "component" only strings are allowed (no lists!)
     component: 'Z'  # Use * or ? for wildcards
-#### parameters for correlation (emperical Green's function creation)
+#### parameters for correlation (empirical Green's function creation)
 co:
     # subdirectory of 'proj_dir' to store correlation
     # type: string
     subdir : 'corr'
-    # times sequences to read for cliping or muting on stream basis
+    # times sequences to read for clipping or muting on stream basis
     # These should be long enough for the reference (e.g. the standard
     # deviation) to be rather independent of the parts to remove
     # type: string
@@ -67,10 +67,31 @@ co:
     # Method to combine different traces
     # Options are: 'betweenStations', 'betweenComponents', 'autoComponents', 'allSimpleCombinations', or 'allCombinations'
     combination_method : 'betweenStations'
-  
+
+    # Evaluate the correlation step on a CUDA GPU (requires CuPy with CUDA
+    # support, e.g. 'pip install cupy-cuda12x'). The results agree with the
+    # CPU path to within float32 round-off but are not bitwise identical.
+    # The MPI ranks of one node are distributed round-robin over the visible
+    # devices; use CUDA_VISIBLE_DEVICES to control the assignment.
+    # NOTE: Only the correlation kernel itself is accelerated by the GPU.
+    # Everything else (reading, preprocessing, writing) still runs on the
+    # CPU, so the job should still start one MPI rank per CPU core, with
+    # many ranks sharing each GPU (enabling CUDA MPS with
+    # 'nvidia-cuda-mps-control -d' helps here). Do NOT start only one rank
+    # per GPU.
+    # type: bool
+    gpu : False
+
+    # Device memory budget in GiB that one rank may use for a single
+    # correlation chunk on the GPU (see 'gpu'). Lower this if several MPI
+    # ranks share one GPU and run out of device memory. Only used if
+    # gpu : True.
+    # type: float [GiB]
+    gpu_mem_gb : 2.0
+
     # If you want only specific combinations to be computed enter them here
     # In the form [Net0-Net1.Stat0-Stat1] or [Net0-Net1.Stat0-Stat1.Cha0-Cha1]
-    # This option will only be consider if combination_method == 'betweenStations'
+    # This option will only be considered if combination_method == 'betweenStations'
     # Comment if not in use
     # xcombinations : [Net0-Net1.Stat0-Stat1.Cha0-Cha1]
 
@@ -91,19 +112,18 @@ co:
                      #         'mute_value':3}}
                     ]
     # subdivision of the read sequences for correlation
-    # if this is set the stream processing will happen on the hourly subdivision. This has the
-    # advantage that data that already exists will not need to be preprocessed again
-    # On the other hand, computing a whole new database might be slower
-    # Recommended to be set to True if:
-    # a) You update your database and a lot of the data is already available (up to a magnitude faster)
-    # b) corr_len is close to read_len
-    # Is automatically set to False if no existing correlations are found
-    preprocess_subdiv: True
     # type: presence of this key
     subdivision:
         # type: float [seconds]
         corr_inc : 3600
         corr_len : 3600
+        # optional: write every k corr_len into the 
+        # hdf file. If not set, it will write every
+        # read_len. Setting k will increase the number of 
+        # writes and, therefore, the processing time.
+        # However, it will also reduce the RAM usage
+        # k is an integer
+        # write_every: k
         # recombine these subdivisions
         # unused at the time
         # type: boolean
@@ -154,7 +174,7 @@ dv:
     # Plotting
     plot_vel_change : True
 
-    ### Definition of calender time windows for the time difference measurements
+    ### Definition of calendar time windows for the time difference measurements
     start_date : '2015-05-01 00:00:00.0'   # %Y-%m-%dT%H:%M:%S.%fZ'
     end_date : '2016-01-01 00:00:00.0'
     win_len : 86400                         # length of window in which EGFs are stacked
@@ -184,7 +204,7 @@ dv:
     #### Reference trace extraction
     #  win_inc : Length in days of each reference time window to be used for trace extraction
     # If == 0, only one trace will be extracted
-    # If > 0, mutliple reference traces will be used for the dv calculation
+    # If > 0, multiple reference traces will be used for the dv calculation
     # Time windows is to select specific times for the reference traces.
     # The format is a list of tuples with the start and end time of each window
     # win_inc and time_windows cannot be used together
@@ -204,12 +224,143 @@ dv:
                       {'function': 'smooth_sim_mat', 'args': {'win_len': 7, exclude_corr_below: 0}}
     ]
 
+#### parameters for ambient noise spectroscopy
+#### (Sens-Schoenfelder, 2026, GJI 247, ggag333)
+#### The calendar time windows for the dv/v measurements (start_date,
+#### end_date, win_len, date_inc) are taken from the `dv` block unless
+#### they are defined here.
+spec:
+    # subdirectory of 'proj_dir' to store the spectrograms
+    subdir : 'spectrograms'
+    # subdirectory for the dv/v results of the spectroscopy
+    dv_subdir : 'vel_change_spec'
+    # Plotting
+    plot_vel_change : True
+    # Sampling rate of the data used for the spectroscopy in Hz.
+    # Data with a higher sampling rate are downsampled.
+    sampling_rate : 20
+    # Length of the short-time windows in seconds
+    # (102.4 s = 2048 samples at 20 Hz; powers of 2 recommended)
+    win_len : 102.4
+    # fraction of overlap between consecutive short-time windows
+    overlap : 0.5
+    # number of consecutive windows over which the (cross-)power spectrum
+    # is averaged before the modulus is taken
+    n_avg : 1
+    # How spectra are averaged within one time step: 'median' (default,
+    # robust against transients such as earthquakes) or 'mean'. Used when
+    # the short-time spectra are binned into the dv/v time windows and when
+    # n_avg > 1 windows are averaged (for cross-spectra, the median is
+    # taken of the real and imaginary parts separately).
+    averaging : 'median'
+    # 'single' computes the amplitude spectrum of every channel,
+    # 'same_station' computes cross-spectra of all channel pairs of the
+    # same station (eq. 16 in Sens-Schoenfelder, 2026),
+    # 'between_stations' computes cross-spectra of all channel pairs of
+    # two different stations (use n_avg > 1, otherwise the inter-station
+    # phase is lost and the result is just the product of the amplitudes)
+    combinations : 'single'
+    # Only for 'between_stations': restrict the station pairs, same syntax
+    # as co.xcombinations ([Net0-Net1.Stat0-Stat1] or
+    # [Net0-Net1.Stat0-Stat1.Cha0-Cha1]). Comment if not in use
+    # xcombinations : ['X9-X9.IR1-IR2']
+    # Remove the instrument response, will take substantially more time
+    remove_response : False
+    # What is averaged over the n_avg consecutive windows: the 'power'
+    # spectra (default) or the 'amplitude' spectra (as in the code of
+    # C. Sens-Schoenfelder). Only has an effect for n_avg > 1.
+    # amplitude_average : 'power'
+    # Taper of the short-time windows: anything accepted by
+    # scipy.signal.get_window, e.g. 'hann' (default) or ('tukey', 0.1)
+    # for a cosine taper over 5 % of the window at each end.
+    # taper : 'hann'
+    # Optional zero padding of the short-time FFT by an integer factor
+    # (as in the code of C. Sens-Schoenfelder). Increases the frequency
+    # resolution (df = fs / (win_len * mult)) and thereby the Nyquist
+    # quefrency. Default 1 (no padding). Without padding, the fluctuating
+    # part (quefrencies up to win_len) is undersampled, which biases the
+    # dv/v towards zero; mult : 4 is recommended (a warning is issued).
+    # mult : 1
+    # Crop the spectrograms to the frequencies below this value in Hz
+    # before averaging and storing (saves memory and disk space).
+    # fmax : 10.0
+    # Number of parallel workers for the FFT (-1 = all cores).
+    # workers : -1
+    # Input data type of the FFT: 'float32' (default, roughly twice as
+    # fast, changes the dv/v by much less than one stretch step) or
+    # 'float64'.
+    # dtype : 'float32'
+    # Number of short-time windows per taper/FFT chunk (only affects the
+    # memory footprint, not the result).
+    # chunk_size : 128
+    # The spectrograms are buffered and written to disk once this many MB
+    # are buffered (and at the end). With at least as many stations as MPI
+    # ranks, every rank computes and writes whole stations itself;
+    # otherwise rank 0 collects the station-days of all ranks (one per
+    # rank at a time) and writes them. Peak memory of the writing rank is
+    # about this cap plus one station-day, independent of the number of
+    # ranks. Larger values mean fewer (but larger) writes. Default 1024.
+    # write_buffer_mb : 1024
+    # Station-days that are already in the spectrogram files are skipped
+    # (as in the correlation), so a database can be extended by simply
+    # running compute_spectra() again. If the existing files were computed
+    # with different processing options, a PermissionError is raised before
+    # the computation starts, unless this is set to True. Skipping works per
+    # channel (or channel pair): if you add components to net.component
+    # later, only the new ones are computed for the days that already exist.
+    # allow_different_params : False
+    # Split of the spectrum into its smooth part A_s and its fluctuating
+    # part A_f (A = A_s + A_f) along the frequency axis. The cut-offs are
+    # quefrencies in Hz^-1 (= s), i.e., a quefrency of 1 Hz^-1 corresponds
+    # to spectral features repeating every 1 Hz.
+    # method: 'gaussian' (default; A_s is A smoothed with a Gaussian of
+    #         standard deviation 'width' in Hz along the frequency axis),
+    #         'butterworth' (zero-phase; A_s low-passed at quefrency
+    #         'smooth'; can ring and produce negative A_s for spectra with
+    #         a large dynamic range), 'moving_average' (A_s is the
+    #         moving average over 'width' in Hz), or 'bandpass'
+    #         (A is band-passed in the quefrency band 'band'; the
+    #         band-passed spectrogram IS the fluctuating part -- the
+    #         approach of, e.g., CorrBulk.filter).
+    # If 'width' is not set, it is derived from 'smooth' so that the
+    # smoothing kernel's transfer function is 0.5 at the quefrency 'smooth'
+    # (like the zero-phase Butterworth filter): Gaussian
+    # width = sqrt(ln2/2)/(pi*smooth) ~ 0.19 Hz for smooth = 1 Hz^-1,
+    # moving average width ~ 0.603/smooth Hz.
+    split :
+        method : 'gaussian'
+        args :
+            smooth : 1.0        # quefrency cut-off in Hz^-1
+            # width : 0.19      # kernel width in Hz (gaussian,
+                                # moving_average); overrides 'smooth'
+            # order : 4         # filter order (butterworth, bandpass)
+            # band : [4, 49]    # quefrency band in Hz^-1 (bandpass only)
+    # How the fluctuating part is normalised before the stretch
+    # measurement: 'eq12' (default; frequency-dependent normalisation,
+    # eq. 12 in Sens-Schoenfelder, 2026) or 'energy' (per-column RMS over
+    # the band 'normalisation_band' -- one scalar per time step, as in
+    # normalize(2, 5) of the code of C. Sens-Schoenfelder).
+    # normalisation : 'eq12'
+    # Frequency band in Hz for normalisation = 'energy'. Defaults to
+    # [freq_min, freq_max].
+    # normalisation_band : [2, 5]
+    # frequency band in Hz used for the dv/v measurement
+    freq_min : 1.5
+    freq_max : 5.0
+    # maximum relative stretch to test
+    stretch_range : 0.03
+    # number of stretch increments
+    stretch_steps : 1001
+    #### Reference trace extraction
+    # Same semantics as dv.dt_ref
+    dt_ref : {'win_inc' : 0, 'method': 'mean', 'percentile': 50}
+
 #### parameters to compute the waveform coherence
 wfc:
   # subfolder for storage of time difference results
     subdir : 'wfc'
 
-    ### Definition of calender time windows for the time difference measurements
+    ### Definition of calendar time windows for the time difference measurements
     start_date : '2015-05-01 00:00:00.0'   # %Y-%m-%dT%H:%M:%S.%fZ'
     end_date : '2016-01-01 00:00:00.0'
     win_len : 86400                         # length of window in which EGFs are stacked
@@ -228,7 +379,7 @@ wfc:
     #### Reference trace extraction
     #  win_inc : Length in days of each reference time window to be used for trace extraction
     # If == 0, only one trace will be extracted
-    # If > 0, mutliple reference traces will be used for the dv calculation
+    # If > 0, multiple reference traces will be used for the dv calculation
     # Time windows is to select specific times for the reference traces.
     # The format is a list of tuples with the start and end time of each window
     # win_inc and time_windows cannot be used together

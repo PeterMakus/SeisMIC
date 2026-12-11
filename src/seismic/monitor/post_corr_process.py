@@ -68,7 +68,7 @@ def _smooth(
     This method is based on the convolution of a scaled window with the signal.
     The signal is prepared by introducing reflected copies of the signal
     (with the window size) in both ends so that transient parts are minimized
-    in the begining and end part of the output signal.
+    in the beginning and end part of the output signal.
 
     :type x: :class:`~numpy.ndarray`
     :param x: the input signal
@@ -351,8 +351,8 @@ def corr_mat_correct_decay(data: np.ndarray, stats: CorrStats) -> np.ndarray:
     # theoretical envelope
     tenv = A * np.exp(K * t)
 
-    # correct with theoretical envelope
-    data /= np.tile(tenv, [data.shape[0], 1])
+    # correct with theoretical envelope (broadcast instead of tiled copy)
+    data /= tenv
 
     return data
 
@@ -436,20 +436,27 @@ def corr_mat_normalize(
         return data
 
     # calculate normalization factors
+    # NOTE: The arithmetic is deliberately performed in double precision, so
+    # that results are bitwise identical to a pipeline operating on float64
+    # matrices even when the input data is single precision (as produced by
+    # CorrStream.create_corr_bulk). Only the storage of the input may be
+    # single precision; the returned matrix is double precision.
     if normtype == 'energy':
-        norm = np.sqrt(np.mean(data[:, start:end] ** 2, 1))
+        norm = np.sqrt(np.mean(
+            data[:, start:end].astype(np.float64) ** 2, 1))
     elif normtype == 'abssum':
-        norm = np.mean(np.abs(data[:, start:end]), 1)
+        norm = np.mean(
+            np.abs(data[:, start:end]).astype(np.float64), 1)
     elif normtype == 'max':
-        norm = np.max(data[:, start:end], axis=1)
+        norm = np.max(data[:, start:end], axis=1).astype(np.float64)
     elif normtype == 'absmax':
-        norm = np.max(np.abs(data[:, start:end]), axis=1)
+        norm = np.max(np.abs(data[:, start:end]), axis=1).astype(np.float64)
     else:
         raise ValueError('Normtype is unknown.')
 
-    # normalize the matrix
+    # normalize the matrix (broadcasting instead of a tiled copy)
     norm[norm == 0] = 1
-    data /= np.tile(np.atleast_2d(norm).T, (1, data.shape[1]))
+    data = data / norm[:, np.newaxis]
     return data
 
 
@@ -533,8 +540,8 @@ def corr_mat_taper(
     tap = cosine_taper(
         stats['npts'], width*stats['sampling_rate']/stats['npts'])
 
-    # apply taper
-    data *= np.tile(np.atleast_2d(tap), (data.shape[0], 1))
+    # apply taper (broadcast instead of tiled copy; in-place as before)
+    data *= tap
 
     return data
 
@@ -591,9 +598,8 @@ def corr_mat_taper_center(
     if end > stats['npts']:
         end = stats['npts']
         taper = taper[0:end - start]
-    # apply taper
-    data[:, start:end + 1] *= \
-        np.tile(np.atleast_2d(taper), (data.shape[0], 1))
+    # apply taper (broadcast instead of tiled copy)
+    data[:, start:end + 1] *= taper
 
     return data
 
@@ -751,25 +757,30 @@ def corr_mat_extract_trace(
     :return **trace**: extracted trace
     """
 
-    ndata = deepcopy(data)
+    # Work in double precision so that the results are bitwise identical to
+    # a pipeline operating on float64 matrices, even when the input data is
+    # single precision (see CorrStream.create_corr_bulk). No defensive copy
+    # is needed: corr_mat_normalize no longer operates in place and none of
+    # the operations below mutate ``data``.
+    data = np.asarray(data, dtype=np.float64)
 
     if method == 'mean':
         mm = np.ma.masked_array(
-            ndata, np.isnan(ndata))
+            data, np.isnan(data))
         out = np.mean(mm, 0).filled(np.nan)
     elif method == 'median':
         mm = np.ma.masked_array(
-            ndata, np.isnan(ndata))
+            data, np.isnan(data))
         out = np.median(mm, 0).filled(np.nan)
     elif method == 'norm_mean':
-        # normalize the matrix
-        ndata = corr_mat_normalize(ndata, stats, normtype='absmax')
+        # normalize the matrix (returns a new array, input is not modified)
+        ndata = corr_mat_normalize(data, stats, normtype='absmax')
         mm = np.ma.masked_array(
             ndata, np.isnan(ndata))
         out = (np.mean(mm, 0).filled(np.nan))
     elif method == 'similarity_percentile':
-        # normalize the matrix
-        ndata = corr_mat_normalize(ndata, stats, normtype='absmax')
+        # normalize the matrix (returns a new array, input is not modified)
+        ndata = corr_mat_normalize(data, stats, normtype='absmax')
         mm = np.ma.masked_array(
             ndata, np.isnan(ndata))
         # calc mean  trace
@@ -833,7 +844,7 @@ def corr_mat_stretch(
         and compared to the individual traces in ``mat``
     :type tw: list of :class:`~numpy.ndarray` of int
     :param tw: list of 1D ndarrays holding the indices of samples in the time
-        windows to be use in the time shift estimate. The samples are counted
+        windows to be used in the time shift estimate. The samples are counted
         from the zero lag time with the index of the first sample being 0. If
         ``tw = None`` the full time range is used.
     :type stretch_range: scalar
@@ -862,7 +873,7 @@ def corr_mat_stretch(
             Stretch is a relative value corresponding to the negative relative
             velocity change -dv/v.
             Its dimension is: :func:(len(tw),mat.shape[1])
-        *sim_mat*: 3d ndarray containing the similarity matricies that
+        *sim_mat*: 3d ndarray containing the similarity matrices that
             indicate the correlation coefficient with the reference for the
             different time windows, different times and different amount of
             stretching.
@@ -875,7 +886,11 @@ def corr_mat_stretch(
             values have been obtained.
     """
 
-    data = deepcopy(cdata)
+    # No defensive copy is needed here: corr_mat_trim below returns a
+    # contiguous copy of the requested window (leaving ``cdata``
+    # untouched), and every function downstream works on copies
+    # (nan_to_num in multi_ref_vchange_and_align).
+    data = cdata
 
     dta = -stats['start_lag']
     dte = stats['end_lag']
@@ -934,8 +949,8 @@ def corr_mat_shift(
     :param ref_trc: 1D array containing the reference trace to be stretched
         and compared to the individual traces in ``mat``
     :type tw: list of :class:`~numpy.ndarray` of int
-    :param tw: list of 1D ndarrays holding the indices of sampels in the time
-        windows to be use in the time shift estimate. The sampels are counted
+    :param tw: list of 1D ndarrays holding the indices of samples in the time
+        windows to be used in the time shift estimate. The samples are counted
         from the zero lag time with the index of the first sample being 0. If
         ``tw = None`` the full time range is used.
     :type shift_range: scalar
@@ -964,7 +979,7 @@ def corr_mat_shift(
             Stretch is a relative value corresponding to the negative relative
             velocity change -dv/v.
             Its dimension is: :func:(len(tw),mat.shape[1])
-        *sim_mat*: 3d ndarray containing the similarity matricies that
+        *sim_mat*: 3d ndarray containing the similarity matrices that
             indicate the correlation coefficient with the reference for the
             different time windows, different times and different amount of
             stretching.
@@ -1000,7 +1015,7 @@ def corr_mat_shift(
         reft = np.tile([UTCDateTime(1900, 1, 1)], (nr))
         stats['corr_start'] = np.concatenate((stats['corr_start'], reft), 0)
 
-    # trim the marices
+    # trim the matrices
     if sides == "single" or sides == 'right':
         # extract the time>0 part of the matrix
         data, stats = corr_mat_trim(data, stats, 0, dte)
@@ -1099,7 +1114,7 @@ def measure_shift(
             Stretch is a relative value corresponding to the negative relative
             velocity change -dv/v.
             Its dimension is: :func:(len(tw),mat.shape[1])
-        *sim_mat*: 3d ndarray containing the similarity matricies that
+        *sim_mat*: 3d ndarray containing the similarity matrices that
             indicate the correlation coefficient with the reference for the
             different time windows, different times and different amount of
             stretching.

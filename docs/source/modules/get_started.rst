@@ -10,15 +10,14 @@ Dependencies
 MPI
 ###
 
-Multi-core operations in SeisMIC are supported using MPI. Therefore, you will have to install an MPI.
-Most likely, your system will come with a preinstalled MPI. Else, we recommend `Open MPI <https://www.open-mpi.org/>`_
+Multi-core operations in SeisMIC are supported using MPI. Therefore, you will have to install an MPI implementation.
+Most likely, your system comes with a preinstalled MPI. Otherwise, we recommend `Open MPI <https://www.open-mpi.org/>`_
 (head there for installation instructions).
 
 Python Dependencies
 ###################
 
-**SeisMIC** has been tested on Python 3.10 and 3.11 and we recommend using either of these version.
-However, it should also be compatible with Python3.7 and later.
+**SeisMIC** has been tested on Python 3.10 to 3.14.
 If you follow the instructions below, it should not be necessary to install dependencies manually.
 **SeisMIC** depends on the following modules:
 
@@ -41,19 +40,19 @@ If you follow the instructions below, it should not be necessary to install depe
 
 .. note::
 
-    We recommend using the precompiled version of mpi4py from conda-forge. This might differ on your system if you
-    should experience problems with mpi4py, try a different precompiled version (for instance from PyPi).
+    We recommend using the precompiled version of mpi4py from conda-forge. This might differ on your system. If you
+    experience problems with mpi4py, try a different precompiled version (for instance, from PyPI).
 
 .. note::
 
-    Please make sure to install the same mpi version into your conda environment as you have installed on your system.
+    Please make sure to install the same MPI version into your conda environment as you have installed on your system.
     For example, if you have installed OpenMPI on your system, you should install OpenMPI in your conda environment as well.
 
-Via PyPi
+Via PyPI
 ++++++++
 
 In general, we recommend using virtual environments (like conda or mamba).
-You can install SeisMIC from PyPi simply by executing the following commands:
+You can install SeisMIC from PyPI simply by executing the following commands:
 
 .. code-block:: bash
 
@@ -73,9 +72,9 @@ Via GitHub
 
 You can download the latest version of SeisMIC from `GitHub <https://github.com/PeterMakus/SeisMIC>`_.
 
-After downloading just run the following commands **in the repository's folder**:
+After downloading, just run the following commands **in the repository's folder**:
 
-.. code-blocK:: bash
+.. code-block:: bash
 
     # Download via wget or web-browser
     wget https://github.com/PeterMakus/SeisMIC/archive/refs/heads/main.zip
@@ -86,7 +85,7 @@ After downloading just run the following commands **in the repository's folder**
     # unzip the package
     unzip main.zip  # or dev.zip
 
-    # Change directory to the same directory that this repo is in (i.e., same directory as setup.py)
+    # Change directory to the repository root
     cd $PathToThisRepo$
 
     # Create the conda environment and install dependencies
@@ -103,15 +102,15 @@ After downloading just run the following commands **in the repository's folder**
 
 .. note::
 
-    While it is certainly recommendable to use a conda environment, you can also just install the package on your repository's python
-    or in the currently active environment by executing the last command.
+    While a conda environment is certainly recommended, you can also just install the package into your system's Python
+    or into the currently active environment by executing the last command.
 
 Tutorial
 --------
 
-Along with the source code **SeisMIC** is distributed with two Jupyter notebooks that provide you with an easy example on how
-to use the code in `examples` on the `GitHub page <https://github.com/PeterMakus/SeisMIC>`_.
-These tutorials will encompass more topics and functionalities than the documentation. If you simply want to see
-a web version of those tutorials, you can find it at `tutorials <./tutorials>`_.
+Along with the source code, **SeisMIC** is distributed with Jupyter notebooks that show how to use the code.
+You can find them in ``examples`` on the `GitHub page <https://github.com/PeterMakus/SeisMIC>`_.
+These tutorials cover more topics and functionalities than the documentation. If you simply want to see
+a web version of those tutorials, you can find them at `tutorials <./tutorials>`_.
 
-Aside from the tutorials, we recommend you continue reading this documentation.
+Aside from the tutorials, we recommend that you continue reading this documentation.

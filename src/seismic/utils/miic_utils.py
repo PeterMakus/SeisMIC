@@ -8,7 +8,7 @@
    Peter Makus (makus@gfz-potsdam.de)
 
 Created: Monday, 29th March 2021 12:54:05 pm
-Last Modified: Thursday, 26th February 2026 12:20:56 pm
+Last Modified: Monday, 19th October 2026 01:50:21 pm
 '''
 from typing import List, Tuple
 import logging
@@ -44,15 +44,16 @@ def trace_calc_az_baz_dist(
 ) -> Tuple[float, float, float]:
     """
     Return azimuth, back azimhut and distance between tr1 and tr2
-    This funtions calculates the azimut, back azimut and distance between tr1
-    and tr2 if both have geo information in their stats dictonary.
+    This function calculates the azimuth, back azimuth and distance between tr1
+    and tr2 if both have geo information in their stats dictionary.
     Required fields are:
-    ``tr.stats.sac.stla`` and ``tr.stats.sac.stlo``
+    ``stats1.stla``, ``stats1.stlo``, ``stats2.stla``, and ``stats2.stlo``
 
     :type stats1: :class:`~obspy.core.Stats`
-    :param stats1: First trace to account
+    :param stats1: First trace to account. Corresponds to the virtual event.
     :type stats2: :class:`~obspy.core.Stats`
-    :param stats2: Second trace to account
+    :param stats2: Second trace to account.
+        Corresponds to the virtual receiver.
 
     :rtype: float
     :return: **az**: Azimuth angle between tr1 and tr2
@@ -106,15 +107,17 @@ def inv_calc_az_baz_dist(
     """Return azimuth, back azimuth and distance between stat1 and stat2
 
 
-    :type tr1: :class:`~obspy.core.inventory.Inventory`
-    :param tr1: First trace to account
-    :type tr2: :class:`~obspy.core.inventory.Inventory`
-    :param tr2: Second trace to account
+    :type inv1: :class:`~obspy.core.inventory.Inventory`
+    :param inv1: First inventory to account. Corresponds to the virtual
+        event.
+    :type inv2: :class:`~obspy.core.inventory.Inventory`
+    :param inv2: Second inventory to account. Corresponds to the virtual
+        receiver.
 
     :rtype: float
-    :return: **az**: Azimuth angle between stat1 and stat2
+    :return: **az**: Azimuth angle between inv1 and inv2
     :rtype: float
-    :return: **baz**: Back-azimuth angle between stat2 and stat2
+    :return: **baz**: Back-azimuth angle between inv2 and inv1
     :rtype: float
     :return: **dist**: Distance between stat1 and stat2 in m
     """
@@ -477,9 +480,13 @@ def correct_polarity(st: Stream, inv: Inventory):
 
     :param st: input stream. If there is no Z-component, nothing will happen.
     :type st: Stream
-    :param inv: Inventory holding the orientation information.
+    :param inv: Inventory holding the orientation information. If the
+        inventory is empty or None, nothing will happen.
     :type inv: Inventory
     """
+    # An empty or missing inventory carries no orientation information
+    if not inv:
+        return
     st_z = st.select(component="Z")
     for tr in st_z:
         dip = inv.get_orientation(tr.id, datetime=tr.stats.starttime)["dip"]

@@ -18,12 +18,12 @@ Compute Velocity Changes
 ------------------------
 
 **SeisMIC** uses the stretching technique (Sens-Schönfelder & Wegler, 2006) to estimate a spatially homogeneous velocity change between the
-stations (for Cross-Correlations) or in station vicinity (for inter-component or autocorrelations).
+stations (for cross-correlations) or in station vicinity (for inter-component or autocorrelations).
 This technique is grounded upon the assumption that a homogeneous change in velocity will result in a homogeneous stretching of the
 Green's function.
 
 .. note::
-    We are currently in the stage of implementing some other algorithms to estimate dv/v.
+    We are currently implementing some other algorithms to estimate dv/v.
     If you don't want to wait, it should be easy for you to implement
     a different algorithm yourself.
 
@@ -44,7 +44,7 @@ of this file, you will find a section with the key ``dv``:
         # Plotting
         plot_vel_change : True
 
-        ### Definition of calender time windows for the time difference measurements
+        ### Definition of calendar time windows for the time difference measurements
         start_date : '2015-05-01 00:00:00.0'   # %Y-%m-%dT%H:%M:%S.%fZ'
         end_date : '2016-01-01 00:00:00.0'
         win_len : 86400                         # length of window in which EGFs are stacked
@@ -69,7 +69,7 @@ of this file, you will find a section with the key ``dv``:
         #### Reference trace extraction
         #  win_inc : Length in days of each reference time window to be used for trace extraction
         # If == 0, only one trace will be extracted
-        # If > 0, mutliple reference traces will be used for the dv calculation
+        # If > 0, multiple reference traces will be used for the dv calculation
         # Can also be a list if the length of the windows should vary
         # See seismic.correlate.stream.CorrBulk.extract_multi_trace for details on arguments
         dt_ref : {'win_inc' : 0, 'method': 'mean', 'percentile': 50}
@@ -85,21 +85,22 @@ of this file, you will find a section with the key ``dv``:
                         {'function': 'smooth_sim_mat', 'args': {'win_len': 7, exclude_corr_below: 0}}
         ]
 
-As you can see, there are only fairly few settings that can be changed, some of which are very obvious again:
+As you can see, there are only a few settings that can be changed, some of which are very obvious again:
 
 + ``subdir``: directory to save the dv objects in
 + ``plot_vel_change``: Set this to ``True`` if you would like your velocity changes to be plotted to a file in the fig folder.
-+ ``start_date``, ``end_date``: Start and end of the time series (Note that it will result in nans if there are no correlations available.
++ ``start_date``, ``end_date``: Start and end of the time series (note that it will result in NaNs if there are no correlations available).
 + ``win_len``, ``date_inc``: Length of each datapoint (i.e., correlation) in seconds and distance between the subsequent datapoints. ``win_len`` has to be at least equal to the length of one correlation. If it is longer, correlations will be stacked.
 + ``freq_min``, ``freq_max``: lower and upper frequencies for the bandpass filter.
-+ ``preprocessing``: List of functions that will be applied to the correlations prior to the interferometry. You can feed in your own custom functions. ``smooth`` does just simply apply a moving window along one axis. Physical window length is ``win_inc``*48 + 2*(``win_len`` - ``win_inc``).
-+ ``postprocessing``: Functions that are applied to the :py:class:`~seismic.monitor.dv.DV` object. Same logic as for ``preprocessing``
++ ``preprocessing``: List of functions that will be applied to the correlations prior to the interferometry. You can feed in your own custom functions. ``smooth`` simply applies a moving window along one axis. Physical window length is ``win_inc``*48 + 2*(``win_len`` - ``win_inc``).
++ ``postprocessing``: Functions that are applied to the :py:class:`~seismic.monitor.dv.DV` object. Same logic as for ``preprocessing``.
 
 The other four parameters will influence the actual stretching:
+
 + ``tw`` is the time window in the coda which should be stretched and compared with the lapsed correlations.
-+ ``stretch_range`` is the maximum absolute stretch to be tested
-+  ``stretch_steps`` the number of increments that will be tested between the minimum and maximum stretching.
-+  ``sides`` decides whether seismic will compare both sides of the correlation functions (positive and negative lag-times / causal and acausal) or just one (if set to *single*)
++ ``stretch_range`` is the maximum absolute stretch to be tested.
++  ``stretch_steps`` is the number of increments that will be tested between the minimum and maximum stretching.
++  ``sides`` decides whether seismic will compare both sides of the correlation functions (positive and negative lag-times / causal and acausal) or just one (if set to *single*).
 +  The ``compute_tt`` and ``rayleigh_wave_velocity`` are only relevant for cross-correlations. If set, SeisMIC will add the time of theoretical arrival to the ``tw_start`` parameter.
 
 Computing the Reference Trace
@@ -111,8 +112,8 @@ Check out the docstring of :py:meth:`~seismic.correlate.stream.CorrBulk.extract_
 Start the Computation
 +++++++++++++++++++++
 
-Again, the procedure is fairly similar to startin the correlation. Velocity stretch estimates are computed by the
-:py:class:`~seismic.monitor.monitor.Monitor` object. Once again, usage with mpi is possible. Your velocity stretch estimate
+Again, the procedure is fairly similar to starting the correlation. Velocity stretch estimates are computed by the
+:py:class:`~seismic.monitor.monitor.Monitor` object. Once again, usage with MPI is possible. Your velocity stretch estimate
 script could look something like this:
 
 .. code-block:: python
@@ -121,21 +122,21 @@ script could look something like this:
 
     import os
     # This tells numpy to only use one thread
-    # As we use MPI this is necessary to avoid overascribing threads
+    # As we use MPI this is necessary to avoid oversubscribing threads
     os.environ['OPENBLAS_NUM_THREADS'] = '1'
 
     from seismic.monitor.monitor import Monitor
 
-    yaml_f = '/home/pm/Documents/PhD/Chaku/params.yaml'
+    yaml_f = '/path/to/my/params.yaml'
     m = Monitor(yaml_f)
     m.compute_velocity_change_bulk()
 
 Again, you will only want to use the method :py:meth:`seismic.monitor.monitor.Monitor.compute_velocity_change_bulk`.
-You can start the script using mpi:
+You can start the script using MPI:
 
 .. code-block:: bash
 
-    mpirun -n $number_of_cores python $path_to_file/compute_dv.py+
+    mpirun -n $number_of_cores python $path_to_file/compute_dv.py
 
 .. note::
 
