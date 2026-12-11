@@ -220,7 +220,7 @@ def stream_mask_at_utc(
     Mask the Data in the Stream between the times given by ``starts`` and
     ``ends`` or between ``starts`` and ``starts``+``masklen``.
 
-    :param st: Input Strem to be tapered
+    :param st: Input Stream to be tapered
     :type st: Stream
     :param starts: Start-time (in UTC) that the masked values should start from
     :type starts: List[UTCDateTime]

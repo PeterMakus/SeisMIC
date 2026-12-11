@@ -117,9 +117,9 @@ The calendar time windows of the dv/v measurements (``start_date``,
 unless they are defined in the ``spec`` block itself.
 
 The ``split`` method can be ``'gaussian'`` (default; :math:`A_s` is ``A``
-smoothed with a Gaussian of the standard deviation ``width`` in Hz),
+smoothed with a Gaussian with the standard deviation ``width`` in Hz),
 ``'butterworth'`` (zero-phase Butterworth filters; :math:`A_s` is low-passed
-at the quefrency ``smooth``, :math:`A_f` is the remainder), or
+at the quefrency ``smooth``, :math:`A_f` is the remainder),
 ``'moving_average'`` (:math:`A_s` is the moving average over ``width`` in Hz),
 or ``'bandpass'`` (``args: {band: [4, 49], order: 3}``: the spectrogram is
 band-passed with a zero-phase Butterworth filter in the quefrency band
@@ -246,7 +246,7 @@ MPI ranks. A driver script could look like this:
 
     import os
     # This tells numpy to only use one thread
-    # As we use MPI this is necessary to avoid overascribing threads
+    # As we use MPI this is necessary to avoid oversubscribing threads
     os.environ['OPENBLAS_NUM_THREADS'] = '1'
 
     from seismic.spectroscopy.spectroscope import Spectroscope

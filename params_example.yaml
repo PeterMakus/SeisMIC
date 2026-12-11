@@ -36,12 +36,12 @@ net:
     station : ['BZG', 'ESO', 'KBG', 'KIR']
     # For "component" only strings are allowed (no lists!)
     component: 'Z'  # Use * or ? for wildcards
-#### parameters for correlation (emperical Green's function creation)
+#### parameters for correlation (empirical Green's function creation)
 co:
     # subdirectory of 'proj_dir' to store correlation
     # type: string
     subdir : 'corr'
-    # times sequences to read for cliping or muting on stream basis
+    # times sequences to read for clipping or muting on stream basis
     # These should be long enough for the reference (e.g. the standard
     # deviation) to be rather independent of the parts to remove
     # type: string
@@ -91,7 +91,7 @@ co:
 
     # If you want only specific combinations to be computed enter them here
     # In the form [Net0-Net1.Stat0-Stat1] or [Net0-Net1.Stat0-Stat1.Cha0-Cha1]
-    # This option will only be consider if combination_method == 'betweenStations'
+    # This option will only be considered if combination_method == 'betweenStations'
     # Comment if not in use
     # xcombinations : [Net0-Net1.Stat0-Stat1.Cha0-Cha1]
 
@@ -182,7 +182,7 @@ dv:
     # Plotting
     plot_vel_change : True
 
-    ### Definition of calender time windows for the time difference measurements
+    ### Definition of calendar time windows for the time difference measurements
     start_date : '2015-05-01 00:00:00.0'   # %Y-%m-%dT%H:%M:%S.%fZ'
     end_date : '2016-01-01 00:00:00.0'
     win_len : 86400                         # length of window in which EGFs are stacked
@@ -212,7 +212,7 @@ dv:
     #### Reference trace extraction
     #  win_inc : Length in days of each reference time window to be used for trace extraction
     # If == 0, only one trace will be extracted
-    # If > 0, mutliple reference traces will be used for the dv calculation
+    # If > 0, multiple reference traces will be used for the dv calculation
     # Time windows is to select specific times for the reference traces.
     # The format is a list of tuples with the start and end time of each window
     # win_inc and time_windows cannot be used together
@@ -368,7 +368,7 @@ wfc:
   # subfolder for storage of time difference results
     subdir : 'wfc'
 
-    ### Definition of calender time windows for the time difference measurements
+    ### Definition of calendar time windows for the time difference measurements
     start_date : '2015-05-01 00:00:00.0'   # %Y-%m-%dT%H:%M:%S.%fZ'
     end_date : '2016-01-01 00:00:00.0'
     win_len : 86400                         # length of window in which EGFs are stacked
@@ -387,7 +387,7 @@ wfc:
     #### Reference trace extraction
     #  win_inc : Length in days of each reference time window to be used for trace extraction
     # If == 0, only one trace will be extracted
-    # If > 0, mutliple reference traces will be used for the dv calculation
+    # If > 0, multiple reference traces will be used for the dv calculation
     # Time windows is to select specific times for the reference traces.
     # The format is a list of tuples with the start and end time of each window
     # win_inc and time_windows cannot be used together

@@ -7,9 +7,9 @@
 SeisMIC library documentation
 =============================
 
-SeisMIC (**Seismological Monitoring using Interferometric Concepts**) is a software that emerged from the miic library.
+SeisMIC (**Seismological Monitoring using Interferometric Concepts**) is a software package that emerged from the miic library.
 **SeisMIC** provides functionality to apply some concepts of seismic interferometry to recordings of elastic waves.
-Its main use case is the monitoring of temporal changes in a mediums (e.g., monitoring of temporal velocity changes).
+Its main use case is the monitoring of temporal changes in a medium (e.g., monitoring of temporal velocity changes).
 
 .. toctree::
    :maxdepth: 3

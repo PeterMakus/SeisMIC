@@ -128,7 +128,7 @@ class LoggingMPIBaseClass():
         :class:`seismic.correlate.correlate.Correlator` or
         class:`seismic.monitor.Monitor`. It must be initialized early in the
         __init__() function of the derived class. The logger is set up with the
-        function :func:`set_logger`. In the child classes it is recommened to
+        function :func:`set_logger`. In the child classes it is recommended to
         derive the arguments of :func:`set_logger` from the user parameters
         dict (or yaml file), e.g. the log level and directory. The filename
         format is currently fixed and not derived from the user parameters.

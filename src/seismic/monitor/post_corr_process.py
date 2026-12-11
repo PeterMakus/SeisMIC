@@ -68,7 +68,7 @@ def _smooth(
     This method is based on the convolution of a scaled window with the signal.
     The signal is prepared by introducing reflected copies of the signal
     (with the window size) in both ends so that transient parts are minimized
-    in the begining and end part of the output signal.
+    in the beginning and end part of the output signal.
 
     :type x: :class:`~numpy.ndarray`
     :param x: the input signal
@@ -844,7 +844,7 @@ def corr_mat_stretch(
         and compared to the individual traces in ``mat``
     :type tw: list of :class:`~numpy.ndarray` of int
     :param tw: list of 1D ndarrays holding the indices of samples in the time
-        windows to be use in the time shift estimate. The samples are counted
+        windows to be used in the time shift estimate. The samples are counted
         from the zero lag time with the index of the first sample being 0. If
         ``tw = None`` the full time range is used.
     :type stretch_range: scalar
@@ -873,7 +873,7 @@ def corr_mat_stretch(
             Stretch is a relative value corresponding to the negative relative
             velocity change -dv/v.
             Its dimension is: :func:(len(tw),mat.shape[1])
-        *sim_mat*: 3d ndarray containing the similarity matricies that
+        *sim_mat*: 3d ndarray containing the similarity matrices that
             indicate the correlation coefficient with the reference for the
             different time windows, different times and different amount of
             stretching.
@@ -949,8 +949,8 @@ def corr_mat_shift(
     :param ref_trc: 1D array containing the reference trace to be stretched
         and compared to the individual traces in ``mat``
     :type tw: list of :class:`~numpy.ndarray` of int
-    :param tw: list of 1D ndarrays holding the indices of sampels in the time
-        windows to be use in the time shift estimate. The sampels are counted
+    :param tw: list of 1D ndarrays holding the indices of samples in the time
+        windows to be used in the time shift estimate. The samples are counted
         from the zero lag time with the index of the first sample being 0. If
         ``tw = None`` the full time range is used.
     :type shift_range: scalar
@@ -979,7 +979,7 @@ def corr_mat_shift(
             Stretch is a relative value corresponding to the negative relative
             velocity change -dv/v.
             Its dimension is: :func:(len(tw),mat.shape[1])
-        *sim_mat*: 3d ndarray containing the similarity matricies that
+        *sim_mat*: 3d ndarray containing the similarity matrices that
             indicate the correlation coefficient with the reference for the
             different time windows, different times and different amount of
             stretching.
@@ -1015,7 +1015,7 @@ def corr_mat_shift(
         reft = np.tile([UTCDateTime(1900, 1, 1)], (nr))
         stats['corr_start'] = np.concatenate((stats['corr_start'], reft), 0)
 
-    # trim the marices
+    # trim the matrices
     if sides == "single" or sides == 'right':
         # extract the time>0 part of the matrix
         data, stats = corr_mat_trim(data, stats, 0, dte)
@@ -1114,7 +1114,7 @@ def measure_shift(
             Stretch is a relative value corresponding to the negative relative
             velocity change -dv/v.
             Its dimension is: :func:(len(tw),mat.shape[1])
-        *sim_mat*: 3d ndarray containing the similarity matricies that
+        *sim_mat*: 3d ndarray containing the similarity matrices that
             indicate the correlation coefficient with the reference for the
             different time windows, different times and different amount of
             stretching.

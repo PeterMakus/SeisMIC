@@ -39,7 +39,7 @@ class SpecDBHandler(h5py.File):
         **Should not be accessed directly. Access
         :class:`~seismic.spectroscopy.db.SpectrogramDataBase` instead.**
 
-    Child object of :class:`h5py.File` and inherets all its attributes and
+    Child object of :class:`h5py.File` and inherits all its attributes and
     functions in addition to functions that are particularly useful for
     ambient noise spectroscopy.
     """
@@ -320,7 +320,7 @@ class SpectrogramDataBase(object):
             that the arrays should be saved with. 'gzip3' tends to perform
             well, else you could choose 'gzipx' where x is a digit between 1
             and 9 (i.e., 9 is the highest compression) or None for fastest
-            perfomance, defaults to 'gzip3'.
+            performance, defaults to 'gzip3'.
         :type compression: str, optional
         :param _force: allow different processing options, defaults to
             False
