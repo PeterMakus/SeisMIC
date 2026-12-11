@@ -22,6 +22,7 @@ Its main use case is the monitoring of temporal changes in a mediums (e.g., moni
    modules/correlate
    modules/corrdb
    modules/monitor
+   modules/spectroscopy
    modules/API
 
 Tutorials

@@ -1,0 +1,126 @@
+# Changelog
+
+All notable changes to SeisMIC are documented in this file.
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+Versions before 0.10.0 are summarised from the
+[GitHub release notes](https://github.com/PeterMakus/SeisMIC/releases).
+
+## [Unreleased] - 0.10.0 (on `dev`)
+
+The version numbers 0.8.x and 0.9.x were only used on `dev` and were never
+released, so their changes are listed here.
+
+### Added
+- **Ambient noise spectroscopy** (new module `seismic.spectroscopy`, #120):
+  measure dv/v from the fluctuating part of single-station amplitude spectra
+  and cross-spectra, without computing correlations, following
+  [Sens-Schoenfelder (2026, GJI 247, ggag333)](https://doi.org/10.1093/gji/ggag333).
+  - `Spectroscope` computes spectrograms from raw data with MPI and stores
+    them in HDF5 databases; existing station-days and channels are skipped,
+    so databases can be extended later.
+  - Spectral split into a smooth and a fluctuating part (Gaussian by default,
+    zero-phase quefrency band-pass as an alternative), energy or eq. 12
+    normalisation, mean or median averaging (median by default), and a fast
+    FFT path.
+  - New plotting functions for split spectrograms.
+  - New tutorial notebook `examples/spectroscopy.ipynb`, including a
+    comparison with coda-wave stretching.
+- Tutorial notebooks are now rendered in the documentation (#94, #121, #122).
+- New `corr_args` option `write_every` to write correlations every K windows.
+- HDF5 correlation files now carry a `header_convention` attribute; opening a
+  file written before 0.8.0 issues a warning.
+- Benchmarks in `benchmarks/`.
+
+### Changed
+- **Breaking (header convention, 0.8.0):** in the mseed-style headers of
+  `CorrTrace`, `evla`, `evlo` and `evel` now hold the coordinates of the
+  virtual source (the first station in the trace name) and `stla`, `stlo`,
+  `stel` those of the receiver. Before, this was the other way round.
+  Azimuth and back-azimuth were already correct and are unchanged.
+- Faster and leaner correlation (#118): forward FFT in single precision via
+  `scipy.fft`, each rank only allocates its own rows of the FFT and
+  correlation matrices, the spectral power is computed once per trace, phase
+  rotation is skipped for aligned windows, in-place preprocessing, memoised
+  station-pair geometry, and `uniform_filter1d` smoothing. Correlations
+  differ from 0.7.2 only at the level of single-precision rounding.
+- Packaging moved from `setup.cfg`/`setup.py` to `pyproject.toml` (PEP 621).
+  Optional extras `tests` and `docs` are available
+  (`pip install -e ".[tests,docs]"`).
+- Requires NumPy > 2 and ObsPy 1.5; supports Python 3.10 to 3.14.
+- Errors in the correlation workflow are now logged with their traceback.
+
+### Fixed
+- Output files are assigned to MPI ranks by a stable hash of their path, so
+  two ranks can no longer write to the same HDF5 file when stations come and
+  go between windows (`BlockingIOError: unable to lock file`).
+- `preprocess_stream` accepts `preProcessing=None` again and skips the
+  polarity correction for empty inventories.
+- Wrong sign-convention note in the `time_stretch_apply` docstring (#115).
+- Documentation build on GitHub Actions.
+
+### Removed
+- `CorrelationBulk.find_clock_shift` (deprecated since 0.7; use
+  `measure_shift`).
+- The dead code behind `preprocess_subdiv`. The option is still forced to
+  `False` and will be removed in 1.0.0.
+
+## [0.7.2] - 2026-09-08
+### Changed
+- Various performance improvements (@jojomale).
+- Compatibility with new ObsPy, NumPy and SciPy versions.
+
+## [0.6.192] - 2025-08-05
+### Added
+- The SDS path for local data can be any format string, set in `params.yaml`.
+- New and more comprehensive logging.
+- 1D spectrogram plotting.
+- Reference traces can be defined by time windows.
+- Spectra can be normalised by their maximum.
+
+### Fixed
+- `monitor` failed when no preprocessing was run during correlation.
+- Log file names containing a colon on Windows.
+- Internal mseed errors are caught.
+- A missing taper before a Fourier transform, which could add noise.
+- Channel codes of length n+1; `params.yaml` accepts channel codes in the
+  component field.
+- `TypeError` when `get_valid_traces` returns `None`.
+
+## [0.6.5] - 2024-11-15
+### Changed
+- **Breaking:** location codes are now taken into account. Databases written
+  by older versions cannot be read or written by 0.6.5 and later.
+
+## [0.5.23] - 2024-03-05
+### Added
+- Component option in `params.yaml`.
+- Posterior covariance for the LLQ spatial inversion.
+- Alignment of new dv/v estimates to an existing dv/v grid.
+
+### Fixed
+- Inaccurate conversion from geographic to local coordinates far from the
+  meridian and the equator.
+
+## [0.5.3] - 2023-08-25
+Release accompanying the paper preprint.
+
+### Added
+- Spatial inversion of velocity changes onto a map.
+- Spectrograms computed directly from raw data.
+- Waveform coherence.
+
+### Changed
+- Performance improvements for single- and multi-core computations.
+
+## [0.1.30] - 2023-02-10
+First official release: data download from FDSN or local SDS archives,
+cross-, self- and autocorrelations, HDF5 correlation databases, dv/v
+estimation, plotting tools, and pre- and postprocessing functions.
+
+[Unreleased]: https://github.com/PeterMakus/SeisMIC/compare/v0.7.2-beta...dev
+[0.7.2]: https://github.com/PeterMakus/SeisMIC/compare/v0.6.192-beta...v0.7.2-beta
+[0.6.192]: https://github.com/PeterMakus/SeisMIC/compare/v0.6.5-beta...v0.6.192-beta
+[0.6.5]: https://github.com/PeterMakus/SeisMIC/compare/v0.5.23-beta...v0.6.5-beta
+[0.5.23]: https://github.com/PeterMakus/SeisMIC/compare/v0.5.3-beta...v0.5.23-beta
+[0.5.3]: https://github.com/PeterMakus/SeisMIC/compare/v0.1.30-beta...v0.5.3-beta
+[0.1.30]: https://github.com/PeterMakus/SeisMIC/releases/tag/v0.1.30-beta
