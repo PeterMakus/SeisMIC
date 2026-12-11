@@ -186,6 +186,8 @@ class Monitor(logfactory.LoggingMPIBaseClass):
             lts = cdb.get_corr_options()['corr_args']['lengthToSave']
 
         tw_start = self.options['dv']['tw_start']
+        # direct-line distance, only known if the travel time is computed
+        d = None
 
         if self.options['dv']['compute_tt']:
             if not hasattr(cst[0].stats, 'dist'):
@@ -213,7 +215,8 @@ class Monitor(logfactory.LoggingMPIBaseClass):
                 'Function.'
                 ' When computing the correlations make sure to set an '
                 f'appropriate value for lengthToSave. The value was {lts}.'
-                f' The direct-line distance between the stations is {d} km.'
+                + (f' The direct-line distance between the stations is {d}'
+                   ' km.' if d is not None else '')
             )
 
         if 'preprocessing' in self.options['dv']:
@@ -416,10 +419,10 @@ class Monitor(logfactory.LoggingMPIBaseClass):
                 stations = f.split('.')[-4].split('-')
                 if method.lower() == 'autocomponents':
                     # Remove those from combined channels
-                    if any(
+                    if any((
                             components[0] != components[1],
                             locations[0] != locations[1],
-                            stations[0] != stations[1]):
+                            stations[0] != stations[1])):
                         infiles.remove(f)
                         continue
                 elif method.lower() in (

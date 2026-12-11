@@ -7,6 +7,22 @@ Versions before 1.0.0 are summarised from the
 
 ## [Unreleased]
 
+### Fixed
+- `Monitor.compute_components_average('AutoComponents')`, the default, always
+  raised a `TypeError`.
+- `Monitor.compute_velocity_change` raised an `UnboundLocalError` instead of
+  the intended `ValueError` when the lapse time window was longer than
+  `lengthToSave` and `compute_tt` was `False`.
+- Replacements in file structure descriptors of `read_from_filesystem`
+  (e.g., `%CHA('BH','')`) were never applied.
+- `read_from_filesystem` stepped in the wrong direction for file structures
+  whose finest time unit is the year (`%Y`).
+
+### Changed
+- Test coverage raised from 77% to 87%, with new tests for `Monitor`, the
+  local file system readers, and the waveform coherence and stretching
+  helpers.
+
 ## [1.0.0] - 2026-12-11
 
 The first stable release. The version numbers 0.8.x, 0.9.x, 0.10.0 and 0.11.0
