@@ -49,6 +49,8 @@ dependencies = [
 
 [project.optional-dependencies]
 tests = ["pytest", "flake8"]
+# Other CUDA versions need the matching cupy package (e.g. cupy-cuda11x)
+gpu = ["cupy-cuda12x"]
 docs = [
     "sphinx",
     "pydata-sphinx-theme",

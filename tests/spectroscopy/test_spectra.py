@@ -251,7 +251,9 @@ class TestAmplitudeSpectrogram(unittest.TestCase):
             self.data, self.fs, self.win_len, 0.5, 3, chunk_size=1)
         A2, _, _ = amplitude_spectrogram(
             self.data, self.fs, self.win_len, 0.5, 3, chunk_size=128)
-        np.testing.assert_array_equal(A1, A2)
+        # batched FFTs of different sizes may round differently in the
+        # last ULPs (pocketfft vectorises across rows on some platforms)
+        np.testing.assert_allclose(A1, A2, rtol=1e-12, atol=0)
 
     def test_float32_output(self):
         A, _, _ = amplitude_spectrogram(
