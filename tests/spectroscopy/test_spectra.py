@@ -575,6 +575,20 @@ class TestSpectralStretch(unittest.TestCase):
         self.assertAlmostEqual(dv['value'], -self.eps, delta=5 * step)
         self.assertGreater(dv['corr'], 0.8)
 
+    def test_stretch_axis_ascending(self):
+        # second_axis ascends like in the time-domain methods (otherwise
+        # DV.plot shows the dv/v axis upside down) and the similarity
+        # matrix peaks at the stored value
+        ref, A_eps, freqs = self._spectra()
+        dv = spectral_stretch(
+            A_eps, freqs, ref, freq_min=1.5, freq_max=5.,
+            stretch_range=0.03, stretch_steps=1001)
+        axis = np.asarray(dv['second_axis'])
+        self.assertTrue(np.all(np.diff(axis) > 0))
+        sim_mat = np.atleast_2d(dv['sim_mat'])
+        self.assertAlmostEqual(
+            axis[np.argmax(sim_mat[0])], float(np.ravel(dv['value'])[0]))
+
     def test_multi_reference(self):
         ref, A_eps, freqs = self._spectra()
         # multi_ref_vchange_and_align needs more than one time step:

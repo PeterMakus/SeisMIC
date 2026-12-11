@@ -65,6 +65,10 @@ never released, so their changes are listed here.
 - Stage timings per window are logged at INFO level.
 
 ### Fixed
+- Spectral dv/v: the stretch axis (`DV.second_axis`) is now ascending, so
+  `DV.plot` shows the similarity matrix of spectral dv/v with positive dv/v up
+  like the correlation-based dv/v (previously, the axis was inverted). DV files
+  saved earlier keep the old axis.
 - Output files are assigned to MPI ranks by a stable hash of their path, so
   two ranks can no longer write to the same HDF5 file when stations come and
   go between windows (`BlockingIOError: unable to lock file`).
