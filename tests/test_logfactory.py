@@ -1,4 +1,8 @@
+import glob
 import logging.handlers
+import os
+import shutil
+import tempfile
 from datetime import datetime
 from unittest import TestCase, main, mock
 import logging
@@ -87,7 +91,24 @@ class TestLoggingMPIBaseClass(TestCase):
     exec_timestr = exec_time.strftime(logfactory.LOG_TSTRFMT)
 
     def setUp(self) -> None:
+        self.tmpdir = tempfile.mkdtemp()
+        # Classes configured during a test; cleaned up in tearDown
+        self.objects = []
         return super().setUp()
+
+    def tearDown(self) -> None:
+        # Remove the default handlers from the shared parent logger so
+        # that other tests are not affected
+        for obj in self.objects:
+            if hasattr(obj, "logger"):
+                parent = obj.logger.parent
+                for h in list(parent.handlers):
+                    parent.removeHandler(h)
+                    h.close()
+                parent.setLevel(logging.NOTSET)
+        logging.captureWarnings(False)
+        shutil.rmtree(self.tmpdir, ignore_errors=True)
+        return super().tearDown()
 
     @mock.patch("seismic.logfactory.os")
     @mock.patch("seismic.logfactory.datetime")
@@ -190,47 +211,52 @@ class TestLoggingMPIBaseClass(TestCase):
              + logfactory.RANK_STRFMT.format(rank=0)]))
         mock_logger.parent.setLevel.assert_called_once_with(loglevel.upper())
 
-    @mock.patch("seismic.logfactory.set_consoleHandler")
-    @mock.patch("seismic.logfactory.set_fileHandler")
-    @mock.patch("seismic.logfactory.remove_duplicate_handlers")
-    @mock.patch.object(logfactory.LoggingMPIBaseClass,
-             "_default_handlers_set")
-    def test_set_check_default_handlers(self, mock_handlers_set, mock_remove,
-                                        mock_fh, mock_ch):
+    def test_set_check_default_handlers(self):
+        parent = logging.Logger("test-parent-set-check")
         mock_logger = mock.create_autospec(logging.Logger)
-        mock_logger.parent = mock.create_autospec(logging.Logger)
-        mock_logger.parent.name = "mocking"
-        logfilename = "testlogfilename.log"
-        loglevel = "INFO"
-        mock_logger.parent.getEffectiveLevel.return_value = loglevel
+        mock_logger.parent = parent
+        logfilename = os.path.join(self.tmpdir, "testlogfilename.log")
 
         c = logfactory.LoggingMPIBaseClass()
         c.logger = mock_logger
         c.logfilename = logfilename
 
-        # Default handlers already set
-        c._default_handlers_set = True
+        # No handlers yet: file and console handler are added
         c._set_check_default_handlers()
-        mock_fh.assert_not_called()
-        mock_ch.assert_not_called()
-        mock_remove.assert_called_once()
+        handlers = logfactory.get_handlers_by_name(parent)
+        self.assertEqual(len(handlers[logfactory.HANDLERNAME_FILE]), 1)
+        self.assertEqual(
+            len(handlers[logfactory.HANDLERNAME_CONSOLE]), 1)
+        self.assertEqual(
+            handlers[logfactory.HANDLERNAME_FILE][0].baseFilename,
+            os.path.abspath(logfilename))
 
-        # Default handlers not set
-        for f in [mock_fh, mock_ch, mock_remove, mock_remove]:
-            f.reset_mock()
-        c._default_handlers_set = False
+        # Calling again does not duplicate handlers
         c._set_check_default_handlers()
-        mock_fh.assert_called_once_with(mock_logger.parent, logfilename,
-                                        loglevel, logfactory.HANDLERNAME_FILE)
-        mock_ch.assert_called_once_with(mock_logger.parent, loglevel,
-                                        logfactory.HANDLERNAME_CONSOLE)
-        mock_remove.assert_called_once()
+        handlers = logfactory.get_handlers_by_name(parent)
+        self.assertEqual(len(handlers[logfactory.HANDLERNAME_FILE]), 1)
+        self.assertEqual(
+            len(handlers[logfactory.HANDLERNAME_CONSOLE]), 1)
+
+        # A different logfile replaces the existing file handler
+        newfilename = os.path.join(self.tmpdir, "otherlogfilename.log")
+        c.logfilename = newfilename
+        c._set_check_default_handlers()
+        handlers = logfactory.get_handlers_by_name(parent)
+        self.assertEqual(len(handlers[logfactory.HANDLERNAME_FILE]), 1)
+        self.assertEqual(
+            handlers[logfactory.HANDLERNAME_FILE][0].baseFilename,
+            os.path.abspath(newfilename))
+
+        for h in list(parent.handlers):
+            parent.removeHandler(h)
+            h.close()
 
     @mock.patch.object(logfactory.LoggingMPIBaseClass, "_set_logger")
     @mock.patch.object(logfactory.LoggingMPIBaseClass, "_set_filename")
     @mock.patch.object(logfactory.LoggingMPIBaseClass, "_mk_logdir")
     @mock.patch.object(logfactory.LoggingMPIBaseClass,
-             "_set_check_default_handlers")
+                       "_set_check_default_handlers")
     def test_set_logger(self, mock_check, mock_mk, mock_fn, mock_sl):
         loglevel = "DEBUG"
         logdir = "testlogdir"
@@ -242,6 +268,60 @@ class TestLoggingMPIBaseClass(TestCase):
         mock_fn.assert_called_once_with(logdir, filename_fmt)
         mock_mk.assert_called_once_with(logdir)
         mock_check.assert_called_once()
+
+    def test_second_class_gets_own_logfile(self):
+        # Regression test: all subclasses attach their handlers to the same
+        # shared parent logger. A second class must replace the default file
+        # handler of the first class instead of logging into its file.
+        class Store_Client(logfactory.LoggingMPIBaseClass):
+            pass
+
+        class Correlator(logfactory.LoggingMPIBaseClass):
+            pass
+
+        logdir_sc = os.path.join(self.tmpdir, "log")
+        logdir_c = os.path.join(self.tmpdir, "proj", "log")
+
+        sc = Store_Client()
+        self.objects.append(sc)
+        sc.set_logger("WARNING", logdir_sc)
+        c = Correlator()
+        self.objects.append(c)
+        c.set_logger("WARNING", logdir_c)
+
+        parent = c.logger.parent
+        self.assertIs(parent, sc.logger.parent)
+
+        # Exactly one default file and console handler on the parent
+        handlers = logfactory.get_handlers_by_name(parent)
+        self.assertEqual(len(handlers[logfactory.HANDLERNAME_FILE]), 1)
+        self.assertEqual(len(handlers[logfactory.HANDLERNAME_CONSOLE]), 1)
+        fh = handlers[logfactory.HANDLERNAME_FILE][0]
+        self.assertEqual(fh.baseFilename, os.path.abspath(c.logfilename))
+
+        # The Correlator's messages end up in its own logfile
+        c.logger.warning("correlator message")
+        for h in parent.handlers:
+            h.flush()
+        logfiles = glob.glob(
+            os.path.join(logdir_c, "Correlator-r000_*.log"))
+        self.assertEqual(len(logfiles), 1)
+        with open(logfiles[0]) as f:
+            self.assertIn("correlator message", f.read())
+
+    def test_set_logger_twice_does_not_duplicate_handlers(self):
+        class Store_Client(logfactory.LoggingMPIBaseClass):
+            pass
+
+        logdir = os.path.join(self.tmpdir, "log")
+        sc = Store_Client()
+        self.objects.append(sc)
+        sc.set_logger("WARNING", logdir)
+        sc.set_logger("WARNING", logdir)
+
+        handlers = logfactory.get_handlers_by_name(sc.logger.parent)
+        self.assertEqual(len(handlers[logfactory.HANDLERNAME_FILE]), 1)
+        self.assertEqual(len(handlers[logfactory.HANDLERNAME_CONSOLE]), 1)
 
 
 if __name__ == "__main__":

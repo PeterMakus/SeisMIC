@@ -28,6 +28,8 @@ SeisMIC (**Seismological Monitoring using Interferometric Concepts**) is a pytho
 + **New:** Ambient noise spectroscopy: dv/v from single-station spectra, without computing correlations
 
 All heavy computations are parallelised with MPI (`mpirun -n <N> python ...`).
+The correlation step can optionally run on a CUDA GPU (`co.gpu`); see the
+[correlation documentation](https://petermakus.github.io/SeisMIC/modules/correlate/get_started.html#running-the-correlation-on-a-gpu).
 
 ### Ambient Noise Spectroscopy
 The `seismic.spectroscopy` module implements the method of
@@ -36,7 +38,7 @@ velocity changes from the fluctuating part of amplitude spectra and
 cross-spectra of the raw noise, so no correlations are needed. Spectrograms
 are computed in parallel and stored in HDF5 databases that can be extended
 later. The method is currently only available on the `dev` branch and will be
-part of the next release (0.10.0). See the
+part of the next release (0.11.0). See the
 [spectroscopy tutorial](https://github.com/PeterMakus/SeisMIC/blob/dev/examples/spectroscopy.ipynb).
 
 **SeisMIC** handles correlations and data in an [ObsPy](https://github.com/obspy/obspy)-like manner.

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "seismic"
-version = "0.10.0"
+version = "0.11.0"
 description = "Seismological Monitoring using Interferometric Concepts"
 readme = "README.md"
 license = "EUPL-1.2"
@@ -49,6 +49,8 @@ dependencies = [
 
 [project.optional-dependencies]
 tests = ["pytest", "flake8"]
+# Other CUDA versions need the matching cupy package (e.g. cupy-cuda11x)
+gpu = ["cupy-cuda12x"]
 docs = [
     "sphinx",
     "pydata-sphinx-theme",

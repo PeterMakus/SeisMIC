@@ -26,7 +26,7 @@ author = \
     ' and the SeisMIC development Team'
 
 # The full version, including alpha/beta/rc tags
-release = '0.10.0'
+release = '0.11.0'
 
 # -- General configuration ---------------------------------------------------
 

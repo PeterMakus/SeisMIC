@@ -2,13 +2,13 @@
 
 All notable changes to SeisMIC are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
-Versions before 0.10.0 are summarised from the
+Versions before 0.11.0 are summarised from the
 [GitHub release notes](https://github.com/PeterMakus/SeisMIC/releases).
 
-## [Unreleased] - 0.10.0 (on `dev`)
+## [Unreleased] - 0.11.0 (on `dev`)
 
-The version numbers 0.8.x and 0.9.x were only used on `dev` and were never
-released, so their changes are listed here.
+The version numbers 0.8.x, 0.9.x and 0.10.0 were only used on `dev` and were
+never released, so their changes are listed here.
 
 ### Added
 - **Ambient noise spectroscopy** (new module `seismic.spectroscopy`, #120):
@@ -30,6 +30,15 @@ released, so their changes are listed here.
 - HDF5 correlation files now carry a `header_convention` attribute; opening a
   file written before 0.8.0 issues a warning.
 - Benchmarks in `benchmarks/`.
+- Optional GPU evaluation of the correlation step via
+  [CuPy](https://cupy.dev/) (new install extra `seismic[gpu]`). Enable with
+  `co.gpu` (default `False`); `co.gpu_mem_gb` sets the device memory budget
+  per rank in GiB (default 2). Results agree with the CPU path to float32
+  round-off (~1e-6 relative), but are not bitwise identical. Only the
+  correlation kernel runs on the GPU; reading and preprocessing stay on the
+  CPU, so start one MPI rank per CPU core and let the ranks share the GPU(s)
+  (CUDA MPS recommended). On five months of real data (33 ranks, one GPU) a run
+  took 43 min instead of 4 h 38 min on the CPU.
 
 ### Changed
 - **Breaking (header convention, 0.8.0):** in the mseed-style headers of
@@ -48,6 +57,12 @@ released, so their changes are listed here.
   (`pip install -e ".[tests,docs]"`).
 - Requires NumPy > 2 and ObsPy 1.5; supports Python 3.10 to 3.14.
 - Errors in the correlation workflow are now logged with their traceback.
+- Each MPI rank correlates only the combinations of the files it writes when
+  there are at least 8 combinations per rank, so the full correlation matrix
+  is no longer gathered; with fewer, the even split is kept.
+- FFT thread pools are sized from the cores allocated to the process
+  (`os.sched_getaffinity`) instead of all cores of the node.
+- Stage timings per window are logged at INFO level.
 
 ### Fixed
 - Output files are assigned to MPI ranks by a stable hash of their path, so
@@ -57,6 +72,15 @@ released, so their changes are listed here.
   polarity correction for empty inventories.
 - Wrong sign-convention note in the `time_stretch_apply` docstring (#115).
 - Documentation build on GitHub Actions.
+- Writing correlations was quadratic in the number of traces per write (one
+  `CorrStream.select` per output file); now a single pass (155 s -> 13 s for
+  7140 correlations of one window on one rank).
+- `combine_stats` no longer calls `inv.select` for every pair.
+- Correlator log messages were written to the Store_Client's log file (in
+  `./log`) when a Store_Client was created first; every class now logs to its
+  own file in its configured log directory.
+- Correlations that contain NaN or inf (e.g. windows where a trace is all
+  zeros after gap filling) are no longer written or stacked.
 
 ### Removed
 - `CorrelationBulk.find_clock_shift` (deprecated since 0.7; use

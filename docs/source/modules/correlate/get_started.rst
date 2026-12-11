@@ -92,7 +92,18 @@ Setting the parameters
         # Method to combine different traces
         # Options are: 'betweenStations', 'betweenComponents', 'autoComponents', 'allSimpleCombinations', or 'allCombinations'
         combination_method : 'betweenStations'
-    
+
+        # Evaluate the correlation kernel on a CUDA GPU (requires CuPy).
+        # Results agree with the CPU path to float32 round-off, not bitwise.
+        # Only the kernel runs on the GPU; still start one MPI rank per
+        # CPU core. See the section 'Running the correlation on a GPU'.
+        # type: bool
+        gpu : False
+        # Device memory budget per rank in GiB for a correlation chunk
+        # on the GPU. Only used if gpu : True.
+        # type: float [GiB]
+        gpu_mem_gb : 2.0
+
         # If you want only specific combinations to be computed enter them here
         # In the form [Net0-Net1.Stat0-Stat1] or [Net0-Net1.Stat0-Stat1.Cha0-Cha1]
         # This option will only be consider if combination_method == 'betweenStations'
@@ -529,3 +540,65 @@ If ``recombine_subdivision=True``, the correlations will be stacked to ``read_le
                     }
 
 The rest of the yaml file will be discussed at a later points. Now, let's actually start the computation!
+
+Running the correlation on a GPU
+================================
+
+The correlation kernel can optionally be evaluated on a CUDA GPU using
+`CuPy <https://cupy.dev/>`_. Install the CuPy package that matches your CUDA
+version, for example:
+
+.. code-block:: bash
+
+    pip install "seismic[gpu]"           # installs cupy-cuda12x
+    # or, equivalently:
+    pip install "cupy-cuda12x[ctk]"
+
+For other CUDA versions, install the matching ``cupy-cudaXXx`` package
+instead (see the
+`CuPy installation guide <https://docs.cupy.dev/en/stable/install.html>`_).
+
+To enable it, set ``gpu: True`` in the ``co`` section and, optionally,
+adjust ``gpu_mem_gb`` (the device memory budget per rank in GiB, default
+2). Lower it if several MPI ranks share one GPU and run out of device
+memory:
+
+.. code-block:: yaml
+
+    co:
+        # evaluate the correlation kernel on a CUDA GPU
+        # type: bool
+        gpu : True
+        # device memory budget per rank in GiB
+        # type: float [GiB]
+        gpu_mem_gb : 2.0
+
+Only the correlation kernel itself runs on the GPU; reading and
+preprocessing stay on the CPU. Therefore, start **one MPI rank per CPU
+core**, not one per GPU. The ranks are assigned round robin over the
+visible GPUs (control the assignment with ``CUDA_VISIBLE_DEVICES``). On a
+typical SLURM cluster, such a job looks like:
+
+.. code-block:: bash
+
+    #SBATCH -n 33
+    #SBATCH --cpus-per-task=1
+    #SBATCH --gpus=1
+
+    # optional: start the CUDA MPS daemon so that many ranks can share
+    # the GPU efficiently
+    nvidia-cuda-mps-control -d
+
+    # ... run the correlation ...
+
+    # stop MPS after the run
+    echo quit | nvidia-cuda-mps-control
+
+On five months of real data (33 ranks, one GPU), a run took 43 min instead of
+4 h 38 min on the CPU.
+
+.. warning::
+
+    GPU results agree with the CPU path to within float32 round-off
+    (~1e-6 relative), but are not bitwise identical. Do not mix
+    GPU-computed and CPU-computed correlations in the same database.

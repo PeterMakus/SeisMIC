@@ -12,6 +12,7 @@ Last Modified: Thursday, 26th February 2026 12:18:44 pm
 
 from copy import deepcopy
 from math import e
+from types import SimpleNamespace
 import unittest
 import warnings
 from unittest import mock
@@ -25,7 +26,7 @@ from obspy.core.inventory.inventory import read_inventory, Inventory
 import yaml
 
 from seismic.correlate import correlate
-from seismic.correlate.stream import CorrStream
+from seismic.correlate.stream import CorrStream, CorrTrace
 from seismic.trace_data.waveform import Store_Client
 
 paramfile = os.path.join(
@@ -628,11 +629,16 @@ class TestCorrrelator(unittest.TestCase):
             ["lala", "lili", "Z"],
         ]
         c = correlate.Correlator(options, sc_mock)
+        c.psize = 1
         st_a_mock.return_value = (np.zeros((3, 5)), self.st)
         with mock.patch.object(c, "_pxcorr_matrix") as pxcm:
             pxcm.return_value = (np.ones((3, 5)), np.arange(5))
             cst = c._pxcorr_inner(self.st, self.inv)
             pxcm.assert_called_once()
+            # 3 combinations on 1 rank: fewer than
+            # MIN_COMBS_PER_RANK_FOR_HASH_SPLIT combinations per rank, so
+            # the even split (rows=None) plus Allgatherv must be requested
+            self.assertIsNone(pxcm.call_args.kwargs["rows"])
         self.assertListEqual(
             c.options["starttime"], [tr.stats.starttime for tr in self.st]
         )
@@ -645,10 +651,113 @@ class TestCorrrelator(unittest.TestCase):
             )
         self.assertEqual(cst.count(), 3)
 
-    @mock.patch("seismic.db.corr_hdf5.DBHandler")
-    def test_write_three_file(
-        self, dbh_mock, makedirs_mock, logging_mock, open_mock
+    @mock.patch("seismic.correlate.correlate.st_to_np_array")
+    def test_pxcorr_inner_skips_nonfinite(
+        self, st_a_mock, makedirs_mock, logging_mock, open_mock
     ):
+        """
+        Correlations whose row is not entirely finite (e.g. NaN from a
+        zero-division after gap filling) must not end up in the returned
+        CorrStream; the finite ones keep their original order.
+        """
+        options = deepcopy(self.options)
+        options["co"]["combinations"] = [(0, 0), (0, 1), (0, 2)]
+        sc_mock = mock.Mock(Store_Client)
+        sc_mock.get_available_stations.return_value = [
+            ["lala", "lolo"],
+            ["lala", "lili"],
+        ]
+        sc_mock._translate_wildcards.return_value = [
+            ["lala", "lolo", "E"],
+            ["lala", "lili", "Z"],
+        ]
+        c = correlate.Correlator(options, sc_mock)
+        c.psize = 1
+        st_a_mock.return_value = (np.zeros((3, 5)), self.st)
+        A = np.ones((3, 5))
+        A[1] = np.nan
+        with mock.patch.object(c, "_pxcorr_matrix") as pxcm, \
+                mock.patch.object(c.logger, "warning") as warn_mock:
+            pxcm.return_value = (A, np.arange(3.) + 1.)
+            cst = c._pxcorr_inner(self.st, self.inv)
+        # combination (0, 1) is skipped, the others keep their order.
+        # self.st holds 3 channels of the same station, so the combined
+        # channel ids identify the combinations (combine_stats sorts the
+        # channel pair).
+        self.assertEqual(cst.count(), 2)
+        self.assertEqual(
+            cst[0].stats.channel,
+            "-".join(sorted(
+                [self.st[0].stats.channel, self.st[0].stats.channel])))
+        np.testing.assert_array_equal(np.ones(5), cst[0].data)
+        self.assertEqual(
+            cst[1].stats.channel,
+            "-".join(sorted(
+                [self.st[0].stats.channel, self.st[2].stats.channel])))
+        np.testing.assert_array_equal(np.ones(5), cst[1].data)
+        # one warning per window and rank
+        warn_mock.assert_called_once()
+
+    @mock.patch("seismic.correlate.correlate.st_to_np_array")
+    def test_pxcorr_inner_many_combs_per_rank(
+        self, st_a_mock, makedirs_mock, logging_mock, open_mock
+    ):
+        """
+        With at least MIN_COMBS_PER_RANK_FOR_HASH_SPLIT combinations per
+        rank, _pxcorr_inner must pass the owned row indices (a list) to
+        _pxcorr_matrix instead of rows=None, and map the returned rows back
+        to their combinations.
+        """
+        options = deepcopy(self.options)
+        # 9 combinations on 1 rank: 9 >= MIN_COMBS_PER_RANK_FOR_HASH_SPLIT,
+        # so the hash split must be used. Auto-correlations of 9 traces
+        # (the 3 example traces stacked three times).
+        st9 = self.st + self.st + self.st
+        options["co"]["combinations"] = [(ii, ii) for ii in range(9)]
+        sc_mock = mock.Mock(Store_Client)
+        sc_mock.get_available_stations.return_value = [
+            ["lala", "lolo"],
+            ["lala", "lili"],
+        ]
+        sc_mock._translate_wildcards.return_value = [
+            ["lala", "lolo", "E"],
+            ["lala", "lili", "Z"],
+        ]
+        c = correlate.Correlator(options, sc_mock)
+        c.psize = 1
+        st_a_mock.return_value = (np.zeros((9, 5)), st9)
+        with mock.patch.object(c, "_pxcorr_matrix") as pxcm:
+            # rows are returned in the order of `rows`, one startlag each;
+            # nonzero lags because CorrTrace drops falsy start_lags
+            pxcm.return_value = (np.ones((9, 5)), np.arange(9.) + 1.)
+            cst = c._pxcorr_inner(st9, self.inv)
+            pxcm.assert_called_once()
+            rows = pxcm.call_args.kwargs["rows"]
+            self.assertIsInstance(rows, list)
+            # 1 rank owns every file: all 9 combinations
+            self.assertEqual(rows, list(range(9)))
+        self.assertEqual(cst.count(), 9)
+        # row k of the returned matrix belongs to combinations[rows[k]]
+        # and carries startlags[k]
+        for k, ctr in enumerate(cst):
+            np.testing.assert_array_equal(np.ones(5), ctr.data)
+            self.assertEqual(ctr.stats.start_lag, float(k) + 1.)
+            # end_lag is derived by CorrStats from the combined header
+            # (sampling_rate 100 Hz in the example data) and npts
+            self.assertEqual(
+                ctr.stats.end_lag, float(k) + 1. + 4 / ctr.stats.sampling_rate
+            )
+
+    @mock.patch("seismic.correlate.correlate.CorrelationDataBase")
+    def test_write_interleaved_files(
+        self, cdb_mock, makedirs_mock, logging_mock, open_mock
+    ):
+        """
+        _write must group the traces of each output file in a single pass
+        and hand a CorrStream holding exactly that file's traces, in their
+        original order, to add_correlation -- also when the traces of
+        several files are interleaved in the input stream.
+        """
         options = deepcopy(self.options)
         options["co"]["combinations"] = [(0, 0), (0, 1), (0, 2)]
         options["co"]["subdivision"]["recombine_subdivision"] = True
@@ -662,41 +771,98 @@ class TestCorrrelator(unittest.TestCase):
             ["lala", "lili", "Z"],
         ]
         c = correlate.Correlator(options, sc_mock)
-        cst_mock = mock.Mock(CorrStream)
-        cst_mock2 = mock.Mock(CorrStream)
-        cst_mock.select.return_value = cst_mock2
-        # make cst_mock iterable
-        cst_mock.__iter__ = mock.Mock(return_value=iter(self.st))
-        c._write(cst_mock)
-        select_calls = [
-            mock.call(network="BW", station="RJOB", location="", channel="EHE"),
-            mock.call().stack(),
-            mock.call().count(),
-            mock.call().count(),
-            mock.call().stack().count(),
-            mock.call(network="BW", station="RJOB", location="", channel="EHN"),
-            mock.call().stack(),
-            mock.call().count(),
-            mock.call().count(),
-            mock.call().stack().count(),
-            mock.call(network="BW", station="RJOB", location="", channel="EHZ"),
-            mock.call().stack(),
-            mock.call().count(),
-            mock.call().count(),
-            mock.call().stack().count(),
+        # three different output files (channels EHE-EHN, EHE-EHZ,
+        # EHN-EHZ), built from the three example traces
+        t01 = CorrTrace(
+            np.arange(5.0), header1=self.st[0].stats,
+            header2=self.st[1].stats, inv=self.inv, start_lag=-5.,
+            end_lag=5.)
+        t02 = CorrTrace(
+            np.arange(5.0) + 10, header1=self.st[0].stats,
+            header2=self.st[2].stats, inv=self.inv, start_lag=-5.,
+            end_lag=5.)
+        t12 = CorrTrace(
+            np.arange(5.0) + 20, header1=self.st[1].stats,
+            header2=self.st[2].stats, inv=self.inv, start_lag=-5.,
+            end_lag=5.)
+        t02b = CorrTrace(
+            np.arange(5.0) + 30, header1=self.st[0].stats,
+            header2=self.st[2].stats, inv=self.inv, start_lag=-5.,
+            end_lag=5.)
+        t12b = CorrTrace(
+            np.arange(5.0) + 40, header1=self.st[1].stats,
+            header2=self.st[2].stats, inv=self.inv, start_lag=-5.,
+            end_lag=5.)
+        # the traces of the three files are interleaved
+        cst = CorrStream([t01, t02, t12, t02b, t12b])
+        c._write(cst)
+        add_calls = (
+            cdb_mock.return_value.__enter__.return_value
+            .add_correlation.call_args_list)
+        # one subdivision + one stack call per file, files in sorted order
+        self.assertEqual(
+            [call[0][1] for call in add_calls],
+            ["subdivision", "stack_86398"] * 3,
+        )
+        streams = [call[0][0] for call in add_calls[0::2]]
+        self.assertTrue(all(isinstance(s, CorrStream) for s in streams))
+        # the expected groups: the traces of cst grouped by their combined
+        # id, keeping the order in which they appear in cst; the groups
+        # are handed to add_correlation in sorted file order
+        groups = {}
+        for tr in cst:
+            groups.setdefault(tr.id, []).append(tr)
+        expected_streams = [CorrStream(groups[k]) for k in sorted(groups)]
+        for stream, ref in zip(streams, expected_streams):
+            self.assertEqual(stream.count(), ref.count())
+            self.assertListEqual(
+                [tr.id for tr in stream], [tr.id for tr in ref])
+            for tr, r in zip(stream, ref):
+                np.testing.assert_array_equal(tr.data, r.data)
+
+    @mock.patch("seismic.correlate.correlate.CorrelationDataBase")
+    def test_write_interleaved_files_no_stack(
+        self, cdb_mock, makedirs_mock, logging_mock, open_mock
+    ):
+        """
+        With recombine_subdivision disabled, only the subdivision tag is
+        written, once per file.
+        """
+        options = deepcopy(self.options)
+        options["co"]["combinations"] = [(0, 0), (0, 1), (0, 2)]
+        options["co"]["subdivision"]["recombine_subdivision"] = False
+        sc_mock = mock.Mock(Store_Client)
+        sc_mock.get_available_stations.return_value = [
+            ["lala", "lolo"],
+            ["lala", "lili"],
         ]
-        cst_mock.select.assert_has_calls(select_calls)
-        # Note that subdivision is still called because clear doesn't
-        # have a defined effect on a mock
-        add_cst_calls = [
-            mock.call(mock.ANY, "subdivision"),
-            mock.call(mock.ANY, "stack_86398"),
-            mock.call(mock.ANY, "subdivision"),
-            mock.call(mock.ANY, "stack_86398"),
-            mock.call(mock.ANY, "subdivision"),
-            mock.call(mock.ANY, "stack_86398"),
+        sc_mock._translate_wildcards.return_value = [
+            ["lala", "lolo", "E"],
+            ["lala", "lili", "Z"],
         ]
-        dbh_mock().add_correlation.assert_has_calls(add_cst_calls)
+        c = correlate.Correlator(options, sc_mock)
+        t01 = CorrTrace(
+            np.arange(5.0), header1=self.st[0].stats,
+            header2=self.st[1].stats, inv=self.inv, start_lag=-5.,
+            end_lag=5.)
+        t02 = CorrTrace(
+            np.arange(5.0) + 10, header1=self.st[0].stats,
+            header2=self.st[2].stats, inv=self.inv, start_lag=-5.,
+            end_lag=5.)
+        cst = CorrStream([t02, t01])
+        c._write(cst)
+        add_calls = (
+            cdb_mock.return_value.__enter__.return_value
+            .add_correlation.call_args_list)
+        self.assertEqual(
+            [call[0][1] for call in add_calls], ["subdivision"] * 2)
+        # files in sorted id order (alphabetical_correlation reorders the
+        # headers); the interleaved order within each file's group is
+        # preserved
+        refs = sorted([t02, t01], key=lambda tr: tr.id)
+        for call, ref in zip(add_calls, refs):
+            self.assertEqual(call[0][0].count(), 1)
+            np.testing.assert_array_equal(call[0][0][0].data, ref.data)
 
     @mock.patch("seismic.utils.miic_utils.resample_or_decimate")
     @mock.patch("seismic.correlate.correlate.calc_cross_combis")
@@ -818,6 +984,135 @@ class TestCorrrelator(unittest.TestCase):
         expC = np.zeros((3, 51))
         expC[:, 25] += 1
         np.testing.assert_array_almost_equal(C, expC, decimal=2)
+
+    @mock.patch.object(correlate, "_xcorr_from_spectra")
+    @mock.patch.object(correlate.Correlator, "_get_row_index_per_core")
+    @mock.patch("seismic.correlate.correlate.pptd.zeroPadding")
+    @mock.patch("seismic.correlate.correlate.func_from_str")
+    def test_pxcorr_matrix_gpu_wiring(
+        self, ffs_mock, zp_mock, ri_mock, xcorr_mock,
+        makedirs_mock, logging_mock, open_mock
+    ):
+        """
+        With co.gpu set, the gpu flag must reach the correlation helper,
+        and the rank's result must be taken from it unchanged.
+        """
+        options = deepcopy(self.options)
+        options["co"]["combinations"] = [(0, 0), (0, 1), (0, 2)]
+        options["co"]["gpu"] = True
+        sc_mock = mock.Mock(Store_Client)
+        sc_mock.get_available_stations.return_value = [
+            ["lala", "lolo"], ["lala", "lili"]]
+        sc_mock._translate_wildcards.return_value = [
+            ["lala", "lolo", "E"], ["lala", "lili", "Z"]]
+        sc_mock.select_inventory_or_load_remote.return_value = self.inv
+        sc_mock._load_local.return_value = self.st
+        c = correlate.Correlator(options, sc_mock)
+        c.options["corr_args"]["FDpreProcessing"] = [
+            {"function": "FDPP", "args": []}
+        ]
+        c.options["corr_args"]["TDpreProcessing"] = [
+            {"function": "TDPP", "args": []}
+        ]
+        c.options["corr_args"]["lengthToSave"] = 1
+        c.options.update(
+            {
+                "starttime": [tr.stats.starttime for tr in self.st],
+                "sampling_rate": self.st[0].stats.sampling_rate,
+            }
+        )
+        ri_mock.return_value = np.ones(25, dtype=bool)
+        zp_mock.return_value = np.ones((25, 101)) * 2
+        ffs_mock.return_value = mock.MagicMock(side_effect=[
+            np.ones((25, 101), dtype=np.float32),
+            np.ones((25, 51), dtype=np.float32),
+        ])
+        C_expected = np.full((3, 51), 5, dtype=np.float32)
+        xcorr_mock.return_value = (C_expected, -np.ones(3))
+
+        # fake a CuPy installation (this machine may not have one) with
+        # two visible devices
+        cp_mock = mock.MagicMock()
+        cp_mock.cuda.runtime.getDeviceCount.return_value = 2
+        with mock.patch.dict("sys.modules", {"cupy": cp_mock}):
+            C, startlags = c._pxcorr_matrix(np.zeros((25, 101)))
+
+        xcorr_mock.assert_called_once()
+        kwargs = xcorr_mock.call_args.kwargs
+        self.assertTrue(kwargs["gpu"])
+        # rank 0 of one node maps to device 0 out of 2
+        self.assertEqual(kwargs["device"], 0)
+        np.testing.assert_array_equal(C, C_expected)
+        np.testing.assert_array_equal(startlags, -np.ones(3))
+
+    @mock.patch.object(correlate.Correlator, "_get_row_index_per_core")
+    @mock.patch("seismic.correlate.correlate.pptd.zeroPadding")
+    @mock.patch("seismic.correlate.correlate.func_from_str")
+    def test_pxcorr_matrix_rows(
+        self, ffs_mock, zp_mock, ri_mock, makedirs_mock, logging_mock,
+        open_mock
+    ):
+        """
+        With rows given, _pxcorr_matrix must return exactly (bitwise) the
+        corresponding rows of the full result, in the order of rows. An
+        empty rows list must yield empty arrays.
+        """
+        options = deepcopy(self.options)
+        options["co"]["combinations"] = [(0, 0), (0, 1), (0, 2), (1, 2)]
+        sc_mock = mock.Mock(Store_Client)
+        sc_mock.get_available_stations.return_value = [
+            ["lala", "lolo"],
+            ["lala", "lili"],
+        ]
+        sc_mock._translate_wildcards.return_value = [
+            ["lala", "lolo", "E"],
+            ["lala", "lili", "Z"],
+        ]
+        sc_mock.select_inventory_or_load_remote.return_value = self.inv
+        sc_mock._load_local.return_value = self.st
+        c = correlate.Correlator(options, sc_mock)
+        c.options["corr_args"]["FDpreProcessing"] = [
+            {"function": "FDPP", "args": []}
+        ]
+        c.options["corr_args"]["TDpreProcessing"] = [
+            {"function": "TDPP", "args": []}
+        ]
+        c.options["corr_args"]["lengthToSave"] = 1
+        c.options.update(
+            {
+                "starttime": [tr.stats.starttime for tr in self.st],
+                "sampling_rate": self.st[0].stats.sampling_rate,
+            }
+        )
+        # 13 is the fft size
+        shape = (25, 101)
+        ri_mock.return_value = np.ones(shape[0], dtype=bool)
+
+        # the preprocessing functions replace their input with ones of the
+        # same shape (works for any number of _pxcorr_matrix calls)
+        def fake_func(A, args, params):
+            return np.ones(A.shape, dtype=np.float32)
+
+        ffs_mock.return_value = fake_func
+        zp_mock.return_value = np.ones(shape) * 2
+
+        A0 = np.random.default_rng(42).standard_normal(shape).astype(
+            np.float32)
+        C_full, sl_full = c._pxcorr_matrix(A0.copy())
+        self.assertEqual(C_full.shape[0], 4)
+
+        # arbitrary subset, in an order different from the combination
+        # order
+        rows = [2, 0]
+        C_sel, sl_sel = c._pxcorr_matrix(A0.copy(), rows=rows)
+        self.assertEqual(C_sel.shape, (2, C_full.shape[1]))
+        np.testing.assert_array_equal(C_sel, C_full[rows])
+        np.testing.assert_array_equal(sl_sel, sl_full[rows])
+
+        # a rank that owns no rows gets empty arrays of the right shape
+        C_empty, sl_empty = c._pxcorr_matrix(A0.copy(), rows=[])
+        self.assertEqual(C_empty.shape, (0, C_full.shape[1]))
+        self.assertEqual(sl_empty.shape, (0,))
 
     @mock.patch.object(correlate.Correlator, "__init__")
     def test_set_joint_norm_args(
@@ -1022,6 +1317,198 @@ class TestCorrrelator(unittest.TestCase):
             mock_calc_cross_combis.assert_not_called()
         self.assertIn("combinations", c.options)
         self.assertListEqual(c.options["combinations"], combis)
+
+
+class TestXcorrFromSpectra(unittest.TestCase):
+    """
+    The batched cross correlation must match the former per-combination
+    loop (which is replicated in _reference below) to float32 round-off:
+    the results are bitwise identical on platforms where pocketfft does
+    not vectorise the batched transforms across rows (e.g. macOS/ARM),
+    but differ in the last ULPs where it does (x86 SIMD), so the
+    comparisons below tolerate float32 round-off.
+    """
+    def setUp(self):
+        self.rng = np.random.default_rng(42)
+        self.fs = 25.
+        self.nfft_pow = 8192
+        self.fftsize = self.nfft_pow // 2 + 1
+        self.irfftsize = (self.fftsize - 1) * 2
+        self.sampleToSave = 50
+        ntr = 32
+        self.B = (
+            self.rng.standard_normal((ntr, self.fftsize))
+            + 1j * self.rng.standard_normal((ntr, self.fftsize))
+        ).astype(np.complex64)
+        self.freqs = np.fft.rfftfreq(self.nfft_pow, 1.0 / self.fs)
+        self.pw = (self.B * self.B.conj()).sum(axis=1)
+        # 2000 combinations exceed the helper's internal chunk size for
+        # this fftsize, so the chunking is exercised as well; every tenth
+        # pair is an autocorrelation
+        ii = self.rng.integers(0, ntr, 2000)
+        jj = self.rng.integers(0, ntr, 2000)
+        ii[::10] = jj[::10]
+        self.combs = np.column_stack((ii, jj))
+        # mixed offsets: zeros, integers, fractional values
+        self.offsets = self.rng.choice(
+            [0., 0., 0., 1., -2., 0.32, -1.77, 10.25, 3600.], 2000).tolist()
+
+    def _reference(self, corr_args, combs=None, offsets=None):
+        if combs is None:
+            combs = self.combs
+        if offsets is None:
+            offsets = self.offsets
+        B = self.B
+        fs = self.fs
+        ncombs = len(combs)
+        C = np.zeros((ncombs, 2 * self.sampleToSave + 1), dtype=np.float32)
+        startlags = np.zeros(ncombs, dtype=np.float32)
+        for k in range(ncombs):
+            i0, i1 = combs[k]
+            offset = offsets[k]
+            if corr_args["center_correlation"]:
+                roffset = 0.
+            else:
+                roffset = np.fix(offset * fs) / fs
+            offset -= roffset
+            if corr_args["normalize_correlation"]:
+                norm = (
+                    np.sqrt(2.0 * self.pw[i0] - B[i0, 0] ** 2)
+                    * np.sqrt(2.0 * self.pw[i1] - B[i1, 0] ** 2)
+                    / self.irfftsize
+                ).real
+            else:
+                norm = 1.
+            if offset == 0.:
+                M = (B[i0].conj() * B[i1]).astype(np.complex128)
+            else:
+                M = (B[i0].conj() * B[i1]) * np.exp(
+                    1j * self.freqs * offset * 2 * np.pi)
+            tmp = np.fft.irfft(M).real
+            C[k] = np.concatenate(
+                (tmp[-self.sampleToSave:],
+                 tmp[: self.sampleToSave + 1])) / norm
+            startlags[k] = -self.sampleToSave / fs - roffset
+        return C, startlags
+
+    def test_matches_reference_mixed_offsets(self):
+        """
+        The batched result equals the per-combination loop to float32
+        round-off (bitwise identity holds on some platforms only, where
+        pocketfft does not vectorise across rows).
+        """
+        corr_args = {"center_correlation": False,
+                     "normalize_correlation": True}
+        C_ref, sl_ref = self._reference(corr_args)
+        C, sl = correlate._xcorr_from_spectra(
+            self.B, self.combs, self.offsets, self.freqs, self.pw,
+            self.irfftsize, self.sampleToSave, corr_args, self.fs,
+            workers=2)
+        np.testing.assert_allclose(C, C_ref, rtol=1e-6, atol=1e-7)
+        np.testing.assert_array_equal(sl, sl_ref)
+
+    def test_matches_reference_no_norm_center(self):
+        """
+        The batched result equals the per-combination loop to float32
+        round-off (bitwise identity holds on some platforms only, where
+        pocketfft does not vectorise across rows).
+        """
+        corr_args = {"center_correlation": True,
+                     "normalize_correlation": False}
+        C_ref, sl_ref = self._reference(corr_args)
+        C, sl = correlate._xcorr_from_spectra(
+            self.B, self.combs, self.offsets, self.freqs, self.pw,
+            self.irfftsize, self.sampleToSave, corr_args, self.fs,
+            workers=1)
+        np.testing.assert_allclose(C, C_ref, rtol=1e-6, atol=1e-7)
+        np.testing.assert_array_equal(sl, sl_ref)
+
+    def test_matches_reference_all_zero_offsets(self):
+        """
+        The batched result equals the per-combination loop to float32
+        round-off (bitwise identity holds on some platforms only, where
+        pocketfft does not vectorise across rows).
+        """
+        corr_args = {"center_correlation": False,
+                     "normalize_correlation": True}
+        offsets = [0.] * 300
+        C_ref, sl_ref = self._reference(corr_args, self.combs[:300], offsets)
+        C, sl = correlate._xcorr_from_spectra(
+            self.B, self.combs[:300], offsets, self.freqs, self.pw,
+            self.irfftsize, self.sampleToSave, corr_args, self.fs,
+            workers=2)
+        np.testing.assert_allclose(C, C_ref, rtol=1e-6, atol=1e-7)
+        np.testing.assert_array_equal(sl, sl_ref)
+
+    def test_empty(self):
+        corr_args = {"center_correlation": False,
+                     "normalize_correlation": True}
+        C, sl = correlate._xcorr_from_spectra(
+            self.B, np.empty((0, 2), dtype=np.intp), [], self.freqs,
+            self.pw, self.irfftsize, self.sampleToSave, corr_args, self.fs)
+        self.assertEqual(C.shape, (0, 2 * self.sampleToSave + 1))
+        self.assertEqual(sl.shape, (0,))
+
+    def _gpu_available(self):
+        try:
+            import cupy  # noqa: F401
+        except ImportError:
+            return False
+        try:
+            import cupy as cp
+            return cp.cuda.runtime.getDeviceCount() > 0
+        except Exception:
+            return False
+
+    def test_gpu_matches_cpu(self):
+        """
+        The GPU path must agree with the host path to within float32
+        round-off (cuFFT differs from pocketfft in the last ULPs).
+        """
+        if not self._gpu_available():
+            self.skipTest('no CUDA device with CuPy available')
+        corr_args = {"center_correlation": False,
+                     "normalize_correlation": True}
+        C_ref, sl_ref = correlate._xcorr_from_spectra(
+            self.B, self.combs, self.offsets, self.freqs, self.pw,
+            self.irfftsize, self.sampleToSave, corr_args, self.fs,
+            workers=1)
+        C_gpu, sl_gpu = correlate._xcorr_from_spectra(
+            self.B, self.combs, self.offsets, self.freqs, self.pw,
+            self.irfftsize, self.sampleToSave, corr_args, self.fs,
+            gpu=True)
+        np.testing.assert_array_equal(sl_gpu, sl_ref)
+        np.testing.assert_allclose(
+            C_gpu, C_ref, rtol=1e-4, atol=1e-5)
+
+    def test_gpu_empty(self):
+        """The empty case must return before touching the GPU."""
+        corr_args = {"center_correlation": False,
+                     "normalize_correlation": True}
+        C, sl = correlate._xcorr_from_spectra(
+            self.B, np.empty((0, 2), dtype=np.intp), [], self.freqs,
+            self.pw, self.irfftsize, self.sampleToSave, corr_args, self.fs,
+            gpu=True)
+        self.assertEqual(C.shape, (0, 2 * self.sampleToSave + 1))
+        self.assertEqual(sl.shape, (0,))
+
+    def test_gpu_without_cupy_raises(self):
+        """
+        Without CuPy, gpu=True must raise an informative ImportError
+        (only testable when cupy is actually absent).
+        """
+        try:
+            import cupy  # noqa: F401
+        except ImportError:
+            corr_args = {"center_correlation": False,
+                         "normalize_correlation": True}
+            with self.assertRaises(ImportError):
+                correlate._xcorr_from_spectra(
+                    self.B, self.combs[:4], [0.] * 4, self.freqs, self.pw,
+                    self.irfftsize, self.sampleToSave, corr_args, self.fs,
+                    gpu=True)
+        else:
+            self.skipTest('CuPy is installed')
 
 
 class TestStToNpArray(unittest.TestCase):
@@ -1597,6 +2084,55 @@ class TestPreProcessStream(unittest.TestCase):
         stt = correlate.preprocess_stream(self.st.copy(), **kwargs)
         self.assertFalse(np.allclose(stt[0].data, st[0].data))
 
+    def test_remove_resp_wiring(self):
+        """
+        The per-trace memory-lean response removal must be called for
+        every trace with the pre-looked-up response and without taper.
+        """
+        real = correlate._remove_response_mem_safe
+        calls = []
+
+        def spy(tr, *args, **kwargs_):
+            calls.append((tr.id, kwargs_))
+            return real(tr, *args, **kwargs_)
+
+        kwargs = deepcopy(self.kwargs)
+        kwargs["remove_response"] = True
+        kwargs["store_client"] = mock.MagicMock()
+        kwargs["store_client"].inventory = read_inventory()
+        with mock.patch.object(
+                correlate, '_remove_response_mem_safe', spy):
+            correlate.preprocess_stream(self.st.copy(), **kwargs)
+        self.assertEqual(
+            sorted(tid for tid, _ in calls),
+            sorted(tr.id for tr in self.st))
+        for _, kw in calls:
+            self.assertFalse(kw['taper'])
+            self.assertIsNotNone(kw['response'])
+            self.assertIsNotNone(kw['inventory'])
+
+    def test_remove_resp_missing_no_partial(self):
+        """
+        If the response of one channel is missing, no trace must be
+        deconvolved (the former implementation deconvolved the earlier
+        traces before failing, and the remote-inventory fallback would
+        have deconvolved them a second time).
+        """
+        kwargs = deepcopy(self.kwargs)
+        kwargs["remove_response"] = True
+        kwargs["store_client"] = mock.MagicMock()
+        kwargs["store_client"].inventory = read_inventory()
+        kwargs["store_client"].rclient.get_stations.side_effect = ValueError(
+            'no remote response')
+        st = self.st.copy()
+        st[1].stats.channel = 'XYZ'  # no response in the inventory
+        with self.assertRaises(ValueError):
+            correlate.preprocess_stream(st, **kwargs)
+        for tr in st:
+            self.assertFalse(
+                any('remove_response' in p
+                    for p in getattr(tr.stats, 'processing', [])))
+
     def test_no_inv(self):
         kwargs = deepcopy(self.kwargs)
         kwargs["remove_response"] = True
@@ -1841,6 +2377,37 @@ class TestFileOwner(unittest.TestCase):
         first = correlate._file_owner(f, 4)
         correlate._FILE_OWNER_CACHE.clear()
         self.assertEqual(first, correlate._file_owner(f, 4))
+
+
+class TestAvailableCpus(unittest.TestCase):
+    """
+    Tests the CPU count used to size the FFT thread pools: on a batch
+    system the process' CPU affinity mask (the cores the scheduler
+    actually allocated) must be used, not ``os.cpu_count``, which
+    reports all cores of the node and makes the ranks oversubscribe
+    their allocation.
+    """
+    def test_uses_sched_getaffinity(self):
+        # sched_getaffinity exists on Linux; create=True lets the patch
+        # also apply on macOS, where the attribute does not exist.
+        with mock.patch.object(
+                correlate.os, 'sched_getaffinity', create=True,
+                return_value=set(range(5))):
+            self.assertEqual(correlate._available_cpus(), 5)
+
+    def test_falls_back_to_cpu_count(self):
+        # Platforms without sched_getaffinity (macOS): replace the os
+        # module reference in the correlate module entirely so that the
+        # attribute is genuinely absent there.
+        fake_os = SimpleNamespace(cpu_count=lambda: 7)
+        with mock.patch.object(correlate, 'os', fake_os):
+            self.assertEqual(correlate._available_cpus(), 7)
+
+    def test_cpu_count_none_yields_one(self):
+        # os.cpu_count() may return None on some platforms
+        fake_os = SimpleNamespace(cpu_count=lambda: None)
+        with mock.patch.object(correlate, 'os', fake_os):
+            self.assertEqual(correlate._available_cpus(), 1)
 
 
 if __name__ == "__main__":

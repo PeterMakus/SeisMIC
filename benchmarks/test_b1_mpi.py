@@ -147,8 +147,12 @@ def main():
 
         real_pxcorr_matrix = c._pxcorr_matrix
 
-        def mock_pxcorr_matrix(A):
-            return C_mock.copy(), startlags_mock.copy()
+        def mock_pxcorr_matrix(A, rows=None):
+            # _pxcorr_inner correlates only the rows it owns and expects
+            # one row per entry of rows, in that order
+            if rows is None:
+                return C_mock.copy(), startlags_mock.copy()
+            return C_mock[rows].copy(), startlags_mock[rows].copy()
 
         c._pxcorr_matrix = mock_pxcorr_matrix
         cst = c._pxcorr_inner(st, None)

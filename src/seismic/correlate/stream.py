@@ -164,7 +164,15 @@ class CorrBulk(object):
 
         :return: A copy of self
         """
-        return deepcopy(self)
+        # Same semantics as deepcopy(self), but the data array is copied
+        # with ndarray.copy (a plain memcpy) instead of the much slower
+        # deep-copy machinery; only the (small) stats and reference traces
+        # are deep-copied.
+        cb = self.__class__.__new__(self.__class__)
+        cb.data = self.data.copy()
+        cb.stats = deepcopy(self.stats)
+        cb.ref_trc = deepcopy(self.ref_trc)
+        return cb
 
     def correct_decay(self):
         """
@@ -934,7 +942,13 @@ class CorrStream(Stream):
             raise ValueError(
                 f'CorrStream contains no data between {times[0]} and '
                 f'{times[1]}.')
-        A = np.empty((st.count(), st[0].stats.npts))
+        # Allocate in the dtype of the data (usually float32). Upcasting to
+        # double here would double the memory footprint of the bulk and of
+        # every copy made downstream; single precision values are represented
+        # exactly in double, so later upcasts are lossless.
+        A = np.empty(
+            (st.count(), st[0].stats.npts),
+            dtype=np.result_type(*[tr.data.dtype for tr in st]))
         statlist = []
         # Double check sampling rate
         sr = st[0].stats.sampling_rate
@@ -1466,6 +1480,26 @@ _GEO_KEYS: Tuple[str, str, str] = ('stla', 'stlo', 'stel')
 _AZBAZ_CACHE: Dict[Tuple[float, float, float, float],
                    Tuple[float, float, float]] = {}
 
+#: Maximum number of entries in the inventory caches below. The inventory
+#: object is created once per run (so ``id(inv)`` is stable and its cache
+#: keys cannot go stale within a run), but the caps keep the dicts from
+#: growing without bound in long-running processes.
+_INV_CACHE_MAX_ENTRIES = 100000
+
+#: Cache for the results of ``inv.select(network=..., station=...)`` in
+#: :func:`combine_stats`, keyed by ``(id(inv), network, station)``. The
+#: subset selection walks the whole inventory with fnmatch for every call
+#: and ``combine_stats`` runs twice per correlation, so each distinct
+#: station is selected only once per process and inventory.
+_INV_SELECT_CACHE: Dict[Tuple[int, str, str], Inventory] = {}
+
+#: Cache for the az/baz/dist results of :func:`m3ut.inv_calc_az_baz_dist`
+#: in :func:`combine_stats`, keyed by ``(id(inv), net1, sta1, net2,
+#: sta2)``. Station coordinates are constant for a given inventory, so
+#: each ordered station pair is solved only once per process.
+_INV_AZBAZ_CACHE: Dict[Tuple[int, str, str, str, str],
+                       Tuple[float, float, float]] = {}
+
 
 def _assign_coords(
         stats: CorrStats, receiver, event, keys: Tuple[str, str, str] = None):
@@ -1609,15 +1643,42 @@ def combine_stats(
         stats['baz'] = baz
     except (AttributeError, KeyError):
         try:
-            inv1 = inv.select(
-                network=stats1.network, station=stats1.station)
-            inv2 = inv.select(
-                network=stats2.network, station=stats2.station)
+            # inv.select walks the entire inventory with fnmatch on every
+            # call and combine_stats runs twice per correlation. The
+            # inventory object is created once per run, so id(inv) is
+            # stable and the per-station subsets and per-pair geodesic
+            # results can be memoized here: each is computed only once per
+            # process. The caps keep the caches bounded.
+            key1 = (id(inv), stats1.network, stats1.station)
+            inv1 = _INV_SELECT_CACHE.get(key1)
+            if inv1 is None:
+                inv1 = inv.select(
+                    network=stats1.network, station=stats1.station)
+                if len(_INV_SELECT_CACHE) >= _INV_CACHE_MAX_ENTRIES:
+                    _INV_SELECT_CACHE.clear()
+                _INV_SELECT_CACHE[key1] = inv1
+            key2 = (id(inv), stats2.network, stats2.station)
+            inv2 = _INV_SELECT_CACHE.get(key2)
+            if inv2 is None:
+                inv2 = inv.select(
+                    network=stats2.network, station=stats2.station)
+                if len(_INV_SELECT_CACHE) >= _INV_CACHE_MAX_ENTRIES:
+                    _INV_SELECT_CACHE.clear()
+                _INV_SELECT_CACHE[key2] = inv2
             _assign_coords(
                 stats, inv2[0][0], inv1[0][0],
                 keys=('latitude', 'longitude', 'elevation'))
 
-            az, baz, dist = m3ut.inv_calc_az_baz_dist(inv1, inv2)
+            azbaz_key = (
+                id(inv), stats1.network, stats1.station,
+                stats2.network, stats2.station)
+            azbaz = _INV_AZBAZ_CACHE.get(azbaz_key)
+            if azbaz is None:
+                azbaz = m3ut.inv_calc_az_baz_dist(inv1, inv2)
+                if len(_INV_AZBAZ_CACHE) >= _INV_CACHE_MAX_ENTRIES:
+                    _INV_AZBAZ_CACHE.clear()
+                _INV_AZBAZ_CACHE[azbaz_key] = azbaz
+            az, baz, dist = azbaz
 
             stats['dist'] = dist / 1000
             stats['az'] = az

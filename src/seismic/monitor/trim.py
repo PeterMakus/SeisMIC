@@ -63,11 +63,16 @@ def corr_mat_trim(
 
     # select requested part from matrix
     # +1 is to include the last sample
+    # The slice is copied into a contiguous array: returning a plain view
+    # would keep the full-size base array alive in memory for the lifetime
+    # of the trimmed matrix (the trimmed window is typically much smaller
+    # than the full correlation), and contiguous rows speed up the
+    # downstream BLAS operations.
     if len(data.shape) == 1:
-        data = data[start:end+1]
+        data = np.ascontiguousarray(data[start:end + 1])
         stats['npts'] = len(data)
     else:
-        data = data[:, start:end + 1]
+        data = np.ascontiguousarray(data[:, start:end + 1])
         stats['npts'] = data.shape[1]
 
     # set starttime, endtime and npts of the new stats

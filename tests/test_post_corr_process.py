@@ -352,6 +352,19 @@ class TestCorrMatTaper(unittest.TestCase):
         tap = pcp.corr_mat_taper(self.data.copy(), self.stats, 0)
         self.assertTrue(np.all(tap == self.data))
 
+    def test_result_float32(self):
+        """
+        The taper is applied in place; single precision matrices keep
+        single precision (values broadcast, not tiled).
+        """
+        data32 = np.ones((2, 101), dtype=np.float32)
+        tap = pcp.corr_mat_taper(data32.copy(), self.stats, 5)
+        self.assertEqual(tap.dtype, np.float32)
+        tap64 = pcp.corr_mat_taper(
+            data32.astype(np.float64), self.stats, 5)
+        np.testing.assert_allclose(
+            tap, tap64.astype(np.float32), rtol=1e-6)
+
     def test_neg_taper_len(self):
         with self.assertRaises(ValueError):
             _ = pcp.corr_mat_taper(self.data.copy(), self.stats, -5)
@@ -384,6 +397,45 @@ class TestCorrMatTaperCenter(unittest.TestCase):
     def test_tap_too_long(self):
         with self.assertRaises(ValueError):
             _ = pcp.corr_mat_taper_center(self.data.copy(), self.stats, 20)
+
+
+class TestCorrMatCorrectDecay(unittest.TestCase):
+    def setUp(self):
+        self.stats = CorrStats({
+            'npts': 51, 'sampling_rate': 1, 'start_lag': -25, 'end_lag': 25})
+        self.data = np.ones((3, 51))
+
+    @mock.patch('seismic.monitor.post_corr_process.corr_mat_mirror')
+    @mock.patch('seismic.monitor.post_corr_process.corr_mat_envelope')
+    def test_result(self, env_mock, mirror_mock):
+        # A purely exponential envelope: polyfit must recover its exponent
+        env = np.tile(np.exp(-0.05 * np.arange(51)), (3, 1))
+        env_mock.return_value = env
+        mirror_mock.return_value = (env, deepcopy(self.stats))
+        data0 = self.data.copy()
+        out = pcp.corr_mat_correct_decay(self.data, self.stats)
+        # the theoretical envelope of the implementation
+        env1d = np.nanmean(env, 0)
+        K, log_A = np.polyfit(np.arange(51), np.log(env1d), 1)
+        A = np.exp(log_A)
+        t = np.abs(np.arange(51) + self.stats['start_lag'])
+        tenv = A * np.exp(K * t)
+        np.testing.assert_allclose(out, data0 / tenv)
+
+    @mock.patch('seismic.monitor.post_corr_process.corr_mat_mirror')
+    @mock.patch('seismic.monitor.post_corr_process.corr_mat_envelope')
+    def test_in_place_float32(self, env_mock, mirror_mock):
+        """
+        The correction divides in place; single precision in, single
+        precision out.
+        """
+        env = np.tile(np.exp(-0.05 * np.arange(51)), (3, 1))
+        env_mock.return_value = env
+        mirror_mock.return_value = (env, deepcopy(self.stats))
+        data32 = np.ones((3, 51), dtype=np.float32)
+        out = pcp.corr_mat_correct_decay(data32, self.stats)
+        self.assertIs(out, data32)
+        self.assertEqual(out.dtype, np.float32)
 
 
 class CorrMatResampleTime(unittest.TestCase):
