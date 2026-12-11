@@ -829,10 +829,12 @@ def spectral_stretch(
         sim_mat = dv.get('sim_mat')
     # The stretch measured on the frequency axis corresponds to +dv/v,
     # whereas SeisMIC's convention is to store -dv/v. Invert the sign of
-    # the stretch axis. Since the stretch vector is symmetric, this is
-    # equivalent to flipping the similarity matrix along the stretch axis.
+    # the stretch axis and reverse it (and the similarity matrix along it),
+    # so that ``second_axis`` stays ascending like in the time-domain
+    # methods; otherwise :meth:`~seismic.monitor.dv.DV.plot` shows the
+    # similarity matrix with an inverted (negative-up) dv/v axis.
     dv['value'] = -np.asarray(dv['value'])
-    dv['second_axis'] = -np.asarray(dv['second_axis'])
+    dv['second_axis'] = -np.asarray(dv['second_axis'])[::-1]
     if sim_mat is not None and np.size(sim_mat):
         sim_mat = np.asarray(sim_mat)
         dv['sim_mat'] = sim_mat[..., ::-1]

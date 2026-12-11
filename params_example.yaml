@@ -263,8 +263,15 @@ spec:
     averaging : 'median'
     # 'single' computes the amplitude spectrum of every channel,
     # 'same_station' computes cross-spectra of all channel pairs of the
-    # same station (eq. 16 in Sens-Schoenfelder, 2026)
+    # same station (eq. 16 in Sens-Schoenfelder, 2026),
+    # 'between_stations' computes cross-spectra of all channel pairs of
+    # two different stations (use n_avg > 1, otherwise the inter-station
+    # phase is lost and the result is just the product of the amplitudes)
     combinations : 'single'
+    # Only for 'between_stations': restrict the station pairs, same syntax
+    # as co.xcombinations ([Net0-Net1.Stat0-Stat1] or
+    # [Net0-Net1.Stat0-Stat1.Cha0-Cha1]). Comment if not in use
+    # xcombinations : ['X9-X9.IR1-IR2']
     # Remove the instrument response, will take substantially more time
     remove_response : False
     # What is averaged over the n_avg consecutive windows: the 'power'
@@ -278,7 +285,9 @@ spec:
     # Optional zero padding of the short-time FFT by an integer factor
     # (as in the code of C. Sens-Schoenfelder). Increases the frequency
     # resolution (df = fs / (win_len * mult)) and thereby the Nyquist
-    # quefrency. Default 1 (no padding).
+    # quefrency. Default 1 (no padding). Without padding, the fluctuating
+    # part (quefrencies up to win_len) is undersampled, which biases the
+    # dv/v towards zero; mult : 4 is recommended (a warning is issued).
     # mult : 1
     # Crop the spectrograms to the frequencies below this value in Hz
     # before averaging and storing (saves memory and disk space).

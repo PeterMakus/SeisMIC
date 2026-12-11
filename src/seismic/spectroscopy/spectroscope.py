@@ -32,11 +32,14 @@ from tqdm import tqdm
 import yaml
 
 from seismic import logfactory
+from seismic.correlate.correlate import (
+    is_in_xcombis, sort_comb_name_alphabetically)
 from seismic.monitor.dv import DV
 from seismic.monitor.monitor import make_time_list
 from seismic.spectroscopy.db import SpectrogramDataBase, spec_FMTSTR
 from seismic.spectroscopy.spectra import (
-    DEFAULT_CHUNK_SIZE, _average, _window_spectra, amplitude_spectrogram,
+    DEFAULT_CHUNK_SIZE, _average, _window_indices, _window_spectra,
+    amplitude_spectrogram,
     cross_spectrogram, cross_spectrogram_from_spectra, split_spectrum,
     normalise_energy, normalise_fluctuations, spectral_stretch)
 from seismic.spectroscopy.stats import SpecStats
@@ -167,6 +170,10 @@ class Spectroscope(logfactory.LoggingMPIBaseClass):
         ``spec.allow_different_params`` is set to True.
         """
         tag = 'spectrogram'
+        if self.spec_options.get('combinations', 'single') \
+                == 'between_stations':
+            self._compute_cross_station_spectra(tag)
+            return
         # build the task list: one task per (day, station)
         if self.rank == 0:
             try:
@@ -240,7 +247,8 @@ class Spectroscope(logfactory.LoggingMPIBaseClass):
         if len(buffer):
             self._write_spectrogram_chunks(buffer, tag)
 
-    def _compute_spectra_by_day(self, plist: list, tag: str):
+    def _compute_spectra_by_day(
+            self, plist: list, tag: str, compute=None):
         """
         Used if there are fewer stations than ranks. The station-days are
         distributed over the ranks in rounds of ``psize`` tasks (one
@@ -250,8 +258,16 @@ class Spectroscope(logfactory.LoggingMPIBaseClass):
         fails with MPI_ERR_ARG) and adds it to its write buffer, which is
         written once ``spec.write_buffer_mb`` (default 1024 MB) is reached
         and at the end. Peak memory: rank 0 holds at most the buffer cap
-        plus one task; all other ranks hold one task.
+        plus one task; all other ranks hold one task. ``compute(task,
+        results)`` computes one task (defaults to one station-day; the
+        inter-station cross-spectra pass their own function).
         """
+        if compute is None:
+            def compute(task, results):
+                net, sta, start, end, done = task
+                self._spectrogram_for_window(
+                    net, sta, UTCDateTime(start), UTCDateTime(end), tag,
+                    results, skip=done)
         cap = self._write_buffer_cap()
         buffer: List[dict] = []
         buffered = 0
@@ -260,10 +276,7 @@ class Spectroscope(logfactory.LoggingMPIBaseClass):
             results = {}
             ii = rr * self.psize + self.rank
             if ii < len(plist):
-                net, sta, start, end, done = plist[ii]
-                self._spectrogram_for_window(
-                    net, sta, UTCDateTime(start), UTCDateTime(end), tag,
-                    results, skip=done)
+                compute(plist[ii], results)
             if self.rank != 0:
                 self.comm.send(results, dest=0, tag=rr)
                 continue
@@ -361,16 +374,13 @@ class Spectroscope(logfactory.LoggingMPIBaseClass):
             ex_dict.setdefault(f'{n}.{s}', {})[f'{loc}.{cha}'] = times
         return ex_dict
 
-    def _make_task_list(
-            self, tag: str = 'spectrogram') -> List[
-                Tuple[str, str, float, float]]:
+    def _stations_and_span(self) -> Tuple[
+            List[Tuple[str, str]], UTCDateTime, UTCDateTime]:
         """
-        Creates the list of (network, station, starttime, endtime, done)
-        tasks for :meth:`compute_spectra`. ``done`` lists the channel
-        (combination) codes ``'LOC.CHA'`` that are already in the database
-        for this station-day; they are not computed again. Station-days for
-        which every channel (combination) that the archive holds is already
-        in the database are left out.
+        The (network, station) codes in the archive that adhere to the
+        ``net`` block and the time span to compute (``spec.read_start`` and
+        ``spec.read_end``, falling back to ``co`` and then to the calendar
+        windows of the dv/v computation).
         """
         net = self.options['net']
         # resolve wildcards against the data available in the archive
@@ -379,7 +389,7 @@ class Spectroscope(logfactory.LoggingMPIBaseClass):
                 net.get('network', '*'))
         except FileNotFoundError:
             self.logger.warning('No data available in the archive.')
-            return []
+            return [], None, None
         stations = []
         for n, s in avail:
             if not self._match_codes([n], net.get('network', '*')):
@@ -398,6 +408,22 @@ class Spectroscope(logfactory.LoggingMPIBaseClass):
         else:
             start = UTCDateTime(start)
             end = UTCDateTime(end)
+        return stations, start, end
+
+    def _make_task_list(
+            self, tag: str = 'spectrogram') -> List[
+                Tuple[str, str, float, float]]:
+        """
+        Creates the list of (network, station, starttime, endtime, done)
+        tasks for :meth:`compute_spectra`. ``done`` lists the channel
+        (combination) codes ``'LOC.CHA'`` that are already in the database
+        for this station-day; they are not computed again. Station-days for
+        which every channel (combination) that the archive holds is already
+        in the database are left out.
+        """
+        stations, start, end = self._stations_and_span()
+        if not stations:
+            return []
         tasks = [(n, s, t, t + 86400)
                  for (n, s) in stations
                  for t in np.arange(
@@ -435,10 +461,33 @@ class Spectroscope(logfactory.LoggingMPIBaseClass):
         derived from the file names of the SDS archive (without reading
         the data). Empty if the archive has no data in this window.
         """
+        locs = self._sds_channels(network, station, start, end)
+        if locs is None:
+            return set()
+        if self.spec_options.get('combinations', 'single') == 'single':
+            return {f'{self._comb(loc)}.{cha}'
+                    for cha, ll in locs.items() for loc in ll}
+        keys = set()
+        for cha0, cha1 in itertools.combinations(sorted(locs), 2):
+            for loc0 in locs[cha0]:
+                for loc1 in locs[cha1]:
+                    loc = self._comb('-'.join(sorted([loc0, loc1])))
+                    keys.add(f'{loc}.{cha0}-{cha1}')
+        return keys
+
+    def _sds_channels(
+            self, network: str, station: str, start: float,
+            end: float) -> dict:
+        """
+        The channels and location codes ``{channel: {locations}}`` that
+        the SDS archive holds for this station and time window (from the
+        file names, without reading the data). None if the store client
+        is not an SDS archive.
+        """
         comp = self.options['net'].get('component', '*')
         sds_root = getattr(self.store_client, 'sds_root', None)
         if sds_root is None:
-            return set()
+            return None
         locs: dict = {}
         days = [UTCDateTime(start)]
         if UTCDateTime(end - 1).julday != days[0].julday:
@@ -451,16 +500,7 @@ class Spectroscope(logfactory.LoggingMPIBaseClass):
                 _, _, loc, cha = os.path.basename(f).split('.')[:4]
                 if fnmatch.fnmatch(cha[-1], comp):
                     locs.setdefault(cha, set()).add(loc)
-        if self.spec_options.get('combinations', 'single') == 'single':
-            return {f'{self._comb(loc)}.{cha}'
-                    for cha, ll in locs.items() for loc in ll}
-        keys = set()
-        for cha0, cha1 in itertools.combinations(sorted(locs), 2):
-            for loc0 in locs[cha0]:
-                for loc1 in locs[cha1]:
-                    loc = self._comb('-'.join(sorted([loc0, loc1])))
-                    keys.add(f'{loc}.{cha0}-{cha1}')
-        return keys
+        return locs
 
     @staticmethod
     def _match_codes(codes: List[str], patterns) -> bool:
@@ -475,6 +515,35 @@ class Spectroscope(logfactory.LoggingMPIBaseClass):
                     fnmatch.fnmatch(code, str(p)) for p in patterns):
                 return False
         return True
+
+    def _fft_settings(self) -> dict:
+        """
+        The short-time FFT settings from the ``spec`` block (window length
+        in samples, overlap, averaging, taper, FFT length, etc.).
+        """
+        fs = self.spec_options.get('sampling_rate', 20)
+        win_len = int(round(self.spec_options.get('win_len', 102.4) * fs))
+        # optional zero padding: mult is an integer factor as in the code
+        # of C. Sens-Schoenfelder; for mult > 1, the FFT length is rounded
+        # up to the next fast length of scipy.fft (this changes df and the
+        # quefrency Nyquist!)
+        mult = int(self.spec_options.get('mult', 1))
+        if mult < 1:
+            raise ValueError('mult must be a positive integer.')
+        nfft = next_fast_len(win_len * mult) if mult > 1 else None
+        return dict(
+            fs=fs, win_len=win_len,
+            overlap=self.spec_options.get('overlap', 0.5),
+            n_avg=int(self.spec_options.get('n_avg', 1)),
+            averaging=self.spec_options.get('averaging', 'median'),
+            amplitude_average=self.spec_options.get(
+                'amplitude_average', 'power'),
+            taper=self.spec_options.get('taper', 'hann'), nfft=nfft,
+            fmax=self.spec_options.get('fmax', None),
+            workers=int(self.spec_options.get('workers', -1)),
+            dtype=np.dtype(self.spec_options.get('dtype', 'float32')),
+            chunk_size=int(
+                self.spec_options.get('chunk_size', DEFAULT_CHUNK_SIZE)))
 
     def _spectrogram_for_window(
         self, network: str, station: str, starttime: UTCDateTime,
@@ -623,8 +692,235 @@ class Spectroscope(logfactory.LoggingMPIBaseClass):
                                 (A, freqs, times))
         else:
             raise ValueError(
-                f"combinations='{combinations}' is unknown. Use 'single' "
-                "or 'same_station'.")
+                f"combinations='{combinations}' is unknown. Use 'single', "
+                "'same_station', or 'between_stations'.")
+
+    # ------------------------------------------------------------------
+    # inter-station cross-spectra
+    # ------------------------------------------------------------------
+    def _compute_cross_station_spectra(self, tag: str):
+        """
+        Computes the inter-station cross-spectrograms
+        (``spec.combinations: 'between_stations'``; eq. 16 in
+        Sens-Schoenfelder, 2026, applied to channel pairs of different
+        stations).
+
+        The work is distributed over the ranks by day: for every day, a
+        rank loads all stations, computes the window spectra of every
+        channel once on a common window grid, and forms the cross-spectra
+        of all requested pairs from them. Rank 0 collects and writes the
+        results (as in the by-day path of :meth:`compute_spectra`).
+        """
+        if int(self.spec_options.get('n_avg', 1)) < 2 and self.rank == 0:
+            msg = (
+                "combinations='between_stations' with n_avg=1: the "
+                "modulus of a single-window cross-spectrum is the product "
+                "of the two amplitude spectra, so the inter-station phase "
+                "(coherence) is lost. Average several windows (n_avg > 1) "
+                "to obtain the cross-spectrum of eq. 16.")
+            warnings.warn(msg)
+            self.logger.warning(msg)
+        if self.rank == 0:
+            try:
+                plist = self._make_cross_station_task_list(tag)
+            except Exception as e:
+                plist = e
+        else:
+            plist = None
+        plist = self.comm.bcast(plist, root=0)
+        if isinstance(plist, Exception):
+            raise plist
+        if not len(plist):
+            return
+
+        def compute(task, results):
+            stations, start, end, done = task
+            self._cross_station_spectra_for_window(
+                stations, UTCDateTime(start), UTCDateTime(end), results,
+                skip=done)
+
+        self._compute_spectra_by_day(plist, tag, compute=compute)
+
+    def _make_cross_station_task_list(
+            self, tag: str = 'spectrogram') -> List[tuple]:
+        """
+        Creates the list of (stations, starttime, endtime, done) tasks for
+        the inter-station cross-spectra (one task per day). ``done`` holds
+        the codes ``'NET0-NET1.STA0-STA1.LOC.CHA0-CHA1'`` that are already
+        in the database for this day. Days for which every expected pair
+        is in the database are left out.
+        """
+        stations, start, end = self._stations_and_span()
+        if len(stations) < 2:
+            self.logger.warning(
+                "combinations='between_stations' needs at least two "
+                "stations.")
+            return []
+        days = np.arange(start.timestamp, end.timestamp, 86400)
+        ex_dict = self.find_existing_times(tag)
+        todo = []
+        n_part = 0
+        for t0 in days:
+            t1 = t0 + 86400
+            done = sorted(
+                f'{ns}.{k}' for ns, files in ex_dict.items()
+                for k, times in files.items()
+                if np.any((times >= t0) & (times < t1)))
+            if done:
+                expected = self._expected_pair_keys(stations, t0, t1)
+                if expected and expected.issubset(done):
+                    continue
+                n_part += 1
+            todo.append((stations, t0, t1, done))
+        if len(todo) < len(days) or n_part:
+            self.logger.info(
+                f'Skipping {len(days) - len(todo)} of {len(days)} days that '
+                f'are already in the database; {n_part} days are only '
+                'computed for the missing station pairs.')
+        return todo
+
+    def _pair_key(self, id0: str, id1: str) -> Tuple[str, str, str, str]:
+        """
+        The (network, station, location, channel) combination codes of
+        the pair of the seed ids ``id0`` and ``id1``, sorted as in the
+        :class:`~seismic.correlate.correlate.Correlator`.
+        """
+        n0, s0, l0, c0 = id0.split('.')
+        n1, s1, l1, c1 = id1.split('.')
+        nc, sc, lc, cc = sort_comb_name_alphabetically(
+            n0, s0, n1, s1, l0, l1, c0, c1)
+        return (
+            '-'.join(nc), '-'.join(sc), self._comb('-'.join(lc)),
+            '-'.join(cc))
+
+    def _pair_requested(self, id0: str, id1: str) -> bool:
+        """
+        True if the cross-spectrum of the seed ids ``id0`` and ``id1``
+        (``'NET.STA.LOC.CHA'``) is to be computed: the channels have to
+        belong to different stations and, if ``spec.xcombinations`` is
+        set, the pair has to be in that list (same syntax as
+        ``co.xcombinations``: ``NET0-NET1.STA0-STA1[.CHA0-CHA1]``).
+        """
+        n0, s0 = id0.split('.')[:2]
+        n1, s1 = id1.split('.')[:2]
+        if (n0, s0) == (n1, s1):
+            return False
+        rcombis = self.spec_options.get('xcombinations', None)
+        if rcombis:
+            return is_in_xcombis(id0, id1, rcombis)
+        return True
+
+    def _expected_pair_keys(
+            self, stations: List[Tuple[str, str]], start: float,
+            end: float) -> set:
+        """
+        The codes ``'NET0-NET1.STA0-STA1.LOC.CHA0-CHA1'`` that the
+        inter-station computation writes for this time window, derived
+        from the file names of the SDS archive. Empty if the store client
+        is not an SDS archive.
+        """
+        ids = []
+        for n, s in stations:
+            locs = self._sds_channels(n, s, start, end)
+            if locs is None:
+                return set()
+            ids.extend(
+                f'{n}.{s}.{loc}.{cha}'
+                for cha, ll in locs.items() for loc in ll)
+        keys = set()
+        for id0, id1 in itertools.combinations(sorted(ids), 2):
+            if self._pair_requested(id0, id1):
+                keys.add('.'.join(self._pair_key(id0, id1)))
+        return keys
+
+    def _cross_station_spectra_for_window(
+        self, stations: List[Tuple[str, str]], starttime: UTCDateTime,
+            endtime: UTCDateTime, results: dict, skip: List[str] = None):
+        """
+        Computes the inter-station cross-spectrogram chunks for one time
+        window (usually a day) and appends them to ``results`` in place.
+
+        The short-time windows of all channels are placed on a common grid
+        that starts at ``starttime`` (window ``k`` starts at
+        ``starttime + k * step / fs``), so the window spectra of every
+        channel are computed only once and the cross-spectra of every pair
+        are formed from the windows that both channels have. Groups of
+        ``n_avg`` windows are aligned to the same grid and only complete
+        groups (all ``n_avg`` windows available at both stations) are
+        used. A sub-sample offset between the stations only adds a
+        constant phase to the cross-spectrum and does not change its
+        modulus.
+        """
+        skip = set(skip or [])
+        fft = self._fft_settings()
+        fs = fft['fs']
+        win_len, overlap, n_avg = fft['win_len'], fft['overlap'], fft['n_avg']
+        _, step = _window_indices(win_len, win_len, overlap)
+        comp = self.options['net'].get('component', '*')
+        # window spectra of every channel on the common grid
+        spectra: dict = {}
+        freqs = None
+        for network, station in stations:
+            st = self.store_client._load_local(
+                network, station, '*', '*', starttime, endtime,
+                attach_response=True, _check_times=False)
+            if not st or not len(st):
+                continue
+            st = Stream([
+                tr for tr in st if fnmatch.fnmatch(tr.stats.channel[-1], comp)
+            ])
+            st = self._preprocess_stream(st)
+            for tr in st:
+                if not np.isclose(tr.stats.sampling_rate, fs):
+                    self.logger.warning(
+                        f'{tr.id} has a sampling rate of '
+                        f'{tr.stats.sampling_rate} Hz instead of {fs} Hz. '
+                        'Skipping...')
+                    continue
+                # first grid window that starts within the trace
+                offset = int(round((tr.stats.starttime - starttime) * fs))
+                k0 = -(-offset // step)
+                data = tr.data[k0 * step - offset:]
+                U, starts, freqs = _window_spectra(
+                    data, fs, win_len, overlap, taper=fft['taper'],
+                    nfft=fft['nfft'], fmax=fft['fmax'],
+                    workers=fft['workers'], dtype=fft['dtype'],
+                    chunk_size=fft['chunk_size'])
+                if not len(starts):
+                    continue
+                spectra.setdefault(tr.id, []).append(
+                    (k0 + starts // step, U))
+        # one sorted array of window indices and spectra per channel
+        for sid, chunks in spectra.items():
+            idx = np.concatenate([c[0] for c in chunks])
+            U = np.concatenate([c[1] for c in chunks])
+            idx, ii = np.unique(idx, return_index=True)
+            spectra[sid] = (idx, U[ii])
+        for id0, id1 in itertools.combinations(sorted(spectra), 2):
+            if not self._pair_requested(id0, id1):
+                continue
+            key = self._pair_key(id0, id1)
+            if '.'.join(key) in skip:
+                continue
+            # same order as the combination code (u0 * conj(u1))
+            if id1.replace('.', '') < id0.replace('.', ''):
+                id0, id1 = id1, id0
+            idx0, U0 = spectra[id0]
+            idx1, U1 = spectra[id1]
+            common, i0, i1 = np.intersect1d(
+                idx0, idx1, assume_unique=True, return_indices=True)
+            groups, inv, counts = np.unique(
+                common // n_avg, return_inverse=True, return_counts=True)
+            full = counts[inv] == n_avg
+            if not np.any(full):
+                continue
+            A = cross_spectrogram_from_spectra(
+                U0[i0[full]], U1[i1[full]], n_avg=n_avg,
+                averaging=fft['averaging'],
+                amplitude_average=fft['amplitude_average'])
+            times = starttime.timestamp + groups[counts == n_avg] \
+                * n_avg * step / fs
+            results.setdefault(key, []).append((A.T, freqs, times))
 
     @staticmethod
     def _comb(code: str) -> str:
@@ -710,6 +1006,7 @@ class Spectroscope(logfactory.LoggingMPIBaseClass):
         A_s, A_f = split_spectrum(
             A_bin, freqs, method=split.get('method', 'gaussian'), **args)
         del A_bin
+        self._check_quefrency_sampling(freqs, split)
         # 'eq12' is the frequency-dependent normalisation of eq. 12 in
         # Sens-Schoenfelder (2026); 'energy' is a per-column RMS
         # normalisation over a frequency band (one scalar per time step;
@@ -780,6 +1077,41 @@ class Spectroscope(logfactory.LoggingMPIBaseClass):
                 save_dir=savedir, figure_file_name=fname,
                 normalize_simmat=True, sim_mat_Clim=[-1, 1])
         return dv
+
+    def _check_quefrency_sampling(self, freqs: np.ndarray, split: dict):
+        """
+        Warns (once) if the fluctuating part of the spectra is undersampled
+        along the frequency axis. The spectrum of a short-time window of
+        the length ``win_len`` contains fluctuations up to the quefrency
+        ``win_len`` (s), whereas the frequency spacing ``df`` limits the
+        resolvable quefrencies to ``1 / (2 df)``, which is ``win_len / 2``
+        without zero padding. The stretching then interpolates an
+        undersampled (aliased) spectrum, which biases the dv/v towards
+        zero (values pinned at exactly 0) and increases the scatter. Zero
+        padding (``spec.mult``, e.g. 4) or a quefrency band-pass well below
+        the Nyquist quefrency avoids this.
+        """
+        if getattr(self, '_warned_quefrency', False):
+            return
+        q_nyq = 1 / (2 * (freqs[1] - freqs[0]))
+        q_top = float(self.spec_options.get('win_len', 102.4))
+        if split.get('method', 'gaussian') == 'bandpass':
+            band = split.get('args', {}).get('band')
+            if band is not None:
+                q_top = min(q_top, max(float(q) for q in band))
+        if q_top > 0.5 * q_nyq:
+            msg = (
+                f'The fluctuating part of the spectra reaches quefrencies of '
+                f'up to {q_top:g} s, but the frequency spacing only resolves '
+                f'quefrencies up to {q_nyq:g} s. The stretching then '
+                'interpolates an undersampled spectrum, which biases the '
+                'dv/v towards zero and increases its scatter. Zero pad the '
+                'short-time FFT (e.g., spec.mult: 4) or restrict the '
+                'fluctuations to quefrencies well below '
+                f'{q_nyq:g} s (split method \'bandpass\').')
+            warnings.warn(msg)
+            self.logger.warning(msg)
+            self._warned_quefrency = True
 
     def _extract_reference(
             self, A_f_norm: np.ndarray, dt_ref: dict) -> np.ndarray:
@@ -921,5 +1253,8 @@ def _common_span(
             if not len(ta.data) or not len(tb.data):
                 continue
             n = min(len(ta.data), len(tb.data))
-            traces.append((ta[:n], tb[:n]))
+            # (slicing a Trace returns its data array, not a Trace)
+            ta.data = ta.data[:n]
+            tb.data = tb.data[:n]
+            traces.append((ta, tb))
     return traces
