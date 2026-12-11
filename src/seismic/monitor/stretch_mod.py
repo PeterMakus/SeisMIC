@@ -234,7 +234,7 @@ def velocity_change_estimate(
     :param sides: Side of the reference matrix to be used for the velocity
         change estimate ('both' | 'left' | 'right' | 'single')
     :type remove_nans: bool
-    :param remove_nans: If `True` applay :func:`~numpy.nan_to_num` to the
+    :param remove_nans: If `True` apply :func:`~numpy.nan_to_num` to the
         given correlation matrix before any other operation.
 
     :rtype: Dictionary
@@ -246,7 +246,7 @@ def velocity_change_estimate(
         *value*: 2d ndarray containing the stretch amount corresponding to
             the best match for each row of ``mat`` and for each time window.
             Its dimension is: :func:(len(tw),mat.shape[1])
-        *sim_mat*: 3d ndarray containing the similarity matricies that
+        *sim_mat*: 3d ndarray containing the similarity matrices that
             indicate the correlation coefficient with the reference for the
             different time windows, different times and different amount of
             stretching.
@@ -382,8 +382,8 @@ def time_stretch_estimate(
     :param ref_trc: 1D array containing the reference trace to be shifted and
         compared to the individual traces in ``mat``
     :type tw: list of :class:`~numpy.ndarray` of int
-    :param tw: list of 1D ndarrays holding the indices of sampels in the time
-        windows to be use in the time shift estimate. The sampels are counted
+    :param tw: list of 1D ndarrays holding the indices of samples in the time
+        windows to be used in the time shift estimate. The samples are counted
         from the zero lag time with the index of the first sample being 0. If
         ``tw = None`` the full time range is used.
     :type stretch_range: scalar
@@ -400,7 +400,7 @@ def time_stretch_estimate(
         first sample. Other options assume that the zero lag time is in the
         center of the traces.
     :type remove_nans: bool
-    :param remove_nans: If `True` applay :func:`~numpy.nan_to_num` to the
+    :param remove_nans: If `True` apply :func:`~numpy.nan_to_num` to the
         given correlation matrix before any other operation.
     :type return_sim_mat: bool
     :param return_sim_mat: If `True` (default), the returned dictionary
@@ -419,7 +419,7 @@ def time_stretch_estimate(
             Stretch is a relative value corresponding to the negative relative
             velocity change -dv/v.
             Its dimension is: :func:(len(tw),mat.shape[1])
-        *sim_mat*: 3d ndarray containing the similarity matricies that
+        *sim_mat*: 3d ndarray containing the similarity matrices that
             indicate the correlation coefficient with the reference for the
             different time windows, different times and different amount of
             stretching.
@@ -534,7 +534,7 @@ def multi_ref_vchange(
     estimated on the whole trace.
 
     The output is a dictionary with keys of the form ``"reftr_%d" % i``: One
-    for each reference trace. The corresponding ``value`` is aslo a dictionary
+    for each reference trace. The corresponding ``value`` is also a dictionary
     that has a structure conforming with
     :py:class:`~miic.core.stretch_mod.time_stretch_estimate` output.
 
@@ -545,8 +545,8 @@ def multi_ref_vchange(
     :param ref_trc: 1D array containing the reference trace to be shifted and
         compared to the individual traces in ``mat``
     :type tw: list of :class:`~numpy.ndarray` of int
-    :param tw: list of 1D ndarrays holding the indices of sampels in the time
-        windows to be use in the time shift estimate. The sampels are counted
+    :param tw: list of 1D ndarrays holding the indices of samples in the time
+        windows to be used in the time shift estimate. The samples are counted
         from the zero lag time with the index of the first sample being 0. If
         ``tw = None`` the full time range is used.
     :type stretch_range: scalar
@@ -566,7 +566,7 @@ def multi_ref_vchange(
         first sample. Other options assume that the zero lag time is in the
         center of the traces.
     :type remove_nans: bool
-    :param remove_nans: If `True` applay :func:`~numpy.nan_to_num` to the
+    :param remove_nans: If `True` apply :func:`~numpy.nan_to_num` to the
         given correlation matrix before any other operation.
 
     :rtype: dictionary
@@ -627,18 +627,18 @@ def est_shift_from_dt_corr(
     dt1: np.ndarray, dt2: np.ndarray, corr1: np.ndarray,
         corr2: np.ndarray) -> Tuple[float, float]:
     """ Estimation of a baseline shift between velocity-change measurements
-    preformed with different references.
+    performed with different references.
 
     The use of different reference traces obtaind from different reference
     periods will result in a shift of the velocity-change curves that ideally
     characterizes the velocity variation between the two reference periods.
     Instead of directly measuring this velocity change from the two reference
-    traces it is calulated here as the weighted average of the point
+    traces it is calculated here as the weighted average of the point
     differences between the two velocity-change curves weighted by their
     inverse variance according to Weaver et al. GJI 2011 (On the precision of
     noise correlation interferometry)
 
-    Input vertors must all be of the same lenth.
+    Input vectors must all be of the same length.
 
     :type dt1: :class:`~numpy.ndarray`
     :pram dt1: Velocity variation measured for reference A
@@ -664,7 +664,7 @@ def est_shift_from_dt_corr(
     # October 21 - PM - Not entirely sure, why this is done?
     # However, it leads to problems when creating the mask
     # (because shape wrong). Two options: 1.DOn't do it or
-    # 2. Also remove the correspdoning points in the dt objects
+    # 2. Also remove the corresponding points in the dt objects
     # Remove the points where the correlation is 0
     no_zero = (corr1 > 0) & (corr2 > 0)
     # corr1 = corr1[no_zero]
@@ -795,12 +795,12 @@ def estimate_reftr_shifts_from_dt_corr(
     differences to a consistent set of reference shifts. These shifts should
     be similar to the velocity variations measured between the reference
     traces. The consistent set of reference shifts is used to correct i.e.
-    shift the similarity matricies to a common reference. Finally the
+    shift the similarity matrices to a common reference. Finally the
     corrected similarity matrices are averaged resulting in a single matrix
     that is interpreted as before. The position of the crest is the combined
     velocity change and the height of the crest is the correlation value.
 
-    :type multi_ref_panel: dictionay
+    :type multi_ref_panel: dictionary
     :param multi_ref_panel: It is a dictionary with one (key,value) pair
         for each reference trace. Its structure is described
         in :func:`~seismic.monitor.stretch_mod.multi_ref_vchange`
@@ -821,7 +821,7 @@ def estimate_reftr_shifts_from_dt_corr(
         Stretch is a relative value corresponding to the negative relative
         velocity change -dv/v.
         Its shape is: (len(tw),mat.shape[1])
-        - *sim_mat*: 3d array containing the similarity matricies that
+        - *sim_mat*: 3d array containing the similarity matrices that
         indicate the correlation coefficient with the reference for the
         different time windows, different times and different amount of
         stretching.
@@ -878,7 +878,7 @@ def estimate_reftr_shifts_from_dt_corr(
         G = _create_G(len(list(multi_ref_panel.keys())))
         D = np.array(shift)
 
-        # This conversion is necessary to achive the same speed with diffrent
+        # This conversion is necessary to achieve the same speed with different
         # .dot implementation on different numpy versions.
         D = np.nan_to_num(D)
         corr = np.nan_to_num(np.asarray(corr))
@@ -896,7 +896,7 @@ def estimate_reftr_shifts_from_dt_corr(
         # TODO: Get rid of the matrix inversion
         left_op = np.linalg.pinv(to_invert)
 
-        # This conversion is necessary to achive the same speed with diffrent
+        # This conversion is necessary to achieve the same speed with different
         # .dot implementation on different numpy versions.
         left_op = np.nan_to_num(left_op)
 
@@ -988,8 +988,8 @@ def multi_ref_vchange_and_align(
     :param ref_trc: 1D array containing the reference trace to be shifted and
         compared to the individual traces in ``mat``
     :type tw: list of :class:`~numpy.ndarray` of int
-    :param tw: list of 1D ndarrays holding the indices of sampels in the time
-        windows to be use in the time shift estimate. The sampels are counted
+    :param tw: list of 1D ndarrays holding the indices of samples in the time
+        windows to be used in the time shift estimate. The samples are counted
         from the zero lag time with the index of the first sample being 0. If
         ``tw = None`` the full time range is used.
     :type stretch_range: scalar
@@ -1012,7 +1012,7 @@ def multi_ref_vchange_and_align(
     :param return_sim_mat: If `True` the returning dictionary contains also the
         similarity matrix `sim_mat`.
     :type remove_nans: bool
-    :param remove_nans: If `True` applay :func:`~numpy.nan_to_num` to the
+    :param remove_nans: If `True` apply :func:`~numpy.nan_to_num` to the
         given correlation matrix before any other operation.
 
     :rtype: Dictionary
@@ -1026,7 +1026,7 @@ def multi_ref_vchange_and_align(
             Stretch is a relative value corresponding to the negative relative
             velocity change -dv/v.
             Its dimension is: :func:(len(tw),mat.shape[1])
-        *sim_mat*: 3d ndarray containing the similarity matricies that
+        *sim_mat*: 3d ndarray containing the similarity matrices that
             indicate the correlation coefficient with the reference for the
             different time windows, different times and different amount of
             stretching.
@@ -1097,8 +1097,8 @@ def time_shift_estimate(
     :param ref_trc: 1D array containing the reference trace to be shifted and
         compared to the individual traces in ``mat``
     :type tw: list of :class:`~numpy.ndarray` of int
-    :param tw: list of 1D ndarrays holding the indices of sampels in the time
-        windows to be use in the time shift estimate. The sampels are counted
+    :param tw: list of 1D ndarrays holding the indices of samples in the time
+        windows to be used in the time shift estimate. The samples are counted
         from the zero lag time with the index of the first sample being 0. If
         ``tw = None`` the full time range is used.
     :type shift_range: scalar
@@ -1117,7 +1117,7 @@ def time_shift_estimate(
         from velocity changes (stretching) in the case of strongly asymmetric
         traces.
     :type remove_nans: bool
-    :param remove_nans: If `True` applay :func:`~numpy.nan_to_num` to the
+    :param remove_nans: If `True` apply :func:`~numpy.nan_to_num` to the
         given correlation matrix before any other operation.
 
     :rtype: Dictionary

@@ -98,7 +98,7 @@ def plot_ctr(
     # Hide minor ticks on y-axis
     plt.tick_params(axis="y", which="minor", length=0)
 
-    # Outout the receiver function as pdf using
+    # Output the receiver function as pdf using
     # its station name and starttime
     if outputdir is not None:
         filename = os.path.join(

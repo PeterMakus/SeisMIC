@@ -16,19 +16,19 @@
 CorrTrace, CorrStream, and CorrBulk classes
 -------------------------------------------
 
-Once the correlations are actually computed, they are assigned as :py:class:`~seismic.correlate.stream.CorrTrace`
+Once the correlations are computed, they are stored as :py:class:`~seismic.correlate.stream.CorrTrace`
 and :py:class:`~seismic.correlate.stream.CorrStream` objects.
 Both inherit most of their methods and attributes from their `obspy <https://docs.obspy.org/>`_ parents. However, there are some extra attributes and functionalities.
 
 CorrTrace
 +++++++++
 
-Most notably a new Header object (:py:class:`~seismic.correlate.stats.CorrStats`) with different attributes is associated to this type of trace.
+Most notably, a new header object (:py:class:`~seismic.correlate.stats.CorrStats`) with different attributes is associated with this type of trace.
 The header takes care of saving vital information like lag times (``start_lag`` and ``end_lag``),
-the start- and the endtime of the waveforms that were used to compute the correlation (``corr_start`` and ``corr_end``, respectively),
+the start and end time of the waveforms that were used to compute the correlation (``corr_start`` and ``corr_end``, respectively),
 and information about the coordinates of the stations.
 
-:py:class:`~seismic.correlate.stream.CorrTrace` does also come with its own plotting method :py:meth:`~seismic.correlate.stream.CorrTrace.plot`
+:py:class:`~seismic.correlate.stream.CorrTrace` also comes with its own plotting method :py:meth:`~seismic.correlate.stream.CorrTrace.plot`
 (check it for details). It can produce plots akin to this one:
 
 .. image:: ../../figures/corrtr.svg
@@ -47,7 +47,7 @@ It also enables us to create section stacks, sorted by interstation distance or 
 CorrBulk
 ++++++++
 
-:py:class:`~seismic.correlate.stream.CorrStream` does also have a method to create a :py:class:`~seismic.correlate.stream.CorrBulk` object
+:py:class:`~seismic.correlate.stream.CorrStream` also has a method to create a :py:class:`~seismic.correlate.stream.CorrBulk` object
 (:py:meth:`~seismic.correlate.stream.CorrStream.create_corr_bulk`). Instead of relying on a list of traces, this object is based on numpy arrays,
 which makes all sorts of computations cheaper. Check out :py:class:`~seismic.correlate.stream.CorrBulk` for available functions.
 This is also the object that SeisMIC's own monitoring workflow is based on.

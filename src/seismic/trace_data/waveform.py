@@ -223,7 +223,7 @@ class Store_Client(logfactory.LoggingMPIBaseClass):
             os.path.join(self.sds_root, '????', network, '*'))
         statlist = []
         for path in oslist:
-            # Check wheteher folder has the format of a year
+            # Check whether folder has the format of a year
             if not isinstance(eval(path.split(os.path.sep)[-3]), int):
                 continue
             # Add all network and station combinations to list
@@ -453,7 +453,7 @@ class Store_Client(logfactory.LoggingMPIBaseClass):
         starttime: UTCDateTime, endtime: UTCDateTime,
             attach_response: bool) -> Stream:
         """
-        Load data from remote resouce
+        Load data from remote resource
         """
         self.logger.info("Loading remotely.")
         try:
@@ -761,7 +761,7 @@ class Local_Store_Client(Store_Client):
         """
         Returns the inventory attribute if set, otherwise an empty inventory.
 
-        It replaces the method of the parent class to mimick its behavior. The
+        It replaces the method of the parent class to mimic its behavior. The
         method here does not actually read the inventory from the file system,
         but returns the inventory object that was set during initialization
         (or by calling :func:`~_set_inventory`).
@@ -1080,7 +1080,7 @@ def _fs_translate(part: str, ID: str, starttime: datetime.datetime) -> str:
     # otherwise it must be part of the date string
     else:
         res = starttime.strftime(part)
-    # replace if nesseccary
+    # replace if necessary
     if trans:
         transl = trans[1:-1].split(',')
         assert len(transl) == 2, "%s is not valid for replacement" % trans

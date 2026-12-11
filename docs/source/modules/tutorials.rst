@@ -1,7 +1,7 @@
 Our tutorials: From Zero to Noise-Hero
 ======================================
 
-Note that to execute this notebooks on your own machine, you will havev to install jupyter:
+Note that to execute these notebooks on your own machine, you will have to install jupyter:
 
 .. code-block:: bash
 

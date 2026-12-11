@@ -313,7 +313,7 @@ class Correlator(logfactory.LoggingMPIBaseClass):
                 joint_norm = self.options["joint_norm"]
             except KeyError:
                 warn(
-                    "Keywork joint_norm not found in options['co']. "
+                    "Keyword joint_norm not found in options['co']. "
                     + "Assuming False.",
                     UserWarning,
                 )
@@ -457,7 +457,7 @@ class Correlator(logfactory.LoggingMPIBaseClass):
                 "This function is only available if combination method "
                 + 'is set to "betweenStations".'
             )
-        # Update the store clients invetory
+        # Update the store clients inventory
         self.store_client.read_inventory()
         # list of requested combinations
         if self.rcombis is None:
@@ -1783,7 +1783,7 @@ def calc_cross_combis(
     :param ex_corr: dict holding the correlations that already exist in db
     :type ex_corr: dict
     :type method: stringf
-    :param method: Determines which traces of the strem are combined.
+    :param method: Determines which traces of the stream are combined.
     :param rcombis: requested combinations, only works if
         `method==betweenStations`.
     :type rcombis: List[str] strings are in form net0-net1.stat0-stat1
@@ -2220,7 +2220,7 @@ def compute_network_station_combinations(
     :param combis: List of desired station combinations.
         Given as [net0-net1.stat0-stat1]. Optional.
     :type combis: List[str]
-    :raises ValueError: for unkown combination methods.
+    :raises ValueError: for unknown combination methods.
     :return: A tuple containing the list of the correlation network code
         and the list of the correlation station code.
     :rtype: Tuple[list, list]
@@ -2308,7 +2308,7 @@ def preprocess_stream(
     :param remove_response: Should the instrument response be removed?
     :type remove_response: bool
     :param subdivision: Dictionary holding information about the correlation
-        lenghts and increments.
+        lengths and increments.
     :type subdivision: dict
     :param preProcessing: List holding information about the different external
         preprocessing functions to be applied, defaults to None (i.e., no
@@ -2398,7 +2398,7 @@ def preprocess_stream(
             or "cos_taper_st" in procStep["function"]
         ):
             warnings.warn(
-                "Tapering and Detrending are now always perfomed "
+                "Tapering and Detrending are now always performed "
                 "as part of the preprocessing. Ignoring parameter...",
                 DeprecationWarning,
             )
@@ -2418,7 +2418,7 @@ def generate_corr_inc(
     """
     Subdivides the preprocessed streams into parts of equal length using
     the parameters ``cor_inc`` and ``cor_len`` in ``subdivision``.
-    This function can be acessed by several processes in parallel
+    This function can be accessed by several processes in parallel
 
     :param st: The preprocessed input stream
     :type st: :class:`obspy.core.stream.Stream`

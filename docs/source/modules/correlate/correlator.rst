@@ -16,14 +16,14 @@
 The Correlator Object
 ---------------------
 
-The Object governing the actual computation is :py:class:`~seismic.correlate.correlate.Correlator`.
-It takes only two input arguments and the most important is the dictionary / yml file that 
+The object governing the actual computation is :py:class:`~seismic.correlate.correlate.Correlator`.
+It takes only two input arguments; the most important one is the dictionary / yaml file that 
 we created in `the preceding step <./get_started.html#download-data>`_.
 The second input argument is the :py:class:`~seismic.trace_data.waveform.Store_Client` 
 we used to `download <../trace_data/waveform.html#download-data>`_ our data.
 
-As Computing Ambient Noise Correlations is computationally very expensive, 
-**SeisMIC** can be used in conjuction with MPI (e.g., openMPI) to enable processing 
+As computing ambient noise correlations is computationally very expensive, 
+**SeisMIC** can be used in conjunction with MPI (e.g., Open MPI) to enable processing 
 with several cores or on HPCs.
 
 A script to start your correlation could look like this:
@@ -35,7 +35,7 @@ A script to start your correlation could look like this:
     from time import time
     import os
     # This tells numpy to only use one thread
-    # As we use MPI this is necessary to avoid overascribing threads
+    # As we use MPI this is necessary to avoid oversubscribing threads
     os.environ['OPENBLAS_NUM_THREADS'] = '1'
 
     from obspy.clients.fdsn import Client
@@ -43,7 +43,7 @@ A script to start your correlation could look like this:
     from seismic.correlate.correlate import Correlator
     from seismic.trace_data.waveform import Store_Client
 
-    # Path to the paramter file we created in the step before
+    # Path to the parameter file we created in the step before
     params = '/path/to/my/params.yaml'
     # You don't have to set this (could be None)
     client = Client('MYFDSN')
@@ -71,12 +71,12 @@ object internally from `options`. The above script would then look like this:
     from time import time
     import os
     # This tells numpy to only use one thread
-    # As we use MPI this is necessary to avoid overascribing threads
+    # As we use MPI this is necessary to avoid oversubscribing threads
     os.environ['OPENBLAS_NUM_THREADS'] = '1'
 
     from seismic.correlate.correlate import Correlator
 
-    # Path to the paramter file we created in the step before
+    # Path to the parameter file we created in the step before
     params = '/path/to/my/params.yaml'
     
     c = Correlator(options=params)
@@ -87,15 +87,15 @@ object internally from `options`. The above script would then look like this:
 
 
 
-This script can be initiated in bash using:
+This script can be started from bash using:
 
 .. code-block:: bash
 
     mpirun -n $number_cores python mycorrelation.py
 
-where ``$number_cores`` is the number of cores you want to initialise. The only method of :py:class:`~seismic.correlate.correlate.Correlator`
+where ``$number_cores`` is the number of cores you want to use. The only method of :py:class:`~seismic.correlate.correlate.Correlator`
 that you will want to use is :py:meth:`~seismic.correlate.correlate.Correlator.pxcorr()`, which does not require any (additional) input.
 
 .. note::
-    On some MPI versions, the parameters are named differently. For example (`-n` could correspond to `-c`). When in doubt, refer to the help
+    On some MPI versions, the parameters are named differently. For example, ``-n`` could correspond to ``-c``. When in doubt, refer to the help
     or man page of your `mpirun` or `mpiexec` command.

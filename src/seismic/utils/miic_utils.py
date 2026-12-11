@@ -44,8 +44,8 @@ def trace_calc_az_baz_dist(
 ) -> Tuple[float, float, float]:
     """
     Return azimuth, back azimhut and distance between tr1 and tr2
-    This funtions calculates the azimut, back azimut and distance between tr1
-    and tr2 if both have geo information in their stats dictonary.
+    This function calculates the azimuth, back azimuth and distance between tr1
+    and tr2 if both have geo information in their stats dictionary.
     Required fields are:
     ``stats1.stla``, ``stats1.stlo``, ``stats2.stla``, and ``stats2.stlo``
 
