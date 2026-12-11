@@ -22,9 +22,31 @@ never released, so their changes are listed here.
     zero-phase quefrency band-pass as an alternative), energy or eq. 12
     normalisation, mean or median averaging (median by default), and a fast
     FFT path.
+  - Inter-station cross-spectra (`spec.combinations: 'between_stations'`,
+    optionally restricted with `spec.xcombinations`): the window spectra of
+    every channel are computed once per day on a common window grid and all
+    station pairs are formed from them.
+  - Warning when the fluctuating part of the spectra is undersampled along
+    the frequency axis (no zero padding), which biases the spectral dv/v
+    towards zero; `spec.mult: 4` avoids it.
   - New plotting functions for split spectrograms.
   - New tutorial notebook `examples/spectroscopy.ipynb`, including a
     comparison with coda-wave stretching.
+- **Data availability overview** (#93): tables and plots of the available raw
+  data, instrument responses and correlations, built from file names and
+  hdf5 group names without loading waveforms.
+  - `Store_Client.get_data_availability()`: one row per channel and day of
+    raw data; `check_coverage=True` reads the miniseed headers to get the
+    covered fraction of each day.
+  - `Store_Client.get_response_availability()`: channel epochs in the
+    inventory and whether they hold a response.
+  - `seismic.db.corr_hdf5.get_correlation_availability()`: correlation
+    windows per tag and channel combination.
+  - New module `seismic.plot.plot_availability` with
+    `plot_data_availability()` and `plot_correlation_availability()`
+    (colour-blind friendly palette by default).
+  - All tables are lists of dicts or, with `as_dataframe=True`, pandas
+    DataFrames (pandas is optional).
 - Tutorial notebooks are now rendered in the documentation (#94, #121, #122).
 - New `corr_args` option `write_every` to write correlations every K windows.
 - HDF5 correlation files now carry a `header_convention` attribute; opening a
@@ -66,8 +88,19 @@ never released, so their changes are listed here.
 - FFT thread pools are sized from the cores allocated to the process
   (`os.sched_getaffinity`) instead of all cores of the node.
 - Stage timings per window are logged at INFO level.
+- Faster spectroscopy: with `n_avg = 1` the spectrogram skips the (no-op)
+  averaging step (about 5x faster per channel-day), and the binning into
+  the dv/v time windows slices the time-sorted spectrogram and uses
+  `np.median` instead of `np.nanmedian` when a bin has no gaps (about 2x
+  faster). Results are unchanged.
 
 ### Fixed
+- Spectroscopy: same-station cross-spectra of channels whose traces start at
+  different samples crashed (`AttributeError` in `_common_span`).
+- Spectral dv/v: the stretch axis (`DV.second_axis`) is now ascending, so
+  `DV.plot` shows the similarity matrix of spectral dv/v with positive dv/v up
+  like the correlation-based dv/v (previously, the axis was inverted). DV files
+  saved earlier keep the old axis.
 - Output files are assigned to MPI ranks by a stable hash of their path, so
   two ranks can no longer write to the same HDF5 file when stations come and
   go between windows (`BlockingIOError: unable to lock file`).

@@ -107,6 +107,52 @@ There are a couple of functions to help you:
     * :meth:`~seismic.correlate.correlate.Store_Client_compute_spectrogram` can be used to examine the spectral content of the
         data. Check out the `tutorial <../tutorials/tutorial>`_ for details on how to do that.
 
+Data availability tables and plots
+++++++++++++++++++++++++++++++++++
+To see at a glance for which stations, channels and days raw data, instrument responses and
+correlations are available, use the availability tables and plots. The tables are built from
+file names and hdf5 group names only, so they are fast even for large archives.
+
+    * :meth:`~seismic.trace_data.waveform.Store_Client.get_data_availability` returns one row per
+      channel and day of raw data. With ``check_coverage=True``, the miniseed headers are read to
+      compute which fraction of each day is actually covered.
+    * :meth:`~seismic.trace_data.waveform.Store_Client.get_response_availability` returns one row per
+      channel epoch of the station inventory and whether it holds an instrument response.
+    * :func:`~seismic.db.corr_hdf5.get_correlation_availability` returns one row per correlation window
+      found in the correlation databases.
+    * :func:`~seismic.plot.plot_availability.plot_data_availability` and
+      :func:`~seismic.plot.plot_availability.plot_correlation_availability` plot these tables.
+
+All tables are lists of dictionaries or, with ``as_dataframe=True``, :class:`pandas.DataFrame` objects
+(requires pandas).
+
+.. code-block:: python
+    :linenos:
+
+    import os
+
+    from seismic.trace_data.waveform import Store_Client
+    from seismic.db.corr_hdf5 import get_correlation_availability
+    from seismic.plot.plot_availability import (
+        plot_data_availability, plot_correlation_availability)
+
+    root = '/path/to/project/'
+    sc = Store_Client('IRIS', root, read_only=True)
+
+    raw = sc.get_data_availability(network='IU', check_coverage=True)
+    resp = sc.get_response_availability(network='IU')
+    # one row per station; use group_by='channel' for one row per channel
+    plot_data_availability(raw, resp)
+
+    corr = get_correlation_availability(
+        os.path.join(root, 'corr'), tag='subdivision')
+    plot_correlation_availability(corr)
+
+    # export a table, e.g. to csv
+    sc.get_data_availability(as_dataframe=True).to_csv('raw_availability.csv')
+
+By default, the plots use a colour-blind friendly palette. Use the ``colors`` argument to change it.
+
 
 Feed in Data in a Different Way
 +++++++++++++++++++++++++++++++

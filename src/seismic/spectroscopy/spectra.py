@@ -192,10 +192,12 @@ def _average(x: np.ndarray, axis: int, averaging: str) -> np.ndarray:
     if averaging == 'mean':
         return np.nanmean(x, axis=axis)
     elif averaging == 'median':
+        # np.median is about twice as fast as np.nanmedian and gives the
+        # same result if there are no NaNs (the check is cheap)
+        med = np.nanmedian if np.isnan(x).any() else np.median
         if np.iscomplexobj(x):
-            return np.nanmedian(x.real, axis=axis) + 1j * np.nanmedian(
-                x.imag, axis=axis)
-        return np.nanmedian(x, axis=axis)
+            return med(x.real, axis=axis) + 1j * med(x.imag, axis=axis)
+        return med(x, axis=axis)
     raise ValueError(
         f"averaging='{averaging}' is unknown. Use 'mean' or 'median'.")
 
@@ -290,6 +292,9 @@ def amplitude_spectrogram(
         workers=workers, dtype=dtype, chunk_size=chunk_size)
     if not len(starts):
         return np.empty((len(freqs), 0)), freqs, np.array([])
+    if n_avg == 1:
+        # nothing to average; sqrt(|U|**2) == |U|
+        return np.abs(U).T, freqs, starts / fs
     # group consecutive windows
     n_groups = len(starts) // n_avg
     U = U[:n_groups * n_avg].reshape(n_groups, n_avg, U.shape[1])
@@ -441,6 +446,10 @@ def cross_spectrogram_from_spectra(
         raise ValueError(
             f"amplitude_average='{amplitude_average}' is unknown. Use "
             "'power' or 'amplitude'.")
+    if n_avg == 1:
+        # nothing to average
+        X = np.abs(U1 * np.conj(U2))
+        return np.sqrt(X) if amplitude_average == 'power' else X
     n_groups = len(U1) // n_avg
     X = (U1[:n_groups * n_avg] * np.conj(
         U2[:n_groups * n_avg])).reshape(n_groups, n_avg, U1.shape[1])
@@ -820,10 +829,12 @@ def spectral_stretch(
         sim_mat = dv.get('sim_mat')
     # The stretch measured on the frequency axis corresponds to +dv/v,
     # whereas SeisMIC's convention is to store -dv/v. Invert the sign of
-    # the stretch axis. Since the stretch vector is symmetric, this is
-    # equivalent to flipping the similarity matrix along the stretch axis.
+    # the stretch axis and reverse it (and the similarity matrix along it),
+    # so that ``second_axis`` stays ascending like in the time-domain
+    # methods; otherwise :meth:`~seismic.monitor.dv.DV.plot` shows the
+    # similarity matrix with an inverted (negative-up) dv/v axis.
     dv['value'] = -np.asarray(dv['value'])
-    dv['second_axis'] = -np.asarray(dv['second_axis'])
+    dv['second_axis'] = -np.asarray(dv['second_axis'])[::-1]
     if sim_mat is not None and np.size(sim_mat):
         sim_mat = np.asarray(sim_mat)
         dv['sim_mat'] = sim_mat[..., ::-1]
