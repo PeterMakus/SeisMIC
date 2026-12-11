@@ -32,6 +32,21 @@ never released, so their changes are listed here.
   - New plotting functions for split spectrograms.
   - New tutorial notebook `examples/spectroscopy.ipynb`, including a
     comparison with coda-wave stretching.
+- **Data availability overview** (#93): tables and plots of the available raw
+  data, instrument responses and correlations, built from file names and
+  hdf5 group names without loading waveforms.
+  - `Store_Client.get_data_availability()`: one row per channel and day of
+    raw data; `check_coverage=True` reads the miniseed headers to get the
+    covered fraction of each day.
+  - `Store_Client.get_response_availability()`: channel epochs in the
+    inventory and whether they hold a response.
+  - `seismic.db.corr_hdf5.get_correlation_availability()`: correlation
+    windows per tag and channel combination.
+  - New module `seismic.plot.plot_availability` with
+    `plot_data_availability()` and `plot_correlation_availability()`
+    (colour-blind friendly palette by default).
+  - All tables are lists of dicts or, with `as_dataframe=True`, pandas
+    DataFrames (pandas is optional).
 - Tutorial notebooks are now rendered in the documentation (#94, #121, #122).
 - New `corr_args` option `write_every` to write correlations every K windows.
 - HDF5 correlation files now carry a `header_convention` attribute; opening a
@@ -70,6 +85,11 @@ never released, so their changes are listed here.
 - FFT thread pools are sized from the cores allocated to the process
   (`os.sched_getaffinity`) instead of all cores of the node.
 - Stage timings per window are logged at INFO level.
+- Faster spectroscopy: with `n_avg = 1` the spectrogram skips the (no-op)
+  averaging step (about 5x faster per channel-day), and the binning into
+  the dv/v time windows slices the time-sorted spectrogram and uses
+  `np.median` instead of `np.nanmedian` when a bin has no gaps (about 2x
+  faster). Results are unchanged.
 
 ### Fixed
 - Spectroscopy: same-station cross-spectra of channels whose traces start at

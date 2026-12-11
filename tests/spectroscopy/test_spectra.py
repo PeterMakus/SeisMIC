@@ -20,7 +20,7 @@ from seismic.spectroscopy.spectra import (
     amplitude_spectrogram, cross_spectrogram, cross_spectrogram_from_spectra,
     split_spectrum, normalise_fluctuations, normalise_energy,
     spectral_stretch, _window_spectra, _amplitude_spectrogram_ref,
-    _cross_spectrogram_ref)
+    _cross_spectrogram_ref, _average)
 
 
 def ricker_wavelet(npts: int, fs: float, fc: float) -> np.ndarray:
@@ -322,6 +322,46 @@ class TestAmplitudeSpectrogram(unittest.TestCase):
             self.data, data2, self.fs, N, 0, 2, amplitude_average='amplitude')
         np.testing.assert_allclose(
             A[:, 0], np.mean(np.abs(X), axis=0), rtol=1e-10)
+
+    def test_cross_from_spectra_navg1(self):
+        # the n_avg=1 shortcut gives the formula of the general path
+        rng = np.random.default_rng(12)
+        data2 = rng.standard_normal(self.n)
+        U1, _, _ = _window_spectra(self.data, self.fs, self.win_len, 0.5)
+        U2, _, _ = _window_spectra(data2, self.fs, self.win_len, 0.5)
+        X = U1 * np.conj(U2)
+        np.testing.assert_allclose(
+            cross_spectrogram_from_spectra(U1, U2, n_avg=1),
+            np.sqrt(np.abs(X)), rtol=1e-12)
+        np.testing.assert_allclose(
+            cross_spectrogram_from_spectra(
+                U1, U2, n_avg=1, amplitude_average='amplitude'),
+            np.abs(X), rtol=1e-12)
+
+    def test_navg1_matches_power_path(self):
+        # n_avg=1 skips the averaging; same result as sqrt(|U|**2)
+        A, _, t = amplitude_spectrogram(
+            self.data, self.fs, self.win_len, 0.5, averaging='median')
+        U, starts, _ = _window_spectra(self.data, self.fs, self.win_len, 0.5)
+        np.testing.assert_allclose(A, np.sqrt(np.abs(U) ** 2).T, rtol=1e-12)
+        np.testing.assert_array_equal(t, starts / self.fs)
+
+    def test_average_median_with_and_without_nans(self):
+        rng = np.random.default_rng(3)
+        x = rng.standard_normal((5, 7))
+        np.testing.assert_array_equal(
+            _average(x, 1, 'median'), np.median(x, axis=1))
+        x[1, 2] = np.nan
+        x[4, :] = np.nan
+        with np.testing.suppress_warnings() as sup:
+            sup.filter(RuntimeWarning)
+            np.testing.assert_array_equal(
+                _average(x, 1, 'median'), np.nanmedian(x, axis=1))
+            xc = x + 1j * x[::-1]
+            np.testing.assert_array_equal(
+                _average(xc, 1, 'median'),
+                np.nanmedian(xc.real, axis=1)
+                + 1j * np.nanmedian(xc.imag, axis=1))
 
     def test_dv_float32_within_one_stretch_step(self):
         # the float32 production path changes the dv/v by much less than
