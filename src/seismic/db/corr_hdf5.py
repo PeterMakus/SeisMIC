@@ -10,7 +10,7 @@ Manages the file format and class for correlations.
    Peter Makus (makus@gfz-potsdam.de)
 
 Created: Friday, 16th April 2021 03:21:30 pm
-Last Modified: Thursday, 26th February 2026 12:19:41 pm
+Last Modified: Monday, 14th December 2026 09:24:39 am
 '''
 import fnmatch
 import glob
@@ -600,7 +600,7 @@ def co_to_hdf5(co: dict) -> dict:
             'subdir', 'read_start', 'read_end', 'read_len', 'read_inc',
             'combination_method', 'combinations', 'starttime',
             'xcombinations', 'preprocess_subdiv',
-            'allow_different_params']:
+            'allow_different_params', 'gpu', 'gpu_mem_gb']:
         coc.pop(key, None)
     coc = deepcopy(coc)
     coc['corr_args'].pop('combinations', None)
