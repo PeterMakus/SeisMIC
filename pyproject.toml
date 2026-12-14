@@ -35,7 +35,7 @@ classifiers = [
 ]
 requires-python = ">=3.10,<3.15"
 dependencies = [
-    "geographiclib==2.0",
+    "geographiclib==2.1",
     "h5py",
     "matplotlib",
     "mpi4py",
