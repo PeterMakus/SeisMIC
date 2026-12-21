@@ -37,6 +37,7 @@ if __name__ == '__main__':
         out = {}
         for gaps, label in [(False, 'clean'), (True, 'nan')]:
             out.update(
-                build_golden(os.path.join(tmp, label), gaps=gaps))
+                build_golden(os.path.join(tmp, label), gaps=gaps,
+                             prefix=label))
     np.savez_compressed(GOLDEN_FILE, **out)
     print('wrote %s (%i keys)' % (GOLDEN_FILE, len(out)))

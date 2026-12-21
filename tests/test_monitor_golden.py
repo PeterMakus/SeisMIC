@@ -235,10 +235,11 @@ def run_pipeline(
     return out
 
 
-def build_golden(tmp: str, gaps: bool) -> dict:
+def build_golden(tmp: str, gaps: bool, prefix: str) -> dict:
     """
     Run all four pipeline variants (daily/hourly resampling x single/multiple
     reference traces) and return the arrays to be stored in the golden file.
+    All keys are prefixed with ``prefix`` (the data base kind).
     """
     from seismic.monitor.monitor import Monitor
     corrdir = os.path.join(tmp, 'corr')
@@ -257,14 +258,15 @@ def build_golden(tmp: str, gaps: bool) -> dict:
             corrdir, _co(), start, end, win_len, date_inc, dt_ref)
         for key, val in res.items():
             if key.startswith('reftr'):
-                out['%s_%s' % (label, key)] = np.asarray(val)
+                out['%s_%s_%s' % (prefix, label, key)] = np.asarray(val)
             elif key.startswith(('value', 'corr', 'sim_mat')):
-                out['%s_%s' % (label, key)] = _digest(
+                out['%s_%s_%s' % (prefix, label, key)] = _digest(
                     np.asarray(val))
                 if key in ('value', 'value2', 'corr', 'corr2'):
-                    out['%s_%s_full' % (label, key)] = np.asarray(val)
+                    out['%s_%s_%s_full' % (prefix, label, key)] = \
+                        np.asarray(val)
             else:
-                out['%s_%s' % (label, key)] = _digest(val)
+                out['%s_%s_%s' % (prefix, label, key)] = _digest(val)
 
     # once through the real Monitor.compute_velocity_change (writes DV files)
     end = str(START + NDAYS * 86400)
@@ -278,9 +280,9 @@ def build_golden(tmp: str, gaps: bool) -> dict:
         opt['proj_dir'], opt['dv']['subdir'],
         'DV-%s.%s.%s.%s.npz' % (NET, STA, LOC, CHA))
     dv = read_dv(outf)
-    out['monitor_value'] = dv.value
-    out['monitor_corr'] = dv.corr
-    out['monitor_sim_mat'] = _digest(dv.sim_mat)
+    out['%s_monitor_value' % prefix] = dv.value
+    out['%s_monitor_corr' % prefix] = dv.corr
+    out['%s_monitor_sim_mat' % prefix] = _digest(dv.sim_mat)
     return out
 
 
@@ -322,9 +324,11 @@ class TestMonitorGolden(unittest.TestCase):
         cls.tmp = tempfile.TemporaryDirectory()
         cls.golden = dict(np.load(GOLDEN_FILE))
         cls.results = {}
+        cls.subdirs = {}
         for gaps, label in [(False, 'clean'), (True, 'nan')]:
             subdir = os.path.join(cls.tmp.name, label)
-            cls.results.update(build_golden(subdir, gaps=gaps))
+            cls.subdirs[label] = subdir
+            cls.results.update(build_golden(subdir, gaps=gaps, prefix=label))
 
     @classmethod
     def tearDownClass(cls):
@@ -339,6 +343,37 @@ class TestMonitorGolden(unittest.TestCase):
                 err_msg='Golden mismatch for key "%s". Regenerate the golden'
                         ' file only if the change was intentional (see module'
                         ' docstring).' % key)
+
+    def test_golden_chunked_normalization(self):
+        """
+        The in-place normalization of the similarity matrix is evaluated
+        in row chunks of :const:`seismic.monitor.stretch_mod.
+        _NORM_CHUNK_ELEMS` elements (see
+        :func:`seismic.monitor.stretch_mod.velocity_change_estimate`).
+        The matrices in this test are too small to exceed one chunk, so
+        this test forces tiny chunks and checks that the result is still
+        bitwise identical to the golden values.
+        """
+        from seismic.monitor import stretch_mod
+        old = stretch_mod._NORM_CHUNK_ELEMS
+        stretch_mod._NORM_CHUNK_ELEMS = 512
+        try:
+            res = run_pipeline(
+                os.path.join(self.subdirs['clean'], 'corr'), _co(),
+                str(START), str(START + NDAYS * 86400), 86400, 86400,
+                {'win_inc': 0})
+        finally:
+            stretch_mod._NORM_CHUNK_ELEMS = old
+        for key, val in res.items():
+            gkey = 'clean_daily_single_%s' % key
+            if key.startswith('reftr'):
+                np.testing.assert_array_equal(
+                    self.golden[gkey], np.asarray(val),
+                    err_msg='Chunked normalization differs for %s' % key)
+            else:
+                np.testing.assert_array_equal(
+                    self.golden[gkey], _digest(np.asarray(val)),
+                    err_msg='Chunked normalization differs for %s' % key)
 
 
 if __name__ == "__main__":
