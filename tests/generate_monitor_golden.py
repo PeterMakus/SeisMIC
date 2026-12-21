@@ -16,9 +16,9 @@ Run from the repository root::
 
     PYTHONPATH=src python tests/generate_monitor_golden.py
 
-.. note:: The goldens are platform/BLAS dependent. Only regenerate them if
-    a change to the numerical output was deliberate, and commit the new
-    golden file together with the change.
+.. note:: The goldens are platform/BLAS dependent, so one file is written
+    per platform fingerprint. Generate it with unmodified code (e.g. on
+    the base branch) so it checks bit-identity of later changes.
 '''
 
 import os

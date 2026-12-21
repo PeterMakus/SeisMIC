@@ -12,6 +12,7 @@ Created: Thursday, 18th December 2026
 
 import hashlib
 import os
+import platform
 import tempfile
 import unittest
 
@@ -38,15 +39,17 @@ all dv/v outputs against reference values stored in
 matrices are compared through their sha256 digests (which is exactly
 equivalent, but keeps the golden file small).
 
-The golden file was generated with unmodified code on a specific machine.
-Because floating point reductions can depend on the BLAS implementation and
-on numpy version, the goldens are **platform/BLAS dependent**. Regenerate
-them with::
+Because floating point reductions depend on the platform, the BLAS
+implementation and the numpy/scipy versions, there is one golden file per
+platform fingerprint (see :func:`platform_fingerprint`). The test is skipped
+on platforms without a golden file. Generate one with **unmodified** code
+(e.g. on the base branch) with::
 
     PYTHONPATH=src python tests/generate_monitor_golden.py
 
-run from the repository root and commit the result together with any change
-that (deliberately) alters the numerical output.
+run from the repository root and commit the new file. If a change
+deliberately alters the numerical output, regenerate (or delete) the golden
+files of all platforms.
 """
 
 FS = 25.
@@ -69,9 +72,23 @@ ODD_SR_HOUR = 11
 
 SEED = 1234
 
+
+def platform_fingerprint() -> str:
+    """
+    Identifies the numerical platform the goldens are valid for. Floating
+    point results depend on the OS/architecture and on the BLAS/LAPACK
+    shipped with numpy and scipy, so the goldens are stored per
+    fingerprint.
+    """
+    import scipy
+    return '%s-%s-numpy%s-scipy%s' % (
+        platform.system(), platform.machine(), np.__version__,
+        scipy.__version__)
+
+
 GOLDEN_FILE = os.path.join(
     os.path.dirname(os.path.realpath(__file__)), 'golden',
-    'monitor_dv_golden.npz')
+    'monitor_dv_golden_%s.npz' % platform_fingerprint())
 
 
 def _reference() -> np.ndarray:
@@ -321,6 +338,11 @@ def _opt(proj_dir: str, start: str, end: str) -> dict:
 class TestMonitorGolden(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
+        if not os.path.isfile(GOLDEN_FILE):
+            raise unittest.SkipTest(
+                'No golden file for this platform (%s). Generate one from '
+                'unmodified code with tests/generate_monitor_golden.py.'
+                % platform_fingerprint())
         cls.tmp = tempfile.TemporaryDirectory()
         cls.golden = dict(np.load(GOLDEN_FILE))
         cls.results = {}
