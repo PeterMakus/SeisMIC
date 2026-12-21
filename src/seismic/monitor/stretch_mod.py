@@ -1196,7 +1196,10 @@ def time_shift_estimate(
     # FIX: Trace back this problem to the original source and remove
     # this statement
     if remove_nans:
-        mat = np.nan_to_num(mat)
+        mat = _nan_to_num_if_nonfinite(mat)
+        # The matrix is clean now; the called function must not clean it
+        # again (one full-size copy otherwise).
+        remove_nans = False
 
     # generate the reference trace if not given (use the whole time span)
     if ref_trc is None:
