@@ -962,8 +962,11 @@ class CorrStream(Stream):
             if inplace:
                 del tr.data
             statlist.append(tr.stats)
-        # Apply mask for skipped data
-        A = np.delete(A, mask, 0)
+        # Apply mask for skipped data. np.delete always allocates a full
+        # copy of the matrix, so it is skipped entirely if no trace had to
+        # be removed (the common case).
+        if mask:
+            A = np.delete(A, mask, 0)
 
         if channel is None or '*' in channel or '?' in channel:
             stats = convert_statlist_to_bulk_stats(

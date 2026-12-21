@@ -69,6 +69,30 @@ def time_windows_creation(
     return tw_list
 
 
+# Number of matrix elements per row chunk during the in-place normalization
+# of the similarity matrix (see velocity_change_estimate). 2**20 elements
+# keep the chunked temporaries at a few MB while the chunks remain large
+# enough for efficient numpy/BLAS operations.
+_NORM_CHUNK_ELEMS = 2 ** 20
+
+
+def _nan_to_num_if_nonfinite(a: np.ndarray) -> np.ndarray:
+    """
+    Replace non-finite values (NaN, inf) exactly as
+    :func:`numpy.nan_to_num` does, but without copying the array if it
+    contains only finite values (``np.nan_to_num`` allocates a full copy
+    of the matrix even if there is nothing to replace, which dominates the
+    memory footprint of the dv/v pipeline for clean correlation matrices).
+    """
+    if a.size == 0:
+        return a
+    # NaN propagates into both extrema and infinite values show up in one
+    # of them, so two reductions suffice to detect all non-finite values.
+    if np.isfinite(a.min()) and np.isfinite(a.max()):
+        return a
+    return np.nan_to_num(a)
+
+
 def compute_wfc(
     mat: np.ndarray, tw: np.ndarray, refcorr: np.ndarray, sides: str,
         remove_nans: bool = True) -> np.ndarray:
@@ -99,7 +123,7 @@ def compute_wfc(
     assert len(refcorr) == mat.shape[1]
 
     if remove_nans:
-        mat = np.nan_to_num(mat)
+        mat = _nan_to_num_if_nonfinite(mat)
 
     center_p = np.floor((mat.shape[1] - 1.) / 2.)
 
@@ -176,8 +200,11 @@ def wfc_multi_reftr(
     :rtype: dict
     """
     if remove_nans:
-        corr_data = np.nan_to_num(corr_data)
-        ref_trs = np.nan_to_num(ref_trs)
+        corr_data = _nan_to_num_if_nonfinite(corr_data)
+        ref_trs = _nan_to_num_if_nonfinite(ref_trs)
+        # The matrices are clean now; the called functions must not clean
+        # them again (one full-size copy per call otherwise).
+        remove_nans = False
 
     # remove 1-dimensions
     ref_trs = np.squeeze(ref_trs)
@@ -269,7 +296,7 @@ def velocity_change_estimate(
             f'and stretched reference matrix has {strrefmat.shape}')
 
     if remove_nans:
-        mat = np.nan_to_num(mat)
+        mat = _nan_to_num_if_nonfinite(mat)
 
     center_p = np.floor((mat.shape[1] - 1.) / 2.)
 
@@ -320,16 +347,28 @@ def velocity_change_estimate(
 
         dprod = np.dot(first, second.T)
 
-        # Normalization
-        f_sq = np.sum(first ** 2, axis=1)
+        # Normalization. ``dprod`` is an (n_times x stretch_steps) matrix;
+        # the denominator, the elementwise quotient, and the ``first**2``
+        # temporary used to be allocated at full size as well (i.e., two
+        # extra full-size matrices and one full-size temporary per time
+        # window). ``dprod`` must stay full-size (the matrix product is not
+        # bitwise identical if it is evaluated in row chunks), but the
+        # normalization can be evaluated in place, in row chunks:
+        # every element of the denominator is a single product, every
+        # element of the quotient an independent division, and the sums
+        # along axis 1 are evaluated per row, so all three operations give
+        # bitwise identical results when chunked along the row axis.
+        n_rows, n_str = dprod.shape
+        chunk = max(1, _NORM_CHUNK_ELEMS // n_str)
         s_sq = np.sum(second ** 2, axis=1)
-
-        f_sq = f_sq.reshape(1, len(f_sq))
-        s_sq = s_sq.reshape(1, len(s_sq))
-
-        den = np.sqrt(np.dot(f_sq.T, s_sq))
-
-        tmp = dprod / den
+        s_sq_2d = s_sq.reshape(1, len(s_sq))
+        for s0 in range(0, n_rows, chunk):
+            e0 = min(s0 + chunk, n_rows)
+            first_c = first[s0:e0]
+            f_sq = np.sum(first_c ** 2, axis=1)
+            den = np.sqrt(np.dot(f_sq.reshape(-1, 1), s_sq_2d))
+            dprod[s0:e0] /= den
+        tmp = dprod
         if return_sim_mat:
             sim_mat[:, :, ii] = tmp
 
@@ -438,7 +477,10 @@ def time_stretch_estimate(
     # FIX: Trace back this problem to the original source and remove
     # this statement
     if remove_nans:
-        mat = np.nan_to_num(mat)
+        mat = _nan_to_num_if_nonfinite(mat)
+        # The matrix is clean now; the called function must not clean it
+        # again (one full-size copy otherwise).
+        remove_nans = False
 
     # generate the reference trace if not given (use the whole time span)
     if ref_trc is None:
@@ -580,8 +622,11 @@ def multi_ref_vchange(
     # FIX: Trace back this problem to the original source and remove
     # this statement
     if remove_nans:
-        corr_data = np.nan_to_num(corr_data)
-        ref_trs = np.nan_to_num(ref_trs)
+        corr_data = _nan_to_num_if_nonfinite(corr_data)
+        ref_trs = _nan_to_num_if_nonfinite(ref_trs)
+        # The matrices are clean now; the called functions must not clean
+        # them again (one full-size copy per call otherwise).
+        remove_nans = False
 
     # remove 1-dimensions
     ref_trs = np.squeeze(ref_trs)
@@ -1042,8 +1087,8 @@ def multi_ref_vchange_and_align(
     # FIX: Trace back this problem to the original source and remove
     # this statement
     if remove_nans:
-        corr_data = np.nan_to_num(corr_data)
-        ref_trs = np.nan_to_num(ref_trs)
+        corr_data = _nan_to_num_if_nonfinite(corr_data)
+        ref_trs = _nan_to_num_if_nonfinite(ref_trs)
         # The matrices are clean now; skip the repeated nan_to_num copies in
         # the called functions below (one per reference trace otherwise).
         remove_nans = False
@@ -1151,7 +1196,10 @@ def time_shift_estimate(
     # FIX: Trace back this problem to the original source and remove
     # this statement
     if remove_nans:
-        mat = np.nan_to_num(mat)
+        mat = _nan_to_num_if_nonfinite(mat)
+        # The matrix is clean now; the called function must not clean it
+        # again (one full-size copy otherwise).
+        remove_nans = False
 
     # generate the reference trace if not given (use the whole time span)
     if ref_trc is None:
@@ -1372,23 +1420,22 @@ def compare_with_modified_reference(
     """
     Compare a correlation matrix with a modified references.
     """
-    # create mask for time window
-    mat_mask = np.zeros_like(data)
-    mat_mask[:, indices] = 1
-    ref_mask = np.zeros_like(ref_mat)
-    ref_mask[:, indices] = 1
-    # mask array
+    # select the time window
     first = data[:, indices]
     second = ref_mat[:, indices]
     # correlation via dot product
     dprod = np.dot(first, second.T)
-    # Normalization
-    f_sq = np.sum(first ** 2, axis=1)
+    # Normalization. The denominator and the elementwise quotient used to
+    # be allocated at full size; see velocity_change_estimate for why the
+    # in-place chunked evaluation below is bitwise identical.
     s_sq = np.sum(second ** 2, axis=1)
-    f_sq = f_sq.reshape(1, len(f_sq))
-    s_sq = s_sq.reshape(1, len(s_sq))
-    den = np.sqrt(np.dot(f_sq.T, s_sq))
-    # apply normalization
-    sim_mat = dprod / den
+    s_sq_2d = s_sq.reshape(1, len(s_sq))
+    n_rows, n_str = dprod.shape
+    chunk = max(1, _NORM_CHUNK_ELEMS // n_str)
+    for s0 in range(0, n_rows, chunk):
+        e0 = min(s0 + chunk, n_rows)
+        f_sq = np.sum(first[s0:e0] ** 2, axis=1)
+        den = np.sqrt(np.dot(f_sq.reshape(-1, 1), s_sq_2d))
+        dprod[s0:e0] /= den
 
-    return sim_mat
+    return dprod

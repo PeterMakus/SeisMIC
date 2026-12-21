@@ -7,6 +7,20 @@ Versions before 1.0.0 are summarised from the
 
 ## [Unreleased]
 
+### Changed
+- Reduced the peak memory footprint of `Monitor.compute_velocity_change` by
+  up to ~35% without changing any numerical result (verified bitwise by a
+  new golden test, `tests/test_monitor_golden.py`): `np.delete` is skipped
+  in `CorrStream.create_corr_bulk` when no trace has to be removed, matrices
+  are cleaned of non-finite values once at the outermost entry point instead
+  of being copied by `np.nan_to_num` in every function of the stretch
+  estimation, the similarity-matrix normalization in
+  `stretch_mod.velocity_change_estimate` and
+  `stretch_mod.compare_with_modified_reference` is evaluated in place in row
+  chunks, `compare_with_modified_reference` no longer allocates two unused
+  full-size masks, and `Monitor.compute_velocity_change` trims the
+  correlation matrix without copying it first.
+
 ## [1.0.1] - 2026-12-11
 
 ### Fixed

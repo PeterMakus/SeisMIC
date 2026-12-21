@@ -26,6 +26,7 @@ from obspy import UTCDateTime
 from tqdm import tqdm
 
 from seismic.db.corr_hdf5 import CorrelationDataBase, h5_FMTSTR
+from seismic.correlate.stream import CorrBulk
 from seismic.monitor.dv import DV, read_dv
 from seismic.monitor.wfc import WFC
 from seismic.utils import miic_utils as mu
@@ -257,7 +258,13 @@ class Monitor(logfactory.LoggingMPIBaseClass):
                 tw_start+self.options['dv']['tw_len'])
             trim1 = (
                 tw_start+self.options['dv']['tw_len'])
-            cbt = cb.copy().trim(trim0, trim1)
+            # Trim without duplicating the data: CorrBulk.copy() would copy
+            # the full correlation matrix only to protect it from the stats
+            # modifications of corr_mat_trim. A deep copy of the (small)
+            # stats object has the same effect -- corr_mat_trim returns a
+            # new (windowed) array and leaves cb.data untouched.
+            cbt = CorrBulk(cb.data, deepcopy(cb.stats))
+            cbt.trim(trim0, trim1)
 
         if cbt.data.shape[1] <= 20:
             raise ValueError('CorrBulk extremely short.')
