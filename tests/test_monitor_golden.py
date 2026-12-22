@@ -81,17 +81,52 @@ ODD_SR_HOUR = 11
 SEED = 1234
 
 
+def _openblas_core() -> str:
+    """
+    Name of the CPU kernel set that numpy's bundled OpenBLAS selected at
+    runtime (e.g. ``'Haswell'``, ``'SkylakeX'``, ``'Zen'``), or an empty
+    string if numpy does not ship OpenBLAS (e.g. Accelerate on macOS).
+
+    OpenBLAS picks its kernels by CPU, and different kernels round
+    differently, so the same wheel gives different bits on different CPUs
+    (e.g. on different GitHub runners).
+    """
+    import ctypes
+    import glob
+    npdir = os.path.dirname(np.__file__)
+    libs = glob.glob(os.path.join(npdir + '.libs', '*openblas*')) \
+        + glob.glob(os.path.join(npdir, '.dylibs', '*openblas*'))
+    for lib in libs:
+        try:
+            handle = ctypes.CDLL(lib)
+        except OSError:
+            continue
+        for name in ('scipy_openblas_get_corename64_',
+                     'scipy_openblas_get_corename',
+                     'openblas_get_corename64_', 'openblas_get_corename'):
+            func = getattr(handle, name, None)
+            if func is None:
+                continue
+            func.restype = ctypes.c_char_p
+            core = func()
+            if core:
+                return core.decode().strip()
+    return ''
+
+
 def platform_fingerprint() -> str:
     """
     Identifies the numerical platform the goldens are valid for. Floating
-    point results depend on the OS/architecture and on the BLAS/LAPACK
-    shipped with numpy and scipy, so the goldens are stored per
-    fingerprint.
+    point results depend on the OS/architecture, on the BLAS/LAPACK
+    shipped with numpy and scipy, and on the CPU kernels OpenBLAS selects
+    at runtime, so the goldens are stored per fingerprint.
     """
     import scipy
-    return '%s-%s-numpy%s-scipy%s' % (
+    fp = '%s-%s-numpy%s-scipy%s' % (
         platform.system(), platform.machine(), np.__version__,
         scipy.__version__)
+    core = _openblas_core()
+    return fp + ('-' + core if core else '')
 
 
 GOLDEN_FILE = os.path.join(
