@@ -254,7 +254,8 @@ class Monitor(logfactory.LoggingMPIBaseClass):
                         f'Computed travel time for {network}.{station} is '
                         f'{tt} s. The assumed direct-line distance was '
                         f'{d} km.')
-            if lts < tw_start + self.options['dv']['tw_len']:
+            if self.options['dv']['tw_len'] is not None \
+                    and lts < tw_start + self.options['dv']['tw_len']:
                 reqtw = tw_start + self.options[
                     'dv']['tw_len']
                 raise ValueError(
@@ -357,7 +358,11 @@ class Monitor(logfactory.LoggingMPIBaseClass):
         if self.options['dv']['tw_len'] is None:
             trim0 = cb.stats.start_lag
             trim1 = cb.stats.end_lag
-            cbt = cb
+            # correct_stretch below modifies cb.data in place
+            # (pcp.apply_stretch), so cbt needs its own copy. With
+            # ``cbt = cb``, the final stretch would be measured on the
+            # already corrected data and return (close to) zero.
+            cbt = cb.copy()
         else:
             trim0 = -(
                 tw_start+self.options['dv']['tw_len'])

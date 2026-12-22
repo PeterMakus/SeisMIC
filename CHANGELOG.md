@@ -12,6 +12,11 @@ Versions before 1.0.0 are summarised from the
   reference trace, and hence an all-NaN dv/v, as soon as any correlation
   contained NaNs (e.g. days without data); masked values are now ignored
   as for `'mean'`.
+- `dv: tw_len: None` (use the whole correlation function) crashed with a
+  `TypeError` in `Monitor.compute_velocity_change`. It also measured the
+  final stretch on the already stretch-corrected data (which returned
+  zero velocity change), because `correct_stretch` works in place on the
+  same object; the uncorrected data are now kept in a copy.
 
 ### Changed
 - `Monitor.compute_velocity_change` now reads only the lags that the dv/v

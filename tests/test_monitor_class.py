@@ -211,10 +211,14 @@ class TestComputeVelocityChange(MonitorTestBase):
         self.opt['co']['corr_args']['lengthToSave'] = 100
         m, f = self._run()
         with mock.patch.object(m.logger, 'info'):
-            # lts < tw_start + tw_len cannot be evaluated with tw_len=None
-            with self.assertRaises(TypeError):
-                m.compute_velocity_change(
-                    f, 'subdivision', NET, STA, LOC, 'HHZ-HHZ')
+            m.compute_velocity_change(
+                f, 'subdivision', NET, STA, LOC, 'HHZ-HHZ')
+        dv = read_dv(os.path.join(self.dvdir, self.dvfiles()[0]))
+        self.assertEqual(len(dv.value), NDAYS)
+        # the synthetic velocity change is recovered (it used to be measured
+        # on the already stretch-corrected data, i.e. ~0)
+        np.testing.assert_allclose(
+            -dv.value, DVV - DVV.mean(), atol=5e-4)
 
     def test_plot(self):
         self.opt['dv']['plot_vel_change'] = True

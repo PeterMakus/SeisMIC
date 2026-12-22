@@ -578,6 +578,21 @@ class TestPipelineComparison(unittest.TestCase):
         self._ab('envelope', preprocessing=[
             {'function': 'envelope', 'args': {}}], bitwise=True)
 
+    def test_tw_len_none(self):
+        # tw_len=None uses the whole correlation function: full-lag read
+        # (bitwise identical to _read_full_lags=True), and the final
+        # stretch is measured on the uncorrected data, so the synthetic
+        # velocity change (0 -> 0.4 %) is recovered.
+        proj = os.path.join(self.tmp.name, 'p_twnone')
+        opt = _opt(proj, tw_len=None, tw_start=2)
+        with warnings.catch_warnings():
+            warnings.simplefilter('ignore')
+            dv_old, dv_new = _run_ab(opt, self.f_clean)
+        np.testing.assert_array_equal(dv_old.value, dv_new.value)
+        np.testing.assert_array_equal(dv_old.corr, dv_new.corr)
+        self.assertGreater(
+            np.nanmax(dv_new.value) - np.nanmin(dv_new.value), 0.002)
+
     def test_select_time_preprocessing(self):
         # CorrStream preprocessing also works on the windowed read
         self._ab('seltime', preprocessing=[
