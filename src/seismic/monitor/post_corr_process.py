@@ -771,7 +771,7 @@ def corr_mat_extract_trace(
     elif method == 'median':
         mm = np.ma.masked_array(
             data, np.isnan(data))
-        out = np.median(mm, 0).filled(np.nan)
+        out = np.ma.median(mm, axis=0).filled(np.nan)
     elif method == 'norm_mean':
         # normalize the matrix (returns a new array, input is not modified)
         ndata = corr_mat_normalize(data, stats, normtype='absmax')

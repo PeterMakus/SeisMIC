@@ -7,6 +7,12 @@ Versions before 1.0.0 are summarised from the
 
 ## [Unreleased]
 
+### Fixed
+- `dt_ref` method `'median'` (`corr_mat_extract_trace`) returned an all-NaN
+  reference trace, and hence an all-NaN dv/v, as soon as any correlation
+  contained NaNs (e.g. days without data); masked values are now ignored
+  as for `'mean'`.
+
 ### Changed
 - `Monitor.compute_velocity_change` now reads only the lags that the dv/v
   estimate needs from the correlation files instead of the full
