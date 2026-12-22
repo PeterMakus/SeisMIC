@@ -103,6 +103,24 @@ The other four parameters will influence the actual stretching:
 +  ``sides`` decides whether seismic will compare both sides of the correlation functions (positive and negative lag-times / causal and acausal) or just one (if set to *single*).
 +  The ``compute_tt`` and ``rayleigh_wave_velocity`` are only relevant for cross-correlations. If set, SeisMIC will add the time of theoretical arrival to the ``tw_start`` parameter.
 
+.. note::
+    SeisMIC reads only the lags that the dv/v estimate needs from the
+    correlation files: a lag window around the zero lag that covers
+    ``tw_start + tw_len`` plus margins for the stretching of the reference
+    traces (``stretch_range``), the edge transients of the bandpass filter,
+    the taper of the stretch correction, and the lag-axis
+    ``preprocessing``. The traces are normalised by the absolute maximum of
+    the full traces while reading, so the normalised data are identical to
+    a full-length read, and the dv/v values are unaffected (differences are
+    at the floating point rounding level). If the required window reaches
+    beyond ``lengthToSave``, or if the ``preprocessing`` acts on the lag
+    axis in a way that cannot be reproduced on a truncated trace (e.g.,
+    ``envelope``, ``mirror``, or ``clip`` along the lag axis), SeisMIC
+    falls back to reading the full lag range and logs this. There are no
+    parameters to configure - see
+    :func:`~seismic.monitor.monitor._required_lag_halfwindow` for how the
+    window width is chosen.
+
 Computing the Reference Trace
 =============================
 

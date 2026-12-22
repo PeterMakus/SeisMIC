@@ -7,7 +7,36 @@ Versions before 1.0.0 are summarised from the
 
 ## [Unreleased]
 
+### Fixed
+- `dt_ref` method `'median'` (`corr_mat_extract_trace`) returned an all-NaN
+  reference trace, and hence an all-NaN dv/v, as soon as any correlation
+  contained NaNs (e.g. days without data); masked values are now ignored
+  as for `'mean'`.
+- `dv: tw_len: None` (use the whole correlation function) crashed with a
+  `TypeError` in `Monitor.compute_velocity_change`. It also measured the
+  final stretch on the already stretch-corrected data (which returned
+  zero velocity change), because `correct_stretch` works in place on the
+  same object; the uncorrected data are now kept in a copy.
+
 ### Changed
+- `Monitor.compute_velocity_change` now reads only the lags that the dv/v
+  estimate needs from the correlation files instead of the full
+  `+-lengthToSave` lag range: a lag window around the zero lag that covers
+  the lapse time window (`tw_start + tw_len`, travel time included) plus
+  margins for the stretching of the reference traces
+  (`stretch_range`), the edge transients of the IIR bandpass, the taper of
+  the stretch correction, and lag-axis preprocessing
+  (see `_required_lag_halfwindow`). The traces are normalised while reading
+  by the absolute maximum of the full traces, so the normalised data are
+  bitwise identical to the full-length pipeline; dv/v values are
+  unaffected (deviations after the filter at the float64 rounding level,
+  dv/v values bitwise identical in all tested configurations). The
+  full-length read is used when the required window reaches beyond
+  `lengthToSave`, for `tw_len = None`, for `sides='single'` with two-sided
+  correlations, and for lag-axis preprocessing that cannot be reproduced on
+  a truncated trace (a log message is emitted). This can reduce the peak
+  memory of the read/normalize/stacking stages by the ratio of stored lag
+  range to required lag window (see `benchmarks/monitor_memory.py`).
 - Reduced the peak memory footprint of `Monitor.compute_velocity_change` by
   up to ~35% without changing any numerical result (verified bitwise by a
   new golden test, `tests/test_monitor_golden.py`): `np.delete` is skipped

@@ -15,7 +15,7 @@ import json
 import logging
 import logging.handlers
 import os
-from typing import Generator, List, Tuple, Iterator
+from typing import Generator, List, Optional, Tuple, Iterator
 import warnings
 import yaml
 import fnmatch
@@ -34,6 +34,28 @@ from .. import logfactory
 
 parentlogger = logfactory.create_logger()
 module_logger = logging.getLogger(parentlogger.name+".monitor")
+
+#: Number of periods of the low filter corner ``freq_min`` that are added to
+#: the lag window on either side of the used lag range. The bandpass of
+#: :meth:`~seismic.correlate.stream.CorrBulk.filter` is an IIR Butterworth
+#: run forwards and backwards; truncating the traces creates edge transients
+#: that decay over several periods of the low corner frequency. This margin
+#: keeps them outside of the lag range that is used for the dv/v estimate.
+#: See the docstring of :func:`_required_lag_halfwindow` for the derivation.
+FILTER_EDGE_PERIODS = 8.0
+
+#: Total width (as a fraction of the trace length) of the cosine taper that
+#: :func:`~seismic.monitor.stretch_mod.time_stretch_apply` applies to the
+#: whole trace, i.e., ``STRETCH_TAPER_FRAC / 2`` of the trace length are
+#: attenuated on each side.
+STRETCH_TAPER_FRAC = 0.05
+
+#: Preprocessing functions of ``options['dv']['preprocessing']`` that act
+#: pointwise or along the calendar-time axis only and therefore never
+#: require an extra lag margin or a fallback to the full-lag read.
+_LAGWINDOW_SAFE_PREPROCESSING = frozenset((
+    'copy', 'resample', 'select_corr_time', 'slice', 'smooth',
+    'taper_center'))
 
 
 class Monitor(logfactory.LoggingMPIBaseClass):
@@ -150,7 +172,8 @@ class Monitor(logfactory.LoggingMPIBaseClass):
 
     def compute_velocity_change(
         self, corr_file: str, tag: str, network: str, station: str,
-            location: str, channel: str, ref_trcs: np.ndarray = None):
+            location: str, channel: str, ref_trcs: np.ndarray = None,
+            _read_full_lags: bool = False):
         """
         Computes the velocity change for a cross (or auto) correlation
         time-series. This process is executed "per station combination".
@@ -160,6 +183,22 @@ class Monitor(logfactory.LoggingMPIBaseClass):
         which is the function that should rather be accessed than this one.
         Data will be written into the defined dv folder and plotted if this
         option was previously set to True.
+
+        .. note::
+
+            Only the lags that the dv/v estimate needs are read from the
+            correlation data base: a lag window of half width
+            :func:`_required_lag_halfwindow` around the zero lag, which
+            covers the lapse time window plus margins for the stretching of
+            the reference traces, the IIR filter edge transients, the taper
+            of the stretch correction, and the lag-axis preprocessing. The
+            traces are normalised while reading by the absolute maximum of
+            the **full** trace, so the normalised data are identical to the
+            full-length pipeline. Because the filter and the taper make
+            every sample depend on the trace length, values outside of the
+            margins differ slightly from a full-length read (at the level of
+            the floating point rounding); pass ``_read_full_lags=True`` to
+            read the full lag range instead.
 
         :param corr_file: File to read the correlation data from.
         :type corr_file: str
@@ -177,63 +216,130 @@ class Monitor(logfactory.LoggingMPIBaseClass):
             If None the program will determine a reference trace from
             the chosen method in the config. Defaults to None
         :type ref_trcs: np.ndarray, optional
+        :param _read_full_lags: Internal switch that disables the
+            lag-windowed read and reads the correlations over the full
+            stored lag range (the behaviour of SeisMIC < 1.1). Defaults to
+            False.
+        :type _read_full_lags: bool, optional
         """
         self.logger.info(
             f'Computing velocity change for file: {corr_file} and channel: '
             f' {channel}.')
         with CorrelationDataBase(corr_file, mode='r') as cdb:
-            # get the corrstream containing all the corrdata for this combi
-            cst = cdb.get_data(network, station, location, channel, tag)
             lts = cdb.get_corr_options()['corr_args']['lengthToSave']
+            # Header-only read of the first correlation (no data). Used for
+            # the travel time and to decide how much of the file to read.
+            hdr0 = cdb._get_first_header(
+                network, station, location, channel, tag)
 
-        tw_start = self.options['dv']['tw_start']
-        # direct-line distance, only known if the travel time is computed
-        d = None
+            tw_start = self.options['dv']['tw_start']
+            # direct-line distance, only known if the travel time is computed
+            d = None
 
-        if self.options['dv']['compute_tt']:
-            if not hasattr(cst[0].stats, 'dist'):
-                warnings.warn(
-                    f'{network}.{station} does not include distance. '
-                    'SeisMIC will assume an interstation distance of 0.')
+            if self.options['dv']['compute_tt']:
+                if hdr0 is None or not hasattr(hdr0, 'dist'):
+                    warnings.warn(
+                        f'{network}.{station} does not include distance. '
+                        'SeisMIC will assume an interstation distance of 0.')
+                else:
+                    # Assume flat earth to include topography
+                    # Note that dist is in km and elevation information in m
+                    d = np.sqrt(
+                        hdr0.dist**2
+                        + ((hdr0.stel-hdr0.evel)/1000)**2)
+                    tt = round(
+                        d/self.options['dv']['rayleigh_wave_velocity'], 0)
+                    tw_start += tt
+                    self.logger.info(
+                        f'Computed travel time for {network}.{station} is '
+                        f'{tt} s. The assumed direct-line distance was '
+                        f'{d} km.')
+            if self.options['dv']['tw_len'] is not None \
+                    and lts < tw_start + self.options['dv']['tw_len']:
+                reqtw = tw_start + self.options[
+                    'dv']['tw_len']
+                raise ValueError(
+                    'Requested lapse time window (time window start + time '
+                    'window'
+                    f' length = {reqtw} contains segments after the '
+                    'Correlation'
+                    'Function.'
+                    ' When computing the correlations make sure to set an '
+                    f'appropriate value for lengthToSave. The value was {lts}.'
+                    + (f' The direct-line distance between the stations is {d}'
+                       ' km.' if d is not None else '')
+                )
+
+            # Decide whether the correlations can be read windowed (only the
+            # lags that the dv/v estimate needs) or over the full lag range
+            read_full = _read_full_lags
+            if not read_full:
+                if hdr0 is None or self.options['dv']['tw_len'] is None:
+                    # no data or the whole correlation function is used
+                    read_full = True
+                elif self.options['dv'].get('sides') == 'single' \
+                        and hdr0.start_lag < 0:
+                    # For sides='single' the stretch is anchored at the FIRST
+                    # sample of the reference trace (time_stretch_estimate
+                    # uses time_idx = arange(len(ref_trc))). With two-sided
+                    # stored correlations the full-length pipeline therefore
+                    # anchors the reference at lag -lengthToSave, which the
+                    # windowed read cannot reproduce.
+                    self.logger.info(
+                        'sides == "single" with two-sided correlations. '
+                        'Falling back to reading the full lag range.')
+                    read_full = True
+                else:
+                    L = _required_lag_halfwindow(
+                        tw_start, self.options['dv']['tw_len'],
+                        self.options['dv']['stretch_range'],
+                        self.options['dv']['freq_min'],
+                        float(hdr0.sampling_rate),
+                        self.options['dv'].get('preprocessing'))
+                    if L is None:
+                        self.logger.info(
+                            'The dv/v preprocessing acts on the lag axis in a'
+                            ' way that cannot be reproduced on a truncated'
+                            ' trace. Falling back to reading the full lag'
+                            ' range.')
+                        read_full = True
+                    elif L >= lts:
+                        read_full = True
+
+            if read_full:
+                # get the corrstream containing all the corrdata for this
+                # combi
+                cst = cdb.get_data(network, station, location, channel, tag)
+                windowed = False
             else:
-                # Assume flat earth to include topography
-                # Note that dist is in km and elevation information in m
-                d = np.sqrt(
-                    cst[0].stats.dist**2
-                    + ((cst[0].stats.stel-cst[0].stats.evel)/1000)**2)
-                tt = round(
-                    d/self.options['dv']['rayleigh_wave_velocity'], 0)
-                tw_start += tt
-                self.logger.info(
-                    f'Computed travel time for {network}.{station} is '
-                    f'{tt} s. The assumed direct-line distance was {d} km.')
-        if lts < tw_start + self.options['dv']['tw_len']:
-            reqtw = tw_start + self.options[
-                'dv']['tw_len']
-            raise ValueError(
-                'Requested lapse time window (time window start + time window'
-                f' length = {reqtw} contains segments after the Correlation'
-                'Function.'
-                ' When computing the correlations make sure to set an '
-                f'appropriate value for lengthToSave. The value was {lts}.'
-                + (f' The direct-line distance between the stations is {d}'
-                   ' km.' if d is not None else '')
-            )
+                # read and normalise only the requested lag window; the
+                # traces are normalised by the absmax of the FULL trace
+                # while reading
+                cst = cdb._get_data_lag_window(
+                    network, station, location, channel, tag, half_len=L)
+                windowed = True
 
-        if 'preprocessing' in self.options['dv']:
-            for func in self.options['dv']['preprocessing']:
-                # This one goes on the CorrStream
-                if func['function'] in ['pop_at_utcs', 'select_time']:
-                    f = cst.__getattribute__(func['function'])
-                    cst = f(**func['args'])
-        cb = cst.create_corr_bulk(
-            network=network, station=station, channel=channel,
-            location=location, inplace=True)
+            if 'preprocessing' in self.options['dv']:
+                for func in self.options['dv']['preprocessing']:
+                    # This one goes on the CorrStream
+                    if func['function'] in ['pop_at_utcs', 'select_time']:
+                        f = cst.__getattribute__(func['function'])
+                        cst = f(**func['args'])
+            cb = cst.create_corr_bulk(
+                network=network, station=station, channel=channel,
+                location=location, inplace=True)
 
         # for possible rest bits
         del cst
-        # Do the actual processing:
-        cb.normalize(normtype='absmax')
+        if windowed:
+            # The lag-windowed read already normalised every trace by the
+            # absmax of the full trace (bitwise identical to
+            # corr_mat_normalize); normalising again would rescale the
+            # matrix by the maximum of the window.
+            cb.stats.processing_bulk += ['normalize; normtype: absmax']
+        else:
+            # Do the actual processing:
+            cb.normalize(normtype='absmax')
         # That is were the stacking is happening
         cb.resample(self.starttimes, self.endtimes)
         cb.filter(
@@ -252,7 +358,11 @@ class Monitor(logfactory.LoggingMPIBaseClass):
         if self.options['dv']['tw_len'] is None:
             trim0 = cb.stats.start_lag
             trim1 = cb.stats.end_lag
-            cbt = cb
+            # correct_stretch below modifies cb.data in place
+            # (pcp.apply_stretch), so cbt needs its own copy. With
+            # ``cbt = cb``, the final stretch would be measured on the
+            # already corrected data and return (close to) zero.
+            cbt = cb.copy()
         else:
             trim0 = -(
                 tw_start+self.options['dv']['tw_len'])
@@ -756,6 +866,126 @@ def make_time_list(
     starttimes = np.arange(start, end, inc)
     endtimes = starttimes + win_len
     return starttimes, endtimes
+
+
+def _required_lag_halfwindow(
+    tw_start: float, tw_len: float, stretch_range: float, freq_min: float,
+    sampling_rate: float,
+        preprocessing: Optional[list] = None) -> Optional[float]:
+    """
+    Compute the half width ``L`` (in seconds) of the lag window around the
+    zero lag that must be read from the correlation data base so that the
+    dv/v estimate is not affected by the truncation of the correlations.
+
+    ``compute_velocity_change`` only evaluates the correlations within the
+    lapse time window ``[tw_start, tw_start + tw_len]`` (``tw_start``
+    includes the travel time if ``compute_tt``), but the window cannot be
+    that narrow: several processing steps reach beyond it. The window half
+    width ``L`` is therefore the maximum of the following bounds (all in
+    seconds of lag time):
+
+    1. **Stretching bound**
+       ``bound = (tw_start + tw_len) * exp(stretch_range)``:
+        * :func:`~seismic.monitor.stretch_mod.time_stretch_estimate`
+          evaluates the reference spline at ``t * exp(-s)`` for
+          ``s in [-stretch_range, stretch_range]`` before trimming it to the
+          lapse time window, i.e., a window sample at lag ``t`` requires
+          reference data at lag ``t * exp(|s|)``.
+        * :func:`~seismic.monitor.stretch_mod.time_stretch_apply` (called by
+          ``CorrBulk.correct_stretch``) evaluates every trace at
+          ``t * exp(stretch_i)`` with ``|stretch_i| <= stretch_range``; the
+          corrected traces build the composite reference
+          (:meth:`~seismic.correlate.stream.CorrBulk.extract_multi_trace`,
+          possibly several reference windows via ``dt_ref``).
+
+       Both need correlation data out to
+       ``(tw_start + tw_len) * exp(stretch_range)``.
+    2. **Filter margin**: the bandpass of
+       :meth:`~seismic.correlate.stream.CorrBulk.filter` is an IIR
+       Butterworth applied forwards and backwards. Truncating the traces
+       produces edge transients that decay over several periods of the low
+       corner frequency ``freq_min``. ``FILTER_EDGE_PERIODS / freq_min`` are
+       added on top of the stretching bound so that the transient cannot
+       reach the (stretched) lag range that is used for the dv/v estimate.
+       :func:`tests.test_monitor_lag_window` shows how the deviation from
+       the untruncated filter decays with this margin.
+    3. **Taper bound** ``bound / (1 - STRETCH_TAPER_FRAC / 2)``:
+       :func:`~seismic.monitor.stretch_mod.time_stretch_apply` applies a
+       cosine taper over the WHOLE trace length, attenuating
+       ``STRETCH_TAPER_FRAC / 2`` of the trace length on each side. The
+       stretched window must not reach into the tapered ends, i.e.,
+       ``(1 - STRETCH_TAPER_FRAC / 2) * L > bound``.
+    4. **Preprocessing margins**: functions in ``dv['preprocessing']`` that
+       act along the lag axis need their own margin:
+       * ``smooth`` with ``axis=0`` (lag axis): the reflected-copy
+         convolution corrupts ``wsize / 2`` samples at each edge ->
+         ``wsize / 2 / sampling_rate`` is added.
+       * ``taper``: tapers ``width`` seconds per side -> ``width`` is added.
+       * ``filter`` (an additional bandpass): the filter margin of item 2 is
+         added for its low corner frequency.
+
+       Functions that act along the lag axis in a way that cannot be
+       compensated by a margin (``clip`` with ``axis=1`` or ``None``,
+       ``envelope``, ``correct_decay``, ``normalize``, ``mirror``,
+       ``resample_time_axis``, unknown functions, ...) make this function
+       return ``None``, in which case the caller falls back to reading the
+       full lag range with a log message. Functions acting pointwise or
+       along the calendar-time axis (``copy``, ``resample``,
+       ``select_corr_time``, ``slice``, ``taper_center``, ``clip`` with
+       ``axis=0``, ``smooth`` with ``axis=1``) need no margin.
+
+    The caller clamps the result to ``lengthToSave``: if ``L`` exceeds the
+    stored lag range, the full traces are read (old behaviour) anyway.
+
+    :param tw_start: Start of the lapse time window in seconds (travel time
+        already included).
+    :type tw_start: float
+    :param tw_len: Length of the lapse time window in seconds.
+    :type tw_len: float
+    :param stretch_range: Maximum stretch value tested in the dv/v estimate.
+    :type stretch_range: float
+    :param freq_min: Low corner frequency of the bandpass filter in Hz.
+    :type freq_min: float
+    :param sampling_rate: Sampling rate of the correlations in Hz (used to
+        convert sample-based preprocessing parameters to seconds).
+    :type sampling_rate: float
+    :param preprocessing: The ``dv['preprocessing']`` list, defaults to None
+    :type preprocessing: list, optional
+    :return: The required lag window half width in seconds, or ``None`` if
+        the preprocessing forbids a windowed read.
+    :rtype: float or None
+    """
+    # 1. stretching bound (see docstring)
+    bound = (tw_start + tw_len) * np.exp(stretch_range)
+    # 2. filter margin: keep the IIR edge transients outside of the
+    # (stretched) lag range used for the dv/v estimate
+    L = bound + FILTER_EDGE_PERIODS / freq_min
+    # 3. the taper of time_stretch_apply must not reach the stretched window
+    L = max(L, bound / (1. - STRETCH_TAPER_FRAC / 2.))
+    # 4. margins required by the lag-axis preprocessing
+    for func in preprocessing or []:
+        if not isinstance(func, dict):
+            return None
+        name = func.get('function')
+        args = func.get('args') or {}
+        if name == 'smooth' and args.get('axis', 1) == 0:
+            # corr_mat_smooth uses reflected copies; the outermost
+            # wsize/2 samples of each edge are corrupted
+            L += args.get('wsize', 0) / (2. * sampling_rate)
+        elif name == 'taper':
+            L += args.get('width', 0)
+        elif name == 'filter' and 'freqs' in args:
+            L += FILTER_EDGE_PERIODS / args['freqs'][0]
+        elif name == 'clip' and args.get('axis', 1) == 0:
+            # std along the calendar-time axis: pointwise in lag
+            continue
+        elif name in _LAGWINDOW_SAFE_PREPROCESSING:
+            continue
+        else:
+            # acts along the lag axis in an uncompensatable way or is
+            # unknown -> fall back to the full-lag read
+            return None
+    return L
 
 
 def corr_find_filter(

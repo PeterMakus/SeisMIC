@@ -525,6 +525,21 @@ class TestCorrMatExtractTrace(unittest.TestCase):
         exp = np.mean(self.data, axis=0)
         self.assertTrue(np.allclose(out, exp))
 
+    def test_median(self):
+        out = pcp.corr_mat_extract_trace(
+            self.data, self.stats, method='median')
+        np.testing.assert_array_equal(out, np.median(self.data, axis=0))
+
+    def test_median_ignores_nan(self):
+        # NaN rows (e.g. days without data) must be ignored, as for 'mean'
+        data = self.data.copy()
+        data[[2, 5], :] = np.nan
+        data[7, 3] = np.nan
+        out = pcp.corr_mat_extract_trace(data, self.stats, method='median')
+        exp = np.nanmedian(data, axis=0)
+        self.assertFalse(np.any(np.isnan(out)))
+        np.testing.assert_allclose(out, exp)
+
     def test_norm_mean(self):
         out = pcp.corr_mat_extract_trace(
             self.data, self.stats, 'norm_mean')
