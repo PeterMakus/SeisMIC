@@ -501,6 +501,19 @@ class TestPipelineComparison(unittest.TestCase):
             'ref0', dt_ref={'win_inc': 0, 'method': 'mean',
                             'percentile': 50})
 
+    def test_reference_similarity_percentile(self):
+        # similarity_percentile and norm_mean normalise and correlate over
+        # the whole (here: windowed) lag range of the reference matrix
+        self._ab(
+            'simpct', dt_ref={'win_inc': 5,
+                              'method': 'similarity_percentile',
+                              'percentile': 50})
+
+    def test_reference_norm_mean(self):
+        self._ab(
+            'normmean', dt_ref={'win_inc': 0, 'method': 'norm_mean',
+                                'percentile': 50})
+
     def test_hourly(self):
         self._ab('hourly', win_len=3600, date_inc=3600)
 
