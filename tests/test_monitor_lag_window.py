@@ -189,6 +189,9 @@ class TestLagHalfwindow(unittest.TestCase):
                 _required_lag_halfwindow(
                     5., 30., 0.02, 0.5, FS_TEST, [func]),
                 msg='expected fallback for %s' % func['function'])
+        # malformed preprocessing entries also fall back
+        self.assertIsNone(_required_lag_halfwindow(
+            5., 30., 0.02, 0.5, FS_TEST, ['envelope']))
 
 
 class TestFilterEdgeTransient(unittest.TestCase):
@@ -403,6 +406,29 @@ class TestLagWindowRead(unittest.TestCase):
                     NET, STA, LOC, 'XX-XX', TAG, half_len=1.).count(),
                 0)
 
+    def test_unsupported_normtype(self):
+        f = _write_custom_db(
+            os.path.join(self.tmp.name, 'corr'),
+            [(np.ones(401, dtype=np.float32),
+              dict(network=NET, station=STA, location=LOC, channel=CHA,
+                   sampling_rate=20., start_lag=-10.,
+                   corr_start=START, corr_end=START + 86400))])
+        with CorrelationDataBase(f, mode='r') as cdb:
+            with self.assertRaises(ValueError):
+                cdb._get_data_lag_window(
+                    NET, STA, LOC, CHA, TAG, half_len=1.,
+                    normtype='energy')
+
+    def test_zero_trace(self):
+        # corr_mat_normalize sets a zero norm to 1
+        traces = [(np.zeros(401, dtype=np.float32),
+                   dict(network=NET, station=STA, location=LOC,
+                        channel=CHA, sampling_rate=20., start_lag=-10.,
+                        corr_start=START, corr_end=START + 86400))]
+        st_full, st_win, _ = self._read_full_and_windowed(traces, 2.)
+        self.assertEqual(st_win[0].stats.npts, 81)
+        np.testing.assert_array_equal(st_win[0].data, np.zeros(81))
+
 
 class TestPipelineComparison(unittest.TestCase):
     """
@@ -551,6 +577,21 @@ class TestPipelineComparison(unittest.TestCase):
         # bitwise identical
         self._ab('envelope', preprocessing=[
             {'function': 'envelope', 'args': {}}], bitwise=True)
+
+    def test_select_time_preprocessing(self):
+        # CorrStream preprocessing also works on the windowed read
+        self._ab('seltime', preprocessing=[
+            {'function': 'select_time', 'args': {
+                'start': (0, 0, 0), 'end': (12, 0, 0), 'exclude': False}}])
+
+    def test_window_beyond_lengthtosave_raises(self):
+        opt = _opt(os.path.join(self.tmp.name, 'p_raise'), tw_start=80,
+                   tw_len=30)
+        with warnings.catch_warnings():
+            warnings.simplefilter('ignore')
+            with self.assertRaises(ValueError):
+                Monitor(opt).compute_velocity_change(
+                    self.f, TAG, NET, STA, LOC, CHA)
 
     def test_clean_database(self):
         self._ab('clean', corr_file=self.f_clean)
