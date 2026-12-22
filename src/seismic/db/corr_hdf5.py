@@ -38,6 +38,21 @@ hierarchy = '/{tag}/{network}/{station}/{location}/' \
 h5_FMTSTR = os.path.join(
     "{dir}", "{network}.{station}.{location}.{channel}.h5")
 
+#: Number of samples read per chunk while the full-trace absolute maximum is
+#: accumulated for the lag-windowed read
+#: (:func:`~seismic.db.corr_hdf5.DBHandler._get_data_lag_window`). Only one
+#: chunk of one trace resides in memory at a time.
+_ABSMAX_CHUNK = 1 << 20
+
+#: The lag-windowed read adjusts ``start_lag`` of every trace to the first
+#: read sample. Downstream, sample indices are recovered through expressions
+#: of the form ``floor(lag * sampling_rate)``, which are ill-conditioned
+#: when the true index falls onto an integer. This tiny *relative* safety
+#: margin shifts ``start_lag`` by far less than a sample interval
+#: (``~1e-6 * lag`` seconds) while keeping those floors reliably on the
+#: intended side of the integer sample indices.
+_LAG_INDEX_EPS = 1e-6
+
 
 class DBHandler(h5py.File):
     """
@@ -346,6 +361,132 @@ omitted." % path, category=UserWarning)
         path = path.split('*')[0]
         return all_traces_recursive(self[path], CorrStream(), pattern)
 
+    def _get_first_header(
+        self, network: str, station: str, location: str, channel: str,
+            tag: str) -> Stats | None:
+        """
+        Header of the first correlation of the requested combination
+        **without reading any data**.
+
+        This is a cheap way to access metadata (e.g., the inter-station
+        distance or the sampling rate) before deciding which parts of the
+        data base have to be read. The iteration order matches
+        :meth:`~seismic.db.corr_hdf5.DBHandler.get_data`, so the returned
+        header corresponds to ``get_data(...)[0].stats``.
+
+        :param network: network (combination), e.g., IU-YP
+        :type network: str
+        :param station: station (combination), e.g., HRV-BRK
+        :type station: str
+        :param location: location (combination), e.g., 00-00
+        :type location: str
+        :param channel: channel (combination), e.g., BZ-BR
+        :type channel: str
+        :param tag: Tag of the data in the file
+        :type tag: str
+        :return: The header of the first correlation, or ``None`` if the
+            data base contains no data for this combination.
+        :rtype: Stats or None
+        """
+        group = self._get_channel_group(network, station, location, channel,
+                                        tag)
+        if group is None:
+            return None
+        for st_group in group.values():
+            if not isinstance(st_group, h5py._hl.group.Group):
+                continue
+            for ds in st_group.values():
+                if isinstance(ds, h5py.Dataset):
+                    return read_hdf5_header(ds)
+        return None
+
+    def _get_channel_group(
+        self, network: str, station: str, location: str, channel: str,
+            tag: str) -> h5py._hl.group.Group | None:
+        """
+        Group of all correlations for one channel combination
+        (``/{tag}/{network}/{station}/{location}/{channel}``).
+        """
+        # Make sure the request is structured correctly
+        network, station, location, channel =\
+            mu.sort_combinations_alphabetically(
+                network, station, location, channel)
+        path = hierarchy.format(
+            tag=tag, network=network, station=station, channel=channel,
+            location=location, corr_st='', corr_et='')
+        path = path.rstrip('/')
+        try:
+            return self[path]
+        except KeyError:
+            return None
+
+    def _get_data_lag_window(
+            self, network: str, station: str, location: str, channel: str,
+            tag: str, half_len: float,
+            normtype: str = 'absmax') -> CorrStream:
+        """
+        Read only the lags ``|lag| <= half_len`` of all correlations of the
+        requested combination and normalise them on the fly.
+
+        This is the memory-efficient reader used by
+        :meth:`~seismic.monitor.monitor.Monitor.compute_velocity_change`,
+        which only evaluates correlations within a finite lapse time window:
+        instead of materialising full traces of ``2 * lengthToSave`` samples,
+        only a window of ``2 * half_len`` seconds around the zero lag is
+        read (via h5py slicing) and every trace is normalised while reading.
+
+        The normalisation is bitwise identical to
+        :func:`~seismic.monitor.post_corr_process.corr_mat_normalize` with
+        ``normtype='absmax'`` applied to the **full** traces: the absolute
+        maximum is accumulated from streamed chunks of the dataset (the
+        maximum operation is exact and order-independent), while only one
+        chunk of one trace resides in memory at a time.
+
+        :note:: Wildcards are not supported - pass the exact combination
+            codes. Traces are returned with their ``start_lag`` adjusted to
+            the first read sample (plus a tiny relative margin, see
+            :data:`~seismic.db.corr_hdf5._LAG_INDEX_EPS`), so that the lag
+            grid and all downstream sample-index arithmetic stay consistent
+            with a full-length read.
+
+        :param network: network (combination), e.g., IU-YP
+        :type network: str
+        :param station: station (combination), e.g., HRV-BRK
+        :type station: str
+        :param location: location (combination), e.g., 00-00
+        :type location: str
+        :param channel: channel (combination), e.g., BZ-BR
+        :type channel: str
+        :param tag: Tag of the data in the file
+        :type tag: str
+        :param half_len: Half width of the lag window in seconds. Lags
+            ``-half_len <= lag <= half_len`` are read (clamped to the stored
+            lag range).
+        :type half_len: float
+        :param normtype: Normalisation applied while reading. Currently only
+            ``'absmax'`` (the norm used by
+            :meth:`~seismic.monitor.monitor.Monitor.compute_velocity_change`)
+            is implemented.
+        :type normtype: str, optional
+        :return: a :class:`~seismic.correlate.correlate.CorrStream` holding
+            the windowed, normalised correlations.
+        :rtype: CorrStream
+        """
+        group = self._get_channel_group(network, station, location, channel,
+                                        tag)
+        stream = CorrStream()
+        if group is None:
+            return stream
+        for st_group in group.values():
+            if not isinstance(st_group, h5py._hl.group.Group):
+                continue
+            for ds in st_group.values():
+                if not isinstance(ds, h5py.Dataset):
+                    continue
+                stream.append(
+                    _read_lag_window_trace(ds, half_len, normtype))
+        return stream
+
     def get_available_starttimes(
         self, network: str, station: str, tag: str, location: str,
             channel: str | list = '*') -> dict:
@@ -529,6 +670,61 @@ def all_traces_recursive(
             stream.append(
                 CorrTrace(np.array(v), _header=read_hdf5_header(v)))
     return stream
+
+
+def _read_lag_window_trace(ds: h5py.Dataset, half_len: float,
+                           normtype: str = 'absmax') -> CorrTrace:
+    """
+    Read one correlation dataset restricted to ``|lag| <= half_len`` and
+    normalise it by the absolute maximum of the **full** trace.
+
+    See :meth:`~seismic.db.corr_hdf5.DBHandler._get_data_lag_window` for
+    details.
+    """
+    if normtype != 'absmax':
+        raise ValueError(
+            "Only normtype 'absmax' is supported for the lag-windowed read."
+            f' Is {normtype}.')
+    header = read_hdf5_header(ds)
+    n = ds.shape[0]
+    fs = float(header.sampling_rate)
+    # index of the zero-lag sample in the stored trace
+    z = int(round(-float(header.start_lag) * fs))
+    z = min(max(z, 0), n - 1)
+    m = int(np.ceil(half_len * fs))
+    # The negative side is read as a guard even for one-sided evaluations:
+    # corr_mat_trim removes it later, but the IIR filter of CorrBulk.filter
+    # needs data on both sides of the used lag range to avoid edge
+    # transients.
+    i0 = max(0, z - m)
+    i1 = min(n, z + m + 1)
+
+    # Full-trace absmax, accumulated in chunks so that the full-length
+    # trace never sits in memory. max() is exact and order-independent, so
+    # the result is bitwise identical to corr_mat_normalize's
+    # np.max(np.abs(row), axis=1).astype(np.float64).
+    absmax = None
+    for c0 in range(0, n, _ABSMAX_CHUNK):
+        c1 = min(n, c0 + _ABSMAX_CHUNK)
+        cmax = np.max(np.abs(ds[c0:c1]))
+        absmax = cmax if absmax is None else max(absmax, cmax)
+    # corr_mat_normalize: norm[norm == 0] = 1 (NaN passes through)
+    if absmax is None or absmax == 0:
+        absmax = 1.
+    norm = float(absmax)  # exact conversion, also for np.float32 input
+
+    # Exact float32 -> float64 conversion, then the same division as
+    # corr_mat_normalize (data / float64 norm -> float64 result)
+    data = ds[i0:i1].astype(np.float64) / norm
+
+    # Adjust the header to the first read sample. The tiny relative margin
+    # keeps the downstream floor(lag * fs) index arithmetic on the intended
+    # side of integer sample indices (see _LAG_INDEX_EPS). end_lag is
+    # recomputed automatically from start_lag, npts and the sampling rate.
+    sl_true = float(header.start_lag) + i0 / fs
+    # shift downwards (start_lag smaller), never upwards
+    header['start_lag'] = sl_true - _LAG_INDEX_EPS * (1. + abs(sl_true))
+    return CorrTrace(data, _header=header)
 
 
 def convert_header_to_hdf5(dataset: h5py.Dataset, header: Stats):
