@@ -50,6 +50,14 @@ on platforms without a golden file. Generate one with **unmodified** code
 run from the repository root and commit the new file. If a change
 deliberately alters the numerical output, regenerate (or delete) the golden
 files of all platforms.
+
+Since the lag-windowed read of ``compute_velocity_change`` (which reads
+only the lags that dv/v needs), the full-length pipeline replicated here is
+reachable through the internal ``_read_full_lags=True`` argument, and this
+test runs exactly that full-range path. The default (lag-windowed) path has
+its own golden file per platform (``monitor_dv_golden_win_<fingerprint>``,
+``test_golden_windowed``); its values differ from the full-range pipeline
+after the IIR filter at the float64 rounding level.
 """
 
 FS = 25.
@@ -89,6 +97,14 @@ def platform_fingerprint() -> str:
 GOLDEN_FILE = os.path.join(
     os.path.dirname(os.path.realpath(__file__)), 'golden',
     'monitor_dv_golden_%s.npz' % platform_fingerprint())
+
+# Golden file of the default (lag-windowed) path of
+# compute_velocity_change. Its values differ from the full-range pipeline
+# after the IIR filter at the float64 rounding level, so it has its own
+# file per platform.
+GOLDEN_WIN_FILE = os.path.join(
+    os.path.dirname(os.path.realpath(__file__)), 'golden',
+    'monitor_dv_golden_win_%s.npz' % platform_fingerprint())
 
 
 def _reference() -> np.ndarray:
@@ -286,12 +302,16 @@ def build_golden(tmp: str, gaps: bool, prefix: str) -> dict:
                 out['%s_%s_%s' % (prefix, label, key)] = _digest(val)
 
     # once through the real Monitor.compute_velocity_change (writes DV files)
+    # _read_full_lags=True: this test replicates and checks the FULL-RANGE
+    # pipeline; the default (lag-windowed) path has its own golden file
+    # (test_golden_windowed)
     end = str(START + NDAYS * 86400)
     opt = _opt(tmp, start=str(START), end=end)
     opt['dv'].update(
         start_date=str(START), end_date=end, win_len=86400, date_inc=86400)
     m = Monitor(opt)
-    m.compute_velocity_change(f, TAG, NET, STA, LOC, CHA)
+    m.compute_velocity_change(
+        f, TAG, NET, STA, LOC, CHA, _read_full_lags=True)
     from seismic.monitor.dv import read_dv
     outf = os.path.join(
         opt['proj_dir'], opt['dv']['subdir'],
@@ -301,6 +321,33 @@ def build_golden(tmp: str, gaps: bool, prefix: str) -> dict:
     out['%s_monitor_corr' % prefix] = dv.corr
     out['%s_monitor_sim_mat' % prefix] = _digest(dv.sim_mat)
     return out
+
+
+def build_golden_windowed(tmp: str, gaps: bool, prefix: str) -> dict:
+    """
+    Run the default (lag-windowed) path of
+    :meth:`seismic.monitor.monitor.Monitor.compute_velocity_change` and
+    return the dv/v outputs for the golden file of the windowed path.
+    """
+    corrdir = os.path.join(tmp, 'corr')
+    f = write_corr_db(corrdir, _co(), gaps=gaps)
+    end = str(START + NDAYS * 86400)
+    opt = _opt(tmp, start=str(START), end=end)
+    opt['dv'].update(
+        start_date=str(START), end_date=end, win_len=86400, date_inc=86400)
+    from seismic.monitor.monitor import Monitor
+    m = Monitor(opt)
+    m.compute_velocity_change(f, TAG, NET, STA, LOC, CHA)
+    from seismic.monitor.dv import read_dv
+    outf = os.path.join(
+        opt['proj_dir'], opt['dv']['subdir'],
+        'DV-%s.%s.%s.%s.npz' % (NET, STA, LOC, CHA))
+    dv = read_dv(outf)
+    return {
+        '%s_value' % prefix: dv.value,
+        '%s_corr' % prefix: dv.corr,
+        '%s_sim_mat' % prefix: _digest(dv.sim_mat),
+    }
 
 
 def _co() -> dict:
@@ -396,6 +443,47 @@ class TestMonitorGolden(unittest.TestCase):
                 np.testing.assert_array_equal(
                     self.golden[gkey], _digest(np.asarray(val)),
                     err_msg='Chunked normalization differs for %s' % key)
+
+
+class TestMonitorGoldenWindowed(unittest.TestCase):
+    """
+    Golden test of the default (lag-windowed) path of
+    :meth:`seismic.monitor.monitor.Monitor.compute_velocity_change`.
+
+    The lag-windowed read reproduces the normalised data before the filter
+    bitwise (see tests/test_monitor_lag_window.py), but the IIR filter and
+    the length-dependent taper of the stretch correction make every sample
+    depend on the trace length, so the dv/v differs from the full-range
+    pipeline at the float64 rounding level. The golden values of this test
+    are therefore stored in a separate file per platform
+    (``monitor_dv_golden_win_<fingerprint>.npz``) and must be generated from
+    this branch.
+    """
+    @classmethod
+    def setUpClass(cls):
+        if not os.path.isfile(GOLDEN_WIN_FILE):
+            raise unittest.SkipTest(
+                'No windowed golden file for this platform (%s). Generate '
+                'one with tests/generate_monitor_golden.py.'
+                % platform_fingerprint())
+        cls.tmp = tempfile.TemporaryDirectory()
+        cls.golden = dict(np.load(GOLDEN_WIN_FILE))
+        cls.results = {}
+        for gaps, label in [(False, 'clean'), (True, 'nan')]:
+            cls.results.update(build_golden_windowed(
+                os.path.join(cls.tmp.name, label), gaps=gaps, prefix=label))
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.tmp.cleanup()
+
+    def test_golden_windowed(self):
+        self.assertEqual(
+            sorted(self.golden.keys()), sorted(self.results.keys()))
+        for key in sorted(self.golden.keys()):
+            np.testing.assert_array_equal(
+                self.golden[key], self.results[key],
+                err_msg='Windowed golden mismatch for key "%s".' % key)
 
 
 if __name__ == "__main__":
