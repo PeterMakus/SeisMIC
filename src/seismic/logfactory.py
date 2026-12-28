@@ -213,6 +213,19 @@ class LoggingMPIBaseClass():
             set_consoleHandler(_logger, loglvl, HANDLERNAME_CONSOLE)
         remove_duplicate_handlers(_logger)
 
+        # captureWarnings routes to a separate, process-wide logger. An
+        # append-mode FileHandler can reopen its old file even after close().
+        warnlog = logging.getLogger("py.warnings")
+        for handler in list(warnlog.handlers):
+            if isinstance(handler, logging.FileHandler) and \
+                    handler.name == HANDLERNAME_FILE:
+                warnlog.removeHandler(handler)
+        for handler in _logger.handlers:
+            if isinstance(handler, logging.FileHandler) and \
+                    handler.name == HANDLERNAME_FILE:
+                warnlog.addHandler(handler)
+                break
+
         self.logger.debug("ID of core {:01d} is {:d}".format(
             self.rank, id(self.comm)))
         self.logger.debug("My parent logger is %s" % self.logger.parent.name)
