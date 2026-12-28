@@ -34,6 +34,42 @@ with open(paramfile, "r") as f:
     config = yaml.load(f, Loader=yaml.FullLoader)
 
 
+class TestSingleChannelRequest(unittest.TestCase):
+    """The Store_Client API requires an exact SEED id."""
+
+    def setUp(self):
+        self.client = mock.Mock(spec=waveform.Store_Client)
+        self.start = UTCDateTime(2020, 1, 1)
+        self.end = self.start + 60
+
+    def test_wildcards_rejected_before_io(self):
+        for wildcard in ('?', '*'):
+            for index in range(4):
+                codes = ['XX', 'TEST', '00', 'HHZ']
+                codes[index] = codes[index][:-1] + wildcard
+                with self.subTest(codes=codes):
+                    with self.assertRaisesRegex(ValueError, 'single channel'):
+                        waveform.Store_Client.get_waveforms(
+                            self.client, *codes, self.start, self.end)
+        self.client._load_local.assert_not_called()
+        self.client._load_remote.assert_not_called()
+
+    def test_empty_location_and_remote_fallback(self):
+        self.client._load_local.return_value = None
+        args = ('XX', 'TEST', '', 'HHZ', self.start, self.end)
+        result = waveform.Store_Client.get_waveforms(
+            self.client, *args, attach_response=False)
+        self.client._load_local.assert_called_once_with(*args, False, True)
+        self.client._load_remote.assert_called_once_with(*args, False)
+        self.assertIs(result, self.client._load_remote.return_value)
+
+    def test_exact_local_channel(self):
+        args = ('XX', 'TEST', '00', 'HHZ', self.start, self.end)
+        result = waveform.Store_Client.get_waveforms(self.client, *args)
+        self.assertIs(result, self.client._load_local.return_value)
+        self.client._load_remote.assert_not_called()
+
+
 class TestStoreClient(unittest.TestCase):
     mock_logger = mock.create_autospec(waveform.logging.Logger)
 

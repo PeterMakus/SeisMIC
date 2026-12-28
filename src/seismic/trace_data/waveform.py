@@ -188,10 +188,14 @@ class Store_Client(logfactory.LoggingMPIBaseClass):
         self, network: str, station: str, location: str, channel: str,
         starttime: UTCDateTime, endtime: UTCDateTime,
             attach_response: bool = True, _check_times: bool = True) -> Stream:
-        assert ~('?' in network+station+location+channel), \
-            "Only single channel requests supported."
-        assert ~('*' in network+station+location+channel), \
-            "Only single channel requests supported."
+        """
+        Retrieve one channel from the local archive or remote client.
+
+        :raises ValueError: If any SEED code contains '*' or '?'.
+        """
+        codes = (network, station, location, channel)
+        if any('?' in code or '*' in code for code in codes):
+            raise ValueError("Only single channel requests supported.")
         # try to load from local disk
         st = self._load_local(network, station, location, channel, starttime,
                               endtime, attach_response, _check_times)
