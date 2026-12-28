@@ -11,6 +11,7 @@ Small integration test for the Spectroscope on synthetic data.
 
 Created: Friday, 5th December 2026 10:00:00 am
 '''
+import logging
 import os
 from unittest import mock
 import shutil
@@ -52,6 +53,63 @@ def write_sds(tr: Trace, sds_root: str):
             channel=tr.stats.channel))
     os.makedirs(os.path.dirname(fname), exist_ok=True)
     tr.write(fname, format='MSEED')
+
+
+class TestWarningLogging(unittest.TestCase):
+    """Repeated spectroscopy jobs should not write to earlier log files."""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.tmpdir = tmp.name
+        # Keep the process-wide loggers and warning settings untouched.
+        manager = logging.Manager(logging.RootLogger(logging.WARNING))
+        self.parent = manager.getLogger('seismic')
+        self.warnlog = manager.getLogger('py.warnings')
+        for patcher in (mock.patch('logging.getLogger', manager.getLogger),
+                        mock.patch('logging.captureWarnings')):
+            patcher.start()
+            self.addCleanup(patcher.stop)
+
+    def tearDown(self):
+        for logger in (self.parent, self.warnlog):
+            for handler in list(logger.handlers):
+                logger.removeHandler(handler)
+                handler.close()
+
+    def make_job(self, name):
+        options = {
+            'proj_dir': os.path.join(self.tmpdir, name),
+            'log_subdir': 'log', 'log_level': 'WARNING',
+            'spec': {'subdir': 'spectra', 'start_date': '2020-01-01',
+                     'end_date': '2020-01-02'}}
+        return Spectroscope(options, store_client=mock.Mock())
+
+    def test_warning_goes_only_to_current_job(self):
+        first = self.make_job('first')
+        self.warnlog.warning('first warning')
+        second = self.make_job('second')
+        self.warnlog.warning('second warning')
+        with open(first.logfilename) as f:
+            text = f.read()
+        self.assertIn('first warning', text)
+        self.assertNotIn('second warning', text)
+        with open(second.logfilename) as f:
+            self.assertEqual(f.read().count('second warning'), 1)
+        self.assertEqual(len(self.warnlog.handlers), 1)
+
+    def test_user_handlers_are_preserved(self):
+        custom = logging.FileHandler(os.path.join(self.tmpdir, 'user.log'))
+        self.parent.addHandler(custom)
+        other = logging.NullHandler()
+        self.warnlog.addHandler(other)
+        job = self.make_job('spec')
+        self.warnlog.warning('current warning')
+        self.assertIn(other, self.warnlog.handlers)
+        self.assertIn(custom, self.parent.handlers)
+        self.assertNotIn(custom, self.warnlog.handlers)
+        with open(job.logfilename) as f:
+            self.assertEqual(f.read().count('current warning'), 1)
 
 
 class TestSpectroscope(unittest.TestCase):

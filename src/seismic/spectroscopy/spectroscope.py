@@ -94,9 +94,6 @@ class Spectroscope(logfactory.LoggingMPIBaseClass):
         # init MPI and logging
         super().__init__()
         self.set_logger(loglvl, logdir)
-        warnlog = logging.getLogger('py.warnings')
-        warnlog.addHandler([h for h in self.logger.parent.handlers if
-                            isinstance(h, logging.FileHandler)][0])
 
         if self.rank == 0:
             os.makedirs(self.outdir, exist_ok=True)
